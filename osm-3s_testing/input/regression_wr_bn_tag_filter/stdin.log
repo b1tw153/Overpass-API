@@ -1,0 +1,6 @@
+node(id:1,2);
+wr(bn)[highway];
+out ids;
+node(id:1,2);
+wr(bn)[type=route];
+out ids;
