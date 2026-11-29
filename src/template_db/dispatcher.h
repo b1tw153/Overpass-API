@@ -95,17 +95,18 @@ class Global_Resource_Planner
 public:
   Global_Resource_Planner(
       uint32 global_available_time_, uint64 global_available_space_,
-      uint32 rate_limit_, bool allow_duplicate_queries_)
+      uint32 rate_limit_, bool allow_duplicate_queries_, bool exempt_client_zero_)
     : global_used_time(0), global_available_time(global_available_time_),
       global_used_space(0), global_available_space(global_available_space_),
       rate_limit(rate_limit_), allow_duplicate_queries(allow_duplicate_queries_),
+      exempt_client_zero(exempt_client_zero_),
       recent_average_used_time(15), recent_average_used_space(15),
       last_update_time(0), last_used_time(0), last_used_space(0), last_counted(0),
       average_used_time(0), average_used_space(0) {}
 
   // Returns true if the process is acceptable in terms of server load and quotas
   // In this case it is registered as running
-  int probe(pid_t pid, uint32 client_token, uint32 time_units, uint64 max_space);
+  int probe(pid_t pid, uint32 client_token, uint32 time_units, uint64 max_space, uint32 socket_ratio);
 
   // Unregisters the process
   void remove(pid_t pid);
@@ -117,6 +118,7 @@ public:
   void set_total_available_space(uint64 global_available_space_) { global_available_space = global_available_space_; }
   void set_rate_limit(uint rate_limit_) { rate_limit = rate_limit_; }
   void set_allow_duplicate_queries(bool allow_duplicate_queries_) { allow_duplicate_queries = allow_duplicate_queries_; }
+  void set_exempt_client_zero(bool exempt_client_zero_) { exempt_client_zero = exempt_client_zero_; }
 
   const std::vector< Reader_Entry >& get_active() const { return active; }
   bool is_active(pid_t client_pid) const;
@@ -140,6 +142,7 @@ private:
   uint64 global_available_space;
   uint32 rate_limit;
   bool allow_duplicate_queries;
+  bool exempt_client_zero;
 
   std::vector< uint32 > recent_average_used_time;
   std::vector< uint64 > recent_average_used_space;
@@ -165,6 +168,8 @@ public:
 
   void look_for_a_new_connection(Connection_Per_Pid_Map& connection_per_pid);
   std::vector< int >::size_type num_started_connections() { return started_connections.size(); }
+  
+  uint get_open_socket_limit() const { return open_socket_limit; }
 
 private:
   Unix_Socket socket;
@@ -183,7 +188,7 @@ public:
   static const int OFFSET_BACK = 20;
   static const int OFFSET_DB_1 = OFFSET_BACK+12;
   static const int OFFSET_DB_2 = OFFSET_DB_1+(256+4);
-  
+
   static const int32 TERMINATE_COUNTDOWN_START = 500;
 
   static const uint32 TERMINATE = 0x100;
@@ -294,6 +299,9 @@ public:
 
   void set_allow_duplicate_queries(bool allow_duplicate_queries)
   { global_resource_planner.set_allow_duplicate_queries(allow_duplicate_queries); }
+
+  void set_exempt_client_zero(bool exempt_client_zero)
+  { global_resource_planner.set_exempt_client_zero(exempt_client_zero); }
 
 private:
   Dispatcher_Socket socket;

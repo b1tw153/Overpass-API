@@ -72,7 +72,7 @@ Dispatcher_Client::Dispatcher_Client(const std::string& dispatcher_share_name_)
     shadow_name = db_dir + (dispatcher_share_name.size() >= 8
         && dispatcher_share_name.substr(dispatcher_share_name.size()-8) == "osm_base"
         ? "/osm_base_shadow" : "/areas_shadow");
-    
+
   if (!db_dir.empty() && db_dir.back() != '/')
     db_dir += '/';
 
@@ -329,7 +329,7 @@ void Dispatcher_Client::request_read_and_idx(
   }
   if (ack == Dispatcher::RATE_LIMITED)
     throw File_Error(0, dispatcher_share_name, "Dispatcher_Client::request_read_and_idx::rate_limited");
-  else if (ack == Dispatcher::QUERY_REJECTED)
+  else if (ack == Dispatcher::QUERY_REJECTED || ack == 0)
     throw File_Error(0, dispatcher_share_name, "Dispatcher_Client::request_read_and_idx::timeout");
   else if (ack == Dispatcher::DUPLICATE_QUERY)
     throw File_Error(0, dispatcher_share_name, "Dispatcher_Client::request_read_and_idx::duplicate_query");

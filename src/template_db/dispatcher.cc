@@ -115,10 +115,12 @@ bool Global_Resource_Planner::is_active(pid_t pid) const
 }
 
 
-int Global_Resource_Planner::probe(pid_t pid, uint32 client_token, uint32 time_units, uint64 max_space)
+int Global_Resource_Planner::probe(
+    pid_t pid, uint32 client_token, uint32 time_units, uint64 max_space, uint32 socket_ratio)
 {
   std::map< uint32, std::vector< Pending_Client > >::iterator pending_it = pending.find(client_token);
   Pending_Client* handle = 0;
+  uint timeout_pending = 3 + std::min(12u, socket_ratio);
   uint32 cur_time = time(0);
 
   if (rate_limit > 0 && client_token > 0)
@@ -134,7 +136,8 @@ int Global_Resource_Planner::probe(pid_t pid, uint32 client_token, uint32 time_u
     }
     if (!handle)
     {
-      if (pending_it->second.size() > 2*rate_limit)
+      auto num_reqs_same_client = pending_it->second.size();
+      if (num_reqs_same_client > 2*rate_limit || (timeout_pending < 9 && num_reqs_same_client > rate_limit))
         return Dispatcher::RATE_LIMITED;
 
       pending_it->second.push_back(Pending_Client(pid, cur_time));
@@ -149,7 +152,7 @@ int Global_Resource_Planner::probe(pid_t pid, uint32 client_token, uint32 time_u
     }
     if (token_count >= rate_limit)
     {
-      if (cur_time - handle->first_seen < 15)
+      if (cur_time - handle->first_seen < timeout_pending)
         return 0;
       else
       {
@@ -178,7 +181,7 @@ int Global_Resource_Planner::probe(pid_t pid, uint32 client_token, uint32 time_u
     }
     if (token_count >= rate_limit)
     {
-      if (cur_time - handle->first_seen < 15)
+      if (cur_time - handle->first_seen < timeout_pending)
         return 0;
       else
       {
@@ -192,12 +195,13 @@ int Global_Resource_Planner::probe(pid_t pid, uint32 client_token, uint32 time_u
   }
 
   // Simple checks: is the query acceptable from a global point of view?
-  if (global_available_time < global_used_time ||
+  if ((client_token > 0 || !exempt_client_zero) &&
+      (global_available_time < global_used_time ||
       time_units > (global_available_time - global_used_time)/2 ||
       global_available_space < global_used_space ||
-      max_space > (global_available_space - global_used_space)/2)
+      max_space > (global_available_space - global_used_space)/2))
   {
-    if (!handle || cur_time - handle->first_seen < 15)
+    if (!handle || cur_time - handle->first_seen < timeout_pending)
       return 0;
     else
       return Dispatcher::QUERY_REJECTED;
@@ -385,7 +389,7 @@ struct Running_Requests_Hashtable
       sum += i.capacity();
     return sum;
   }
-  
+
   bool probe(const Hash_of_Running_Request& arg);
 
 private:
@@ -409,7 +413,7 @@ bool Running_Requests_Hashtable::probe(const Hash_of_Running_Request& arg)
         return true;
     }
   }
-  
+
   if (bucket.size() + 4 < 2*num_expired)
   {
     for (decltype(bucket.size()) i = 0; i < bucket.size(); )
@@ -419,7 +423,7 @@ bool Running_Requests_Hashtable::probe(const Hash_of_Running_Request& arg)
         bucket[i] = bucket.back();
         bucket.pop_back();
       }
-      else 
+      else
         ++i;
     }
   }
@@ -437,7 +441,7 @@ bool Running_Requests_Hashtable::probe(const Hash_of_Running_Request& arg)
   }
   else
     bucket.push_back(arg);
-  
+
   return true;
 }
 
@@ -463,7 +467,7 @@ Dispatcher::Dispatcher(
       requests_load_rejected(0),
       requests_rate_limited(0),
       requests_as_duplicate_rejected(0),
-      global_resource_planner(total_available_time_units_, total_available_space_, 0, false)
+      global_resource_planner(total_available_time_units_, total_available_space_, 0, false, true)
 {
   signal(SIGPIPE, SIG_IGN);
   signal(SIGTERM, sigterm);
@@ -747,7 +751,7 @@ void Dispatcher::standby_loop(uint64 milliseconds)
   uint32 counter = 0;
   uint32 idle_counter = 0;
   Running_Requests_Hashtable hashtable_full_request;
-  
+
   while ((milliseconds == 0) || (counter < milliseconds/100))
   {
     if (sigterm_status() == Signal_Status::received)
@@ -773,10 +777,10 @@ void Dispatcher::standby_loop(uint64 milliseconds)
     if (idle_counter > 0)
     {
       if (logger)
-	logger->idle_counter(idle_counter);
+        logger->idle_counter(idle_counter);
       idle_counter = 0;
     }
-    
+
     try
     {
       if (command == TERMINATE)
@@ -834,9 +838,9 @@ void Dispatcher::standby_loop(uint64 milliseconds)
       }
       else if (command == READ_IDX_FINISHED)
       {
-	read_idx_finished(client_pid);
+        read_idx_finished(client_pid);
         if (connection_per_pid.get(client_pid) != 0)
-	  connection_per_pid.get(client_pid)->send_result(command);
+          connection_per_pid.get(client_pid)->send_result(command);
       }
       else if (command == REQUEST_READ_AND_IDX)
       {
@@ -858,11 +862,13 @@ void Dispatcher::standby_loop(uint64 milliseconds)
         uint64 max_allowed_space = (((uint64)arguments[2])<<32 | arguments[1]);
         uint32 client_token = arguments[3];
         uint64 request_full_hash = (((uint64)arguments[5])<<32 | arguments[4]);
-        
+
         if (global_resource_planner.get_allow_duplicate_queries() ||
             hashtable_full_request.probe({ request_full_hash, time(0) + max_allowed_time, client_pid }))
         {
-          command = global_resource_planner.probe(client_pid, client_token, max_allowed_time, max_allowed_space);
+          command = global_resource_planner.probe(
+              client_pid, client_token, max_allowed_time, max_allowed_space,
+              socket.get_open_socket_limit() / (1 + socket.num_started_connections() + connection_per_pid.size()));
           if (command == REQUEST_READ_AND_IDX)
             request_read_and_idx(client_pid, max_allowed_time, max_allowed_space, client_token);
           else if (command == QUERY_REJECTED)
@@ -880,42 +886,42 @@ void Dispatcher::standby_loop(uint64 milliseconds)
       }
       else if (command == PURGE)
       {
-	std::vector< uint32 > arguments = connection_per_pid.get(client_pid)->get_arguments(1);
-	if (arguments.size() < 1)
+        std::vector< uint32 > arguments = connection_per_pid.get(client_pid)->get_arguments(1);
+        if (arguments.size() < 1)
         {
           connection_per_pid.get(client_pid)->clear_state();
-	  continue;
+          continue;
         }
-	uint32 target_pid = arguments[0];
+        uint32 target_pid = arguments[0];
 
-	read_aborted(target_pid);
+        read_aborted(target_pid);
         if (connection_per_pid.get(target_pid) != 0)
         {
-	  connection_per_pid.get(target_pid)->send_result(READ_FINISHED);
-	  connection_per_pid.erase(target_pid);
+          connection_per_pid.get(target_pid)->send_result(READ_FINISHED);
+          connection_per_pid.erase(target_pid);
         }
 
-	connection_per_pid.get(client_pid)->send_result(command);
+        connection_per_pid.get(client_pid)->send_result(command);
       }
       else if (command == QUERY_BY_TOKEN)
       {
-	std::vector< uint32 > arguments = connection_per_pid.get(client_pid)->get_arguments(1);
-	if (arguments.size() < 1)
+        std::vector< uint32 > arguments = connection_per_pid.get(client_pid)->get_arguments(1);
+        if (arguments.size() < 1)
         {
           connection_per_pid.get(client_pid)->clear_state();
-	  continue;
+          continue;
         }
-	uint32 target_token = arguments[0];
+        uint32 target_token = arguments[0];
 
-	pid_t target_pid = 0;
+        pid_t target_pid = 0;
         for (std::vector< Reader_Entry >::const_iterator it = global_resource_planner.get_active().begin();
-	    it != global_resource_planner.get_active().end(); ++it)
-	{
-	  if (it->client_token == target_token)
-	    target_pid = it->client_pid;
-	}
+            it != global_resource_planner.get_active().end(); ++it)
+        {
+          if (it->client_token == target_token)
+            target_pid = it->client_pid;
+        }
 
-	connection_per_pid.get(client_pid)->send_result(target_pid);
+        connection_per_pid.get(client_pid)->send_result(target_pid);
       }
       else if (command == QUERY_MY_STATUS)
       {
@@ -964,28 +970,30 @@ void Dispatcher::standby_loop(uint64 milliseconds)
       }
       else if (command == SET_GLOBAL_LIMITS)
       {
-	std::vector< uint32 > arguments = connection_per_pid.get(client_pid)->get_arguments(6);
-	if (arguments.size() < 6)
+        std::vector< uint32 > arguments = connection_per_pid.get(client_pid)->get_arguments(6);
+        if (arguments.size() < 6)
         {
           connection_per_pid.get(client_pid)->clear_state();
-	  continue;
+          continue;
         }
 
-	uint64 new_total_available_space = (((uint64)arguments[1])<<32 | arguments[0]);
-	uint64 new_total_available_time_units = (((uint64)arguments[3])<<32 | arguments[2]);
+        uint64 new_total_available_space = (((uint64)arguments[1])<<32 | arguments[0]);
+        uint64 new_total_available_time_units = (((uint64)arguments[3])<<32 | arguments[2]);
         int32_t rate_limit_ = arguments[4];
         int32_t bit_limits = arguments[5];
 
-	if (new_total_available_space > 0)
-	  global_resource_planner.set_total_available_space(new_total_available_space);
-	if (new_total_available_time_units > 0)
-	  global_resource_planner.set_total_available_time(new_total_available_time_units);
+        if (new_total_available_space > 0)
+          global_resource_planner.set_total_available_space(new_total_available_space);
+        if (new_total_available_time_units > 0)
+          global_resource_planner.set_total_available_time(new_total_available_time_units);
         if (rate_limit_ > -1)
           global_resource_planner.set_rate_limit(rate_limit_);
         if (bit_limits & 0x2)
           global_resource_planner.set_allow_duplicate_queries(bit_limits & 0x1);
+        if (bit_limits & 0x8)
+          global_resource_planner.set_exempt_client_zero(bit_limits & 0x4);
 
-	connection_per_pid.get(client_pid)->send_result(command);
+        connection_per_pid.get(client_pid)->send_result(command);
       }
       else
         connection_per_pid.get(client_pid)->clear_state();
@@ -1019,7 +1027,7 @@ void Dispatcher::standby_loop(uint64 milliseconds)
     uint32 command = 0;
     uint32 client_pid = 0;
     connection_per_pid.poll_command_round_robin(command, client_pid);
-    
+
     try
     {
       if (command == WRITE_ROLLBACK)
@@ -1047,7 +1055,7 @@ void Dispatcher::standby_loop(uint64 milliseconds)
 
     --terminate_countdown;
   }
-  
+
   if (logger && (milliseconds == 0 || counter < milliseconds/100))
     logger->terminate_triggered(terminate_countdown, writing_process);
 }
