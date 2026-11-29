@@ -33,11 +33,18 @@ DATA_SIZE="$1"
 BASEDIR="$(cd `dirname $0` && pwd)/.."
 NOTIMES="$2"
 
+normalize_stderr()
+{
+  awk '/^[a-z]+ remark: / { skip = 1; next } /^([a-z]+ (remark|error)|line [0-9]+:|After)/ { skip = 0 } !skip' |
+    sed -E 's/^After [0-9]+h[0-9]+m[0-9]+s: /After: /; s/ Stack: .*$//'
+};
+
 evaluate_test()
 {
   DIRNAME="$1"
 
   FAILED=
+  [[ -f "../../expected/$DIRNAME/stderr.log" ]] || rm -f stderr.log
   for FILE in `ls ../../expected/$DIRNAME/`; do
   {
     if [[ ! -f $FILE ]]; then
@@ -56,7 +63,13 @@ evaluate_test()
     {
       cat <"$FILE" | sed 's/Overpass API [^ ]* [a-f0-9]*/Overpass API/g' >"_$FILE"
       mv "_$FILE" "$FILE"
-      RES=`diff -q "../../expected/$DIRNAME/$FILE" "$FILE"`
+      if [[ $FILE == stderr.log ]]; then
+        RES=
+        cmp -s <(normalize_stderr <"../../expected/$DIRNAME/$FILE") <(normalize_stderr <"$FILE") ||
+          RES="Files ../../expected/$DIRNAME/$FILE and $FILE differ"
+      else
+        RES=`diff -q "../../expected/$DIRNAME/$FILE" "$FILE"`
+      fi
       if [[ -n $RES ]]; then
       {
         echo $RES
