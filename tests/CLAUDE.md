@@ -18,6 +18,13 @@ Design work starts as a discussion. Do not change files until the user asks.
 - When asked for a recap, give the whole current state, including what is still
   open. When asked to recap one topic, cover only that topic.
 
+### Wait for subagents before asking
+
+- While subagents are still working, report progress in a line or two. Do not
+  list open questions or ask for decisions.
+- Collect the questions from every report. Present them once, when all
+  subagents are done, without repeating earlier ones.
+
 ### State assumptions and explain proposals
 
 - Do not gloss over details. If an answer rests on an assumption, say so.
