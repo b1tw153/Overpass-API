@@ -1,4 +1,4 @@
-"""Unit tests for `lib.osm3s`. They run fake binaries, not Overpass."""
+"""Unit tests for `lib.osm3s`. They do not run Overpass."""
 
 import pytest
 

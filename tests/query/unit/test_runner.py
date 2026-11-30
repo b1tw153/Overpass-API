@@ -1,15 +1,22 @@
 """Unit tests for `lib.runner`. They run fake binaries, not Overpass."""
 
+import os
+import signal
 import sys
+import threading
+import time
 from pathlib import Path
 
+import pytest
+
+from lib import runner as runner_module
 from lib.run_record import Outcome, RunRecord
 from lib.runner import RunLimits, run_binary
 
 # These limits keep the tests fast.
-SHORT = RunLimits(time_seconds=0.5, stdout_bytes=10_000, stderr_bytes=10_000)
+SHORT = RunLimits(time_seconds=1.0, stdout_bytes=10_000, stderr_bytes=10_000)
 SHORT_KILL = RunLimits(
-    time_seconds=0.5, stdout_bytes=10_000, stderr_bytes=10_000, kill_grace_seconds=0.3
+    time_seconds=1.0, stdout_bytes=10_000, stderr_bytes=10_000, kill_grace_seconds=0.3
 )
 
 
@@ -53,7 +60,7 @@ def test_invalid_utf8_is_replaced() -> None:
 
 
 def _shell(script: str, ready: Path, limits: RunLimits) -> RunRecord:
-    """Run a shell script that writes `ready` first, and check that it did.
+    """Run a shell script that writes `ready` once it is set up, and check that it did.
 
     The check tells a slow start of the process from a wrong result.
     """
@@ -65,23 +72,26 @@ def _shell(script: str, ready: Path, limits: RunLimits) -> RunRecord:
 def test_a_process_that_sleeps_past_the_limit_times_out_after_sigterm(
     tmp_path: Path,
 ) -> None:
-    script = 'echo ready > "$1"; echo started; sleep 30'
+    script = 'echo started; echo ready > "$1"; sleep 30'
     record = _shell(script, tmp_path / "ready", SHORT_KILL)
     assert record.outcome is Outcome.TIMED_OUT
     assert record.signal == 15
     assert record.stdout == "started\n"
-    assert "time limit of 0.5 seconds" in record.stop_reason
-    assert record.elapsed_seconds < 5
+    assert "time limit of 1 seconds" in record.stop_reason
+    assert SHORT_KILL.time_seconds <= record.elapsed_seconds < 5
 
 
 def test_a_process_that_ignores_sigterm_is_killed(tmp_path: Path) -> None:
-    script = "trap '' TERM; echo ready > \"$1\"; echo started; sleep 30"
+    script = "trap '' TERM; echo started; echo ready > \"$1\"; sleep 30"
     record = _shell(script, tmp_path / "ready", SHORT_KILL)
     assert record.outcome is Outcome.TIMED_OUT
     assert record.signal == 9
     assert record.stdout == "started\n"
-    assert record.elapsed_seconds >= SHORT_KILL.time_seconds
-    assert record.elapsed_seconds < 5
+    assert (
+        SHORT_KILL.time_seconds + SHORT_KILL.kill_grace_seconds
+        <= record.elapsed_seconds
+        < 5
+    )
 
 
 def test_a_process_that_exits_on_sigterm_with_status_zero_still_timed_out(
@@ -91,6 +101,81 @@ def test_a_process_that_exits_on_sigterm_with_status_zero_still_timed_out(
     record = _shell(script, tmp_path / "ready", SHORT_KILL)
     assert record.outcome is Outcome.TIMED_OUT
     assert record.exit_status == 0
+
+
+def _is_running(pid: int) -> bool:
+    """Tell whether a process exists and is not a zombie."""
+    try:
+        stat = Path(f"/proc/{pid}/stat").read_text()
+    except FileNotFoundError:
+        return False
+    return stat.rsplit(")", 1)[1].split()[0] != "Z"
+
+
+def _wait_until_gone(pid: int) -> bool:
+    """Wait up to two seconds for a process to end. Return whether it did."""
+    deadline = time.monotonic() + 2
+    while time.monotonic() < deadline:
+        if not _is_running(pid):
+            return True
+        time.sleep(0.01)
+    return not _is_running(pid)
+
+
+def test_a_child_that_outlives_the_process_is_killed_and_does_not_delay_the_run(
+    tmp_path: Path,
+) -> None:
+    pid_file = tmp_path / "pid"
+    script = 'sleep 30 & echo $! > "$1"; echo done'
+    limits = RunLimits(time_seconds=10, kill_grace_seconds=5)
+    record = run_binary(["/bin/sh", "-c", script, "sh", str(pid_file)], "", limits)
+    assert record.outcome is Outcome.COMPLETED
+    assert record.stdout == "done\n"
+    assert record.stop_reason == ""
+    assert record.elapsed_seconds < 2
+    assert _wait_until_gone(int(pid_file.read_text()))
+
+
+def test_a_child_in_another_session_that_keeps_the_pipe_marks_the_output(
+    tmp_path: Path,
+) -> None:
+    pid_file = tmp_path / "pid"
+    script = (
+        'setsid sh -c \'echo $$ > "$1"; exec sleep 30\' sh "$1" & '
+        'while [ ! -s "$1" ]; do sleep 0.01; done; echo done'
+    )
+    limits = RunLimits(time_seconds=10, kill_grace_seconds=0.3)
+    try:
+        record = run_binary(["/bin/sh", "-c", script, "sh", str(pid_file)], "", limits)
+    finally:
+        if pid_file.exists():
+            os.kill(int(pid_file.read_text()), signal.SIGKILL)
+    assert record.outcome is Outcome.COMPLETED
+    assert record.stdout == "done\n"
+    assert "The captured output may be incomplete." in record.stop_reason
+    assert record.elapsed_seconds < 5
+
+
+class _OsWhoseReadsFail:
+    """Stands in for `os` and makes reads in daemon threads fail."""
+
+    def __getattr__(self, name: str) -> object:
+        return getattr(os, name)
+
+    def read(self, descriptor: int, size: int) -> bytes:
+        if threading.current_thread().daemon:
+            raise OSError(5, "Input/output error")
+        return os.read(descriptor, size)
+
+
+def test_a_failed_read_is_named_in_the_stop_reason(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(runner_module, "os", _OsWhoseReadsFail())
+    record = _python("print('hello')", limits=SHORT)
+    assert record.outcome is Outcome.COMPLETED
+    assert "Reading the standard output failed: [Errno 5]" in record.stop_reason
+    assert "Reading the standard error failed" in record.stop_reason
 
 
 def test_child_processes_of_a_script_do_not_hold_the_run_open() -> None:
