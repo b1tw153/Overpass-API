@@ -234,6 +234,57 @@ add checks if a case needs them.
 A scenario can mix steps. For example, it can run a query, check the result,
 apply a change, run the query again and check again.
 
+### Time and output limits
+
+A query can hang before the query's own `[timeout:]` setting takes effect.
+Overpass checks that setting only while statements run. A query can also hang
+while it is parsed, before or after it runs, or while areas are built, because
+`--rules` turns the query timeout off. Issue #807 is an example. A deeply nested
+query made `osm3s_query` repeat a parse error forever. In the old suite, only the
+`regressions` runner limits how long a run can take. A hang in any other runner
+blocks CI.
+
+The suite therefore limits every run of a binary. This covers queries, area
+building and generators. The wrapper starts a timer for each run. When the limit
+is reached, it sends SIGTERM so that the process can exit cleanly. If the
+process is still running a few seconds later, the wrapper sends SIGKILL. The
+outcome in the run record is then "timed out", and the test fails. The run
+record keeps the output and standard error captured up to that point.
+
+The default limit is 60 seconds. This is the limit of the old `regressions`
+runner. Most scenarios use small data and should finish in well under a second.
+The pytest option `--query-timeout=<seconds>` changes the default for a whole
+test run, for example on a slow machine.
+
+A scenario can raise the limit with a step. The step must come before any step
+that runs a binary. It applies to every later run in the scenario.
+
+```gherkin
+Given each run may take up to 300 seconds
+```
+
+A scenario that needs such a step can also carry the tag `@slow`. The tag only
+marks the scenario for selection, for example to skip slow scenarios with
+`-m "not slow"`. It does not change the limit.
+
+The query's own `[timeout:]` setting is part of the query language. The suite
+tests it like any other feature. A scenario can set `[timeout:1]` and expect a
+runtime failure. The limit of the run must be longer than any `[timeout:]` that
+a scenario expects to reach. Otherwise the wrapper would stop the process before
+Overpass reports its own timeout.
+
+The suite also limits the size of the output. A runaway query can write output
+without end and fill the disk before the time limit is reached. The wrapper
+stops reading output past the limit and kills the process. The test then fails.
+The size of the limit is not yet decided. It should be well above the largest
+expected result.
+
+The dispatchers are not under test in this suite, but they must not stall it.
+Starting and stopping a dispatcher have fixed time limits in the suite's code. No
+option or step changes them. If a dispatcher does not start or stop in time, the
+suite kills it. pytest then reports the scenario as an error in its setup, not as
+a failed test. This keeps a broken test environment apart from a wrong result.
+
 ## Checking results
 
 A scenario can have several `Then` steps. Each step checks one part of the run
@@ -357,6 +408,9 @@ uv run pytest tests/query --bin-dir=<install directory>
 The old `run_testsuite.sh` step stays until the new suite covers everything it
 tests.
 
+The CI job sets `timeout-minutes` as a last limit on the whole run. Without it,
+GitHub stops a hung job only after six hours.
+
 ## Migration from the old suite
 
 These runners from the old suite will move to the new suite:
@@ -395,7 +449,9 @@ runner's cases.
   apart.
 - Whether every interpreter scenario must check its CGI headers, or only the
   scenarios that are about them.
-- The timeout for a query, and whether a scenario can change it.
+- The size limit for output.
+- The name of the outcome when a run reaches the output size limit.
+- The exact wording of the step that raises the time limit.
 - How each header field gets its expected value, for example the database
   timestamp `osm_base`.
 - How to identify derived elements, such as the output of `make` and
