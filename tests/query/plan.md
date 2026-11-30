@@ -32,7 +32,8 @@ The suite covers:
 The suite does not test the CGI programs as such. Examples are JSONP callbacks,
 the `redirect` parameter and the `url` parameter. These belong to a separate
 CGI test group. When a scenario runs the interpreter, the suite still sets its
-request headers and checks all of its output, including its response headers.
+request headers and can check all of its output, including its response
+headers.
 
 ## Tools
 
@@ -354,7 +355,9 @@ format would be harder to read and to change.
   fields only.
 - `Then the CGI headers are`. This checks the response headers of the
   interpreter. It is a strict check. A missing header, an extra header or a
-  different value fails it.
+  different value fails it. A scenario uses this step only when the headers are
+  relevant to the case. Many interpreter scenarios test only the query result
+  and leave the headers out.
 
 The expected result comes from one of three sources:
 
@@ -559,8 +562,6 @@ runner's cases.
   error indication appears in each format, and its exit status.
 - How the suite reads the standard error of `osm3s_query` to tell its outcomes
   apart.
-- Whether every interpreter scenario must check its CGI headers, or only the
-  scenarios that are about them.
 - The size limit for output.
 - The name of the outcome when a run reaches the output size limit.
 - The exact wording of the step that raises the time limit.
