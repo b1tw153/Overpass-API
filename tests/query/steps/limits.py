@@ -7,4 +7,4 @@ from lib.run_settings import RunSettings
 
 @given(parsers.parse("each run may take up to {seconds:g} seconds"))
 def each_run_may_take_up_to(run_settings: RunSettings, seconds: float) -> None:
-    run_settings.raise_time_limit(seconds)
+    run_settings.set_time_limit(seconds)

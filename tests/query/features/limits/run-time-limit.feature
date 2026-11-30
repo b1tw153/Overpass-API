@@ -2,7 +2,7 @@ Feature: The time limit of a run
 
   Scenario: A query completes when the scenario raises the time limit
     Given each run may take up to 300 seconds
-    Given a base database with
+    And a base database with
       """
       <osm>
         <node id="1" lat="51.0" lon="7.0">

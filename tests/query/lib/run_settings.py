@@ -1,7 +1,6 @@
 """The limits that apply to the runs of one scenario."""
 
 import dataclasses
-from dataclasses import dataclass
 
 from lib.runner import RunLimits
 
@@ -10,18 +9,20 @@ class RunSettingsError(Exception):
     """A scenario sets a limit in a way that is not allowed."""
 
 
-@dataclass
 class RunSettings:
-    """The run limits of one scenario and whether a binary has run yet.
+    """The run limits of one scenario and the count of its runs.
 
-    A scenario starts with the default limits. Each call of `limits_for_run`
-    marks that a binary is about to run, and from then on the limits are fixed.
+    A scenario starts with the default limits. Each call of `start_run` counts a
+    run, and from then on the time limit can no longer change. The only way to
+    get the limits for a run is `start_run`, so no run escapes the count.
     """
 
-    limits: RunLimits
-    runs_started: int = 0
+    def __init__(self, limits: RunLimits) -> None:
+        """Start a scenario with `limits` and no runs."""
+        self._limits = limits
+        self._runs_started = 0
 
-    def raise_time_limit(self, seconds: float) -> None:
+    def set_time_limit(self, seconds: float) -> None:
         """Set the time limit of every later run in the scenario.
 
         Raises:
@@ -32,15 +33,15 @@ class RunSettings:
             raise RunSettingsError(
                 f"The time limit must be a positive number of seconds, not {seconds}."
             )
-        if self.runs_started > 0:
+        if self._runs_started > 0:
             raise RunSettingsError(
                 "The step that sets the time limit must come before every step "
-                f"that runs a binary, but {self.runs_started} run(s) already "
+                f"that runs a binary, but {self._runs_started} run(s) already "
                 "happened in this scenario."
             )
-        self.limits = dataclasses.replace(self.limits, time_seconds=seconds)
+        self._limits = dataclasses.replace(self._limits, time_seconds=seconds)
 
-    def limits_for_run(self) -> RunLimits:
-        """Return the limits for the next run and count that run."""
-        self.runs_started += 1
-        return self.limits
+    def start_run(self) -> RunLimits:
+        """Count a run that is about to start and return its limits."""
+        self._runs_started += 1
+        return self._limits

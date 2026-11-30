@@ -5,8 +5,9 @@ from pathlib import Path
 
 import pytest
 
+from lib.osm3s import read_build_id
 from lib.run_settings import RunSettings
-from lib.runner import DEFAULT_TIME_LIMIT_SECONDS, RunLimits, read_build_id
+from lib.runner import DEFAULT_TIME_LIMIT_SECONDS, RunLimits
 
 pytest_plugins = [
     "steps.database",

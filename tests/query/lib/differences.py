@@ -40,22 +40,22 @@ def describe_differences(
         if key in actual_by_key and wanted != actual_by_key[key]
     ]
     header_lines = _header_lines(expected.header, actual.header)
-    order_line = _order_line(list(expected_by_key), list(actual_by_key))
+    order_line = _order_line(expected_by_key, actual_by_key)
 
     lines = header_lines + ([order_line] if order_line else [])
-    lines += [f"Missing: {_label(key, expected_by_key)}." for key in missing]
-    lines += [f"Extra: {_label(key, actual_by_key)}." for key in extra]
+    lines += [f"Missing: {_name(key, expected_by_key)}." for key in missing]
+    lines += [f"Extra: {_name(key, actual_by_key)}." for key in extra]
     lines += [
-        f"Changed: {_label(key, actual_by_key)}: "
+        f"Changed: {_name(key, actual_by_key)}: "
         f"{_element_changes(expected_by_key[key], actual_by_key[key])}"
         for key in changed
     ]
     if not lines:
         return None
     summary = (
-        f"{len(header_lines)} header fields differ. "
-        f"{len(missing)} elements are missing, {len(extra)} are extra and "
-        f"{len(changed)} are changed."
+        f"Header fields that differ: {len(header_lines)}. "
+        f"Elements missing: {len(missing)}, extra: {len(extra)}, "
+        f"changed: {len(changed)}."
     )
     shown = lines[:line_limit]
     if len(lines) > line_limit:
@@ -73,7 +73,7 @@ def _index(elements: list[Element]) -> dict[_Key, Element]:
     return indexed
 
 
-def _label(key: _Key, elements: dict[_Key, Element]) -> str:
+def _name(key: _Key, elements: dict[_Key, Element]) -> str:
     """Name an element as `node 1`, with its occurrence if the ID repeats."""
     element_type, element_id, occurrence = key
     repeated = (element_type, element_id, 2) in elements
@@ -82,8 +82,12 @@ def _label(key: _Key, elements: dict[_Key, Element]) -> str:
     return f"{element_type} {element_id}"
 
 
-def _order_line(expected_keys: list[_Key], actual_keys: list[_Key]) -> str | None:
+def _order_line(
+    expected_elements: dict[_Key, Element], actual_elements: dict[_Key, Element]
+) -> str | None:
     """Describe where the order of the shared elements first differs, or None."""
+    expected_keys = list(expected_elements)
+    actual_keys = list(actual_elements)
     actual_set = set(actual_keys)
     expected_set = set(expected_keys)
     wanted = [key for key in expected_keys if key in actual_set]
@@ -92,16 +96,10 @@ def _order_line(expected_keys: list[_Key], actual_keys: list[_Key]) -> str | Non
         if want != got:
             return (
                 "The order differs. Among the elements that both results hold, "
-                f"element {position} should be {_name(want)}, but is {_name(got)}."
+                f"element {position} should be {_name(want, expected_elements)}, "
+                f"but is {_name(got, expected_elements)}."
             )
     return None
-
-
-def _name(key: _Key) -> str:
-    """Name an element by type and ID, with the occurrence if it is not the first."""
-    element_type, element_id, occurrence = key
-    suffix = f" (occurrence {occurrence})" if occurrence > 1 else ""
-    return f"{element_type} {element_id}{suffix}"
 
 
 def _header_lines(expected: Header, actual: Header) -> list[str]:
@@ -139,11 +137,18 @@ def _attribute_changes(expected: dict[str, str], actual: dict[str, str]) -> str:
         if expected.get(name) != actual.get(name)
     ]
     changes = ", ".join(
-        f"{name} expected {_short(expected.get(name, '<none>'))}, "
-        f"got {_short(actual.get(name, '<none>'))}"
+        f"{name} expected {_attribute_value(expected, name)}, "
+        f"got {_attribute_value(actual, name)}"
         for name in names
     )
     return f"attributes: {changes}."
+
+
+def _attribute_value(attributes: dict[str, str], name: str) -> str:
+    """Write an attribute value, or `<none>` without quotes if it is absent."""
+    if name not in attributes:
+        return "<none>"
+    return _short(attributes[name])
 
 
 def _short(value: object) -> str:
