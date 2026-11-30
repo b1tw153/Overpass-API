@@ -256,7 +256,7 @@ Area queries need an area database. A further step will build it from a rules
 file, with `osm3s_query --rules`, as `src/bin/rules_loop.sh` does on a server.
 The suite does not build areas with a C++ test program, as the old `areas`
 runner does with `make_area create`. A C++ generator for area fixtures would
-be new C++ test code, and `plan.md` writes no new generators in C++.
+be new C++ test code, and this plan writes no new generators in C++.
 `rules_loop.sh` runs `osm3s_query --rules` without `--db-dir`, so through the
 dispatchers. Whether the step can use `--db-dir` instead is open. The wording
 of the step is not yet decided.
