@@ -1,7 +1,5 @@
 # Coding Guide for the Query Results Test Suite
 
-Status: draft for review.
-
 This guide applies to all Python code in `tests/query/`: the support code in
 `lib/`, the step definitions in `steps/`, the generators in `generators/` and
 the unit tests. Code reviews check the code against this guide.
@@ -28,11 +26,11 @@ a check in the code, for example with `# noqa` or `# type: ignore`, unless the
 line also says why. A check that is wrong for the whole project is changed in
 `pyproject.toml`, with a comment that gives the reason.
 
-The proposed settings are:
+The settings are:
 
 | Tool | Setting |
 | - | - |
-| Python | 3.12 or later |
+| Python | 3.12 or later. This may change to match the version of a related project |
 | ruff lint | The rule sets `E` and `W` (PEP 8 style), `F` (likely bugs), `I` (import order), `N` (PEP 8 naming), `UP` (current Python forms), `B` (common bugs), `SIM` (simpler forms) and `D` (docstrings, with the Google convention) |
 | ruff format | Line length 88, the default |
 | mypy | `strict = true` |
