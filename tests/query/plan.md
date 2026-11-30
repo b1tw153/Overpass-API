@@ -432,6 +432,22 @@ end. The largest expected result in the old suite is about 1 MB, so both limits
 are far above any expected output. The outcome in the run record is then
 "output limit reached", and the test fails.
 
+Some old cases conflict with this limit. `osm3s_query_58` to `_60`, `_62` to
+`_64` and `_68` print inside four nested `foreach` loops with `[timeout:1]`.
+The old runner throws their standard output away. Runs on the build, with
+`osm3s_query --db-dir`, gave these sizes:
+
+| Case | Standard output | Time | Outcome |
+| - | - | - | - |
+| 58, 59, 60 | under 400 bytes | 0.01 s | Completed, empty bbox |
+| 62 | 43 MB | 1.2 s | Timeout |
+| 63 | 229 MB | 2.0 s | Timeout |
+| 64 | 153 MB | 2.0 s | Timeout |
+| 68 | 41 MB | 0.5 s | Completed |
+
+So 63 and 64 would reach the limit, and the size of 62 and 68 depends on the
+speed of the machine. See the open questions.
+
 The dispatchers are not under test in this suite, but they must not stall it.
 Starting and stopping a dispatcher have fixed time limits in the suite's code. No
 option or step changes them. If a dispatcher does not start or stop in time, the
@@ -693,12 +709,32 @@ comparing. The new suite checks them instead.
 
 The two binaries report failures in different ways.
 
-The interpreter writes an indication of the error into its output. For a runtime
-failure, XML and JSON output includes this indication. For a parse error or a
-static error, it writes an HTML page with status 400 and one paragraph for each
-error. The old suite compares these pages in full, so the check covers the text
-of each error, with its line number, and the order of the errors. CSV and popup
-output has no such indication.
+The interpreter reports every failure in its output. Runs of the build
+v0.7.62.11, with POST requests on a meta database, show the following. Its exit
+status was 0 and its standard error was empty in every run, failed or not.
+
+| Outcome | CGI headers | Body |
+| - | - | - |
+| Completed | `Content-type` of the format, no `Status` | The result |
+| Static failure, such as `foo;` | `Status: 400 Bad Request`, `Content-type: text/html; charset=utf-8` | An HTML page with the copyright note and one paragraph per error, such as `Error: line 1: parse error: Unknown type "foo"`. This holds whatever the output format of the query |
+| Dispatcher turned off | `Status: 504 Gateway Timeout`, `Content-type: text/html; charset=utf-8` | The same HTML page with `Error: runtime error: The dispatcher (i.e. the database management system) is turned off.` |
+| Runtime failure that stops the query, such as `[maxsize:1]` or `[timeout:1]` | As for a completed query, with no `Status` | The result up to the failure, with a remark. In XML the remark is an element `<remark> runtime error: … </remark>`, at the point where the failure happened, followed by the footer. In JSON it is a key `"remark"` after the `"elements"` array. CSV has no remark. A CSV result shows only the rows written before the failure |
+| Runtime error that does not stop the query, such as "Filters too weak" | As for a completed query | The full result with a remark, in the same form as above. In XML this remark came before the elements, because the error happened before `out` |
+
+So the interpreter's outcome cannot come from its exit status. It comes from the
+`Status` header and from the remark. The output does not show whether a runtime
+error stopped the query or not. Both give a remark, and the elements before it
+can be all of the result or part of it. In CSV a runtime error is not visible at
+all.
+
+The text of a runtime error differs between the binaries. For `[maxsize:1]` the
+interpreter writes `Query ran out of memory in "id-query" at line 1. It would
+need at least 0 MB of RAM to continue.`, while `osm3s_query` writes
+`Query run out of memory in "id-query" at line 1 using about 0 MB of RAM.`
+
+The old suite compares the interpreter's output in full, so the check covers the
+text of each error and each remark, with its line number, and the order of the
+errors. The popup format was not run, because no old case uses it.
 
 `osm3s_query` writes no indication into its output. It writes errors to standard
 error. Runs of the build v0.7.62.11 show the following:
@@ -975,6 +1011,8 @@ then use the install directory through `--bin-dir`.
 
 ## Open questions
 
-- Learn how the interpreter reports failures: its `Status:` header, where the
-  error indication appears in each format, and its exit status.
+- How to migrate `osm3s_query_62` to `_64` and `_68`, whose output reaches or
+  nears the output limit. See "Time and output limits".
+- How the suite classifies the outcome of the interpreter. The output does not
+  show whether a runtime error stopped the query. See "Failure indications".
 - The wording of the step that builds areas.
