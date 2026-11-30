@@ -69,7 +69,8 @@ The suite lives in the fork at `tests/query/`.
 
 | Path | Contents |
 | - | - |
-| `pyproject.toml` | The Python project, with pytest and pytest-bdd |
+| `pyproject.toml` | The Python project, with pytest and pytest-bdd, and the settings of ruff and mypy |
+| `uv.lock` | The exact versions of all dependencies, written by uv |
 | `conftest.py` | The `--bin-dir` option and the known-failure list |
 | `test_features.py` | Collects every feature file |
 | `features/` | The `.feature` files |
@@ -77,6 +78,7 @@ The suite lives in the fork at `tests/query/`.
 | `generators/` | Python programs that generate test data |
 | `lib/` | Support code: the query runner, the database builder, the output parsers and the comparison. It holds no Gherkin |
 | `known-failures/` | Lists of test cases that are known to fail |
+| `unit/` | Unit tests for the code in `lib/`. They do not run Overpass |
 
 The tests use Overpass binaries that are already built. The option `--bin-dir`
 names the directory that holds them. In CI, this is the install directory of the
@@ -461,7 +463,9 @@ Coordinates are compared to seven decimal places. This is the precision at
 which Overpass writes them, as in `lat="51.0000000"`. The comparison converts
 each latitude and longitude to a whole number of units of 0.0000001 degrees and
 compares those numbers exactly. So an expected `51.0` matches an output of
-`51.0000000`, while `51.0000001` does not. The rule applies to every coordinate
+`51.0000000`, while `51.0000001` does not. A coordinate with more than seven
+decimal places, a coordinate in exponent form such as `1e3`, and a value that is
+not a finite number are errors. The comparison does not round them. The rule applies to every coordinate
 in the output: node positions, way and relation geometry, bounds and centers.
 
 The CGI headers have the only exceptions so far. Header names are compared without regard to
@@ -524,8 +528,10 @@ in one of these ways:
   `Overpass API 0.7.62.11 1a2b3c4d`. A scenario cannot know these in advance. The
   expected result writes the placeholder `{build}` instead. Before parsing the
   expected result, the suite replaces the placeholder with the version and hash
-  that the binary reports with `--version`. The check still fails if the build
-  writes a wrong version or none.
+  that `osm3s_query --version` writes to standard output. Its output looks like
+  `Overpass API version 0.7.62.11 87bfad18…`. The placeholder takes the version
+  and the first eight characters of the hash. The check still fails if the
+  build writes a wrong version or none.
 
 The old suite removes the version and hash from its output with `sed` before
 comparing. The new suite checks them instead.
