@@ -84,3 +84,30 @@ def test_check_fails_first_on_an_abnormal_outcome(outcome: Outcome) -> None:
     message = str(info.value)
     assert message.startswith(f"The outcome of the run is {outcome.value}.")
     assert "last words" in message
+
+
+DIFF_OUTPUT = """<osm version="0.6" generator="Overpass API 1.0 abcd1234">
+<action type="create">
+  <node id="3" lat="51.1000000" lon="7.1000000"/>
+</action>
+</osm>
+"""
+
+
+def test_check_compares_actions() -> None:
+    check_xml_result(DIFF_OUTPUT, _record(DIFF_OUTPUT), BUILD)
+
+
+def test_check_reports_a_wrong_action_type() -> None:
+    expected = """<osm version="0.6" generator="Overpass API 1.0 abcd1234">
+<action type="modify">
+  <old><node id="3" lat="51.1000000" lon="7.1000000"/></old>
+  <new><node id="3" lat="51.1000000" lon="7.1000000"/></new>
+</action>
+</osm>
+"""
+    with pytest.raises(AssertionError) as info:
+        check_xml_result(expected, _record(DIFF_OUTPUT), BUILD)
+    assert "Changed action: node 3: type: expected 'modify', got 'create'." in str(
+        info.value
+    )

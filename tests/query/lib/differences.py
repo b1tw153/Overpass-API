@@ -1,9 +1,10 @@
 """Describes how an actual XML result differs from an expected one."""
 
 from collections import defaultdict
+from collections.abc import Callable, Iterable, Mapping
 from dataclasses import fields
 
-from lib.xml_result import Element, Header, XmlResult
+from lib.xml_result import Action, Element, Header, XmlResult
 
 REPORT_LINE_LIMIT = 20
 """The number of difference lines that a report shows. The rest is counted."""
@@ -12,7 +13,10 @@ VALUE_LIMIT = 200
 """The number of characters of one value that a report shows."""
 
 _Key = tuple[str, int, int]
-"""The type, the ID and the occurrence of an element. Occurrences count from 1."""
+"""The type, the ID and the occurrence of an element. Occurrences count from 1.
+
+An action has the key of the element that it concerns.
+"""
 
 
 def describe_differences(
@@ -27,11 +31,17 @@ def describe_differences(
     elements with the parts that changed. After a first line with the counts,
     it shows at most `line_limit` lines and says how many more there are.
 
+    Actions are matched in the same way, by the type and ID of the element that
+    each concerns. The report lists a different order of the actions, the
+    missing and extra actions, and the changed actions with the parts that
+    changed: the action type, the old element and the new element. The first
+    line counts the actions only if either result holds one.
+
     Returns:
         The report, or None if the results are equal.
     """
-    expected_by_key = _index(expected.elements)
-    actual_by_key = _index(actual.elements)
+    expected_by_key = _index(expected.elements, _element_key)
+    actual_by_key = _index(actual.elements, _element_key)
     missing = [key for key in expected_by_key if key not in actual_by_key]
     extra = [key for key in actual_by_key if key not in expected_by_key]
     changed = [
@@ -40,7 +50,17 @@ def describe_differences(
         if key in actual_by_key and wanted != actual_by_key[key]
     ]
     header_lines = _header_lines(expected.header, actual.header)
-    order_line = _order_line(expected_by_key, actual_by_key)
+    order_line = _order_line("elements", expected_by_key, actual_by_key)
+    expected_actions = _index(expected.actions, _action_key)
+    actual_actions = _index(actual.actions, _action_key)
+    missing_actions = [key for key in expected_actions if key not in actual_actions]
+    extra_actions = [key for key in actual_actions if key not in expected_actions]
+    changed_actions = [
+        key
+        for key, wanted_action in expected_actions.items()
+        if key in actual_actions and wanted_action != actual_actions[key]
+    ]
+    action_order_line = _order_line("actions", expected_actions, actual_actions)
 
     lines = header_lines + ([order_line] if order_line else [])
     lines += [f"Missing: {_name(key, expected_by_key)}." for key in missing]
@@ -50,6 +70,20 @@ def describe_differences(
         f"{_element_changes(expected_by_key[key], actual_by_key[key])}"
         for key in changed
     ]
+    if action_order_line:
+        lines.append(action_order_line)
+    lines += [
+        f"Missing action: {_action_name(key, expected_actions)}."
+        for key in missing_actions
+    ]
+    lines += [
+        f"Extra action: {_action_name(key, actual_actions)}." for key in extra_actions
+    ]
+    lines += [
+        f"Changed action: {_name(key, actual_actions)}: "
+        f"{_action_changes(expected_actions[key], actual_actions[key])}"
+        for key in changed_actions
+    ]
     if not lines:
         return None
     summary = (
@@ -57,23 +91,41 @@ def describe_differences(
         f"Elements missing: {len(missing)}, extra: {len(extra)}, "
         f"changed: {len(changed)}."
     )
+    if expected.actions or actual.actions:
+        summary += (
+            f" Actions missing: {len(missing_actions)}, "
+            f"extra: {len(extra_actions)}, changed: {len(changed_actions)}."
+        )
     shown = lines[:line_limit]
     if len(lines) > line_limit:
         shown.append(f"... and {len(lines) - line_limit} more differences.")
     return "\n".join([summary, *shown])
 
 
-def _index(elements: list[Element]) -> dict[_Key, Element]:
-    """Map each element to its type, ID and occurrence, in output order."""
+def _element_key(element: Element) -> tuple[str, int]:
+    """Return the type and ID of an element."""
+    return element.type, element.id
+
+
+def _action_key(action: Action) -> tuple[str, int]:
+    """Return the type and ID of the element that an action concerns."""
+    return _element_key(action.subject)
+
+
+def _index[Item](
+    items: Iterable[Item], identify: Callable[[Item], tuple[str, int]]
+) -> dict[_Key, Item]:
+    """Map each item to the type, ID and occurrence of its element, in order."""
     seen: defaultdict[tuple[str, int], int] = defaultdict(int)
-    indexed: dict[_Key, Element] = {}
-    for element in elements:
-        seen[element.type, element.id] += 1
-        indexed[element.type, element.id, seen[element.type, element.id]] = element
+    indexed: dict[_Key, Item] = {}
+    for item in items:
+        identity = identify(item)
+        seen[identity] += 1
+        indexed[*identity, seen[identity]] = item
     return indexed
 
 
-def _name(key: _Key, elements: dict[_Key, Element]) -> str:
+def _name(key: _Key, elements: Mapping[_Key, object]) -> str:
     """Name an element as `node 1`, with its occurrence if the ID repeats."""
     element_type, element_id, occurrence = key
     repeated = (element_type, element_id, 2) in elements
@@ -83,9 +135,14 @@ def _name(key: _Key, elements: dict[_Key, Element]) -> str:
 
 
 def _order_line(
-    expected_elements: dict[_Key, Element], actual_elements: dict[_Key, Element]
+    noun: str,
+    expected_elements: Mapping[_Key, object],
+    actual_elements: Mapping[_Key, object],
 ) -> str | None:
-    """Describe where the order of the shared elements first differs, or None."""
+    """Describe where the order of the shared items first differs, or None.
+
+    `noun` is `elements` or `actions`. It names the items in the description.
+    """
     expected_keys = list(expected_elements)
     actual_keys = list(actual_elements)
     actual_set = set(actual_keys)
@@ -95,11 +152,16 @@ def _order_line(
     for position, (want, got) in enumerate(zip(wanted, found, strict=True), start=1):
         if want != got:
             return (
-                "The order differs. Among the elements that both results hold, "
-                f"element {position} should be {_name(want, expected_elements)}, "
+                f"The order differs. Among the {noun} that both results hold, "
+                f"{noun[:-1]} {position} should be {_name(want, expected_elements)}, "
                 f"but is {_name(got, actual_elements)}."
             )
     return None
+
+
+def _action_name(key: _Key, actions: Mapping[_Key, Action]) -> str:
+    """Name an action as `create node 3`, with the occurrence if it repeats."""
+    return f"{actions[key].type} {_name(key, actions)}"
 
 
 def _header_lines(expected: Header, actual: Header) -> list[str]:
@@ -127,6 +189,33 @@ def _element_changes(expected: Element, actual: Element) -> str:
         if wanted != found:
             parts.append(f"{name}: expected {_short(wanted)}, got {_short(found)}.")
     return " ".join(parts)
+
+
+def _action_changes(expected: Action, actual: Action) -> str:
+    """Describe the parts of an action that differ."""
+    parts = []
+    if expected.type != actual.type:
+        parts.append(
+            f"type: expected {_short(expected.type)}, got {_short(actual.type)}."
+        )
+    for part in ("old", "new"):
+        wanted = getattr(expected, part)
+        found = getattr(actual, part)
+        if wanted == found:
+            continue
+        if wanted is None or found is None:
+            parts.append(
+                f"{part}: expected {_optional_element(wanted)}, "
+                f"got {_optional_element(found)}."
+            )
+        else:
+            parts.append(f"{part}: {_element_changes(wanted, found)}")
+    return " ".join(parts)
+
+
+def _optional_element(element: Element | None) -> str:
+    """Write an element as `node 1`, or `no element` if it is absent."""
+    return "no element" if element is None else f"{element.type} {element.id}"
 
 
 def _attribute_changes(expected: dict[str, str], actual: dict[str, str]) -> str:
