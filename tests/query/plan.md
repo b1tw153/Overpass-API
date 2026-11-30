@@ -29,9 +29,10 @@ The suite covers:
   because its content depends on server templates outside the query.
 - Failed queries, including queries that crash or never finish.
 
-The suite does not cover CGI request handling. Examples are JSONP callbacks,
+The suite does not test the CGI programs as such. Examples are JSONP callbacks,
 the `redirect` parameter and the `url` parameter. These belong to a separate
-CGI test group.
+CGI test group. When a scenario runs the interpreter, the suite still sets its
+request headers and checks all of its output, including its response headers.
 
 ## Tools
 
@@ -135,27 +136,93 @@ And the change
 ```
 
 Area queries need an area database. A further step will build it from a rules
-file. Its wording is not yet decided.
+file. The step runs `osm3s_query --db-dir --rules`, which writes the area
+database directly, without a dispatcher. The wording of the step is not yet
+decided.
 
 ## Running queries
 
-The `When` step holds the query in a docstring.
+The suite runs queries with two binaries:
+
+- `osm3s_query` with `--db-dir`. In this mode it reads the database files
+  directly. No dispatcher runs. The dispatcher is the Overpass process that
+  manages access to the database for concurrent readers and writers.
+- `interpreter`, the CGI program that serves queries on a web server. It needs a
+  running dispatcher.
+
+The `When` step names the binary and holds the query in a docstring.
 
 ```gherkin
-When I run the query
+When I run the query with osm3s_query
   """
   node[amenity]; out;
   """
 ```
 
-The suite runs the query through a wrapper around the Overpass binary. The
-wrapper records each run in a run record. The run record holds:
+The other forms are `When I run the query with the interpreter` and
+`When I run the query with the interpreter using GET`. Each form has its own
+step definition. The steps that check results read only the run record, so they
+do not depend on the binary.
+
+No test builds C++ statement objects directly. The cases of the old
+`statements` runner become interpreter scenarios.
+
+### The dispatcher
+
+A scenario that runs the interpreter starts a dispatcher on its own database. It
+stops the dispatcher at the end. An area query through the interpreter also
+needs the area dispatcher, which serves the area database.
+
+An area query with `osm3s_query` reads the area database directly and needs no
+dispatcher. The suite does not run `osm3s_query` through a dispatcher. The
+interpreter already covers that path. We can add it later if a case needs it.
+
+### Interpreter requests
+
+A CGI program receives its request through environment variables. The
+interpreter reads these:
+
+| Variable | Meaning |
+| - | - |
+| `REQUEST_METHOD` | GET or POST. With GET, the query comes from `QUERY_STRING`. Otherwise it comes from standard input |
+| `QUERY_STRING` | The form data of a GET request |
+| `HTTP_ORIGIN` | The `Origin` request header |
+| `HTTP_ACCESS_CONTROL_REQUEST_HEADERS` | The `Access-Control-Request-Headers` request header |
+| `REMOTE_ADDR` | The address of the client |
+
+A scenario can set request headers before the `When` step. The step maps each
+header to its variable, for example `Origin` to `HTTP_ORIGIN`.
+
+```gherkin
+And the request headers
+  | Origin | https://example.org |
+```
+
+The interpreter starts with an empty environment. The suite passes only `PATH`
+and the request variables. This keeps variables from the machine that runs the
+tests out of the test.
+
+These defaults apply when a scenario sets nothing:
+
+- `REQUEST_METHOD` is `POST`. The query is form-encoded as `data=<query>` on
+  standard input.
+- `REMOTE_ADDR` is `127.0.0.1`.
+- There is no `Origin` and no `Access-Control-Request-Headers`.
+
+The GET form of the `When` step puts the form data in `QUERY_STRING` instead.
+
+### The run record
+
+The suite runs each query through a wrapper around the binary. The wrapper
+records each run in a run record. The run record holds:
 
 - The outcome. This is one of: completed, static failure, runtime failure,
   crashed or timed out.
 - The exit status, or the signal that ended the process.
 - How long the run took.
-- The standard output, both as raw text and in parsed form.
+- The standard output, both as raw text and in parsed form. For the
+  interpreter, the output is split into the CGI response headers and the body.
+  The headers are kept both as raw text and as names and values.
 - The standard error, as raw text.
 
 A static failure means that the query fails before any statement runs. A
@@ -195,6 +262,9 @@ format would be harder to read and to change.
   the same for the other formats. These check single elements.
 - `Then the XML header is` and `Then the JSON header is`. These check the header
   fields only.
+- `Then the CGI headers are`. This checks the response headers of the
+  interpreter. It is a strict check. A missing header, an extra header or a
+  different value fails it.
 
 The expected result comes from one of three sources:
 
@@ -208,7 +278,8 @@ Files and generators are for large results. Some cases in the old suite expect
 thousands of elements. These results still get the strict check.
 
 If the output is not in the named format, the step fails. This catches a
-scenario whose step names the wrong format.
+scenario whose step names the wrong format. Interpreter output without a block of
+response headers also fails.
 
 ### Comparison by meaning
 
@@ -223,6 +294,10 @@ order, Overpass does not define the order of elements within each type. The chec
 their order. The order of the types is still checked. With the `asc` sort order,
 the full order is checked.
 
+The CGI headers have two exceptions. Header names are compared without regard to
+case, and the order of the headers is not compared. HTTP gives no meaning to
+either.
+
 XML and JSON share one model of elements, because they carry the same content.
 Each has its own parser, because they differ in a few ways, such as where
 the error indication appears.
@@ -235,9 +310,28 @@ unreadable.
 
 ### Failure indications
 
-For a runtime failure, XML and JSON output includes an indication of the error.
-The check looks for this indication and its position. It never checks the text.
-CSV and popup output has no such indication.
+The two binaries report failures in different ways.
+
+The interpreter writes an indication of the error into its output. For a runtime
+failure, XML and JSON output includes this indication. The check looks for the
+indication and its position. It never checks the text. CSV and popup output has
+no such indication.
+
+`osm3s_query` writes no indication into its output. It writes errors to standard
+error. A reading of its code suggests the following. This has not yet been
+confirmed by running it.
+
+| Outcome | Exit status | Standard output | Standard error |
+| - | - | - | - |
+| Completed | 0 | Complete | Remarks only |
+| Static failure | 0 | Empty | A `parse error:` or `static error:` line |
+| Runtime failure that stops the query | 1 to 4. It is 0 when memory runs out | Partial, with no footer | A `runtime error:` line |
+| Runtime error that does not stop the query | 0 | Complete | A `runtime error:` line |
+| Crash | A signal | Any | Any |
+
+The exit status alone cannot tell these outcomes apart. A runtime error that
+does not stop the query shows only on standard error. How the suite reads
+standard error for `osm3s_query` needs more thought.
 
 ## Known failures
 
@@ -281,8 +375,8 @@ These runners from the old suite will move to the new suite:
 | `statements` | 13 statement types. See below |
 
 The `statements` runner builds C++ statement objects directly and skips the
-query parser. Each of its cases will become a QL query. Its expected results
-come from `generate_test_file`.
+query parser. Each of its cases will become a QL query that runs through the
+interpreter. Its expected results come from `generate_test_file`.
 
 The other runners test other parts of the system, such as storage, the
 dispatcher, the updaters and the XAPI translator. They stay in the old suite.
@@ -293,10 +387,14 @@ runner's cases.
 
 ## Open questions
 
-- Which binary runs the queries. The likely choice is `osm3s_query` with
-  `--db-dir`, which reads the database directly without the dispatcher. We also
-  need to learn what it reports for each kind of failure: its exit status, its
-  output and its signals.
+- Confirm on a build what `osm3s_query` reports for each kind of failure. The
+  table under "Failure indications" comes from reading the code.
+- Learn how the interpreter reports failures: its `Status:` header, where the
+  error indication appears in each format, and its exit status.
+- How the suite reads the standard error of `osm3s_query` to tell its outcomes
+  apart.
+- Whether every interpreter scenario must check its CGI headers, or only the
+  scenarios that are about them.
 - The timeout for a query, and whether a scenario can change it.
 - How each header field gets its expected value, for example the database
   timestamp `osm_base`.
