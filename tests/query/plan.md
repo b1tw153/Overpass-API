@@ -537,6 +537,44 @@ in order, like elements. The report names missing, extra and changed actions,
 and the part of a changed action that differs. Its first line counts the
 actions only when either result has actions.
 
+### Geometry
+
+Some output modifiers add geometry to ways and relations. Runs of the build
+v0.7.62.11 show the following:
+
+- `out bb` adds a `bounds` element with the bounding box. `out center` adds a
+  `center` element with the center of that box. Either one is the first child
+  of the way or relation. A node never has one.
+- `out geom` adds the bounding box, and `lat` and `lon` on each `nd` of a way.
+  On a relation, a node member gets `lat` and `lon`, and a way member gets one
+  `nd` child with `lat` and `lon` for each of its nodes, without `ref`. A
+  relation member gets no geometry.
+- A relation whose members are all relations gets no bounds and no center.
+- If a query gives more than one of `bb`, `center` and `geom`, the last one
+  applies. `out ids geom` writes the bounding box but no positions.
+- `out geom` with a box, as in `out geom(50.9,6.9,51.1,7.1)`, writes the
+  position of each node on a way segment that touches the box. A node it does
+  not reach keeps a bare `nd`, or an empty `nd` in a way member. The bounding
+  box shrinks to the part that was written.
+- A global `[bbox:…]` setting writes a `bounds` element after the header, even
+  when the result is empty. This element belongs to the result, not to the
+  header fields. So `Then the XML result is` compares it, and
+  `Then the XML header is` does not.
+- Inside `diff` and `adiff` actions, the `old` and `new` elements carry the same
+  geometry as plain elements. A deleted element in `new` carries none.
+
+The parser allows each part only where the build writes it. Every coordinate
+follows the seven-decimal rule above. The report names the part that differs,
+such as the center of a way or the position of the third `nd`. It names at most
+three positions for each element and counts the rest.
+
+`out bb` and `out center` with a box write values that are not coordinates,
+such as `minlat="-91.0000000" minlon="-214.7483648"`. So does the old version
+of a relation with only relation members in an `adiff` with `out bb` or
+`out center`. These look like bugs in Overpass. The parser accepts the values,
+because they have seven decimal places. Scenarios for these cases wait for the
+known-failure list.
+
 ### Derived elements
 
 A derived element is an element that a query creates instead of reading it from
