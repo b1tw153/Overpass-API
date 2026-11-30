@@ -339,13 +339,25 @@ It then compares the parsed forms. Differences in form do not count. Examples
 are whitespace and the order of XML attributes. Differences in content always
 count.
 
-Everything is compared by default, including header fields. Each exception must
-be stated with its reason. So far there is one exception. With the `qt` sort
-order, Overpass does not define the order of elements within each type. The check then compares which elements are present but not
-their order. The order of the types is still checked. With the `asc` sort order,
-the full order is checked.
+Everything is compared by default, including header fields and the order of
+elements. Each exception must be stated with its reason.
 
-The CGI headers have two exceptions. Header names are compared without regard to
+The order is checked in full for both sort orders. With `asc`, elements are
+sorted by ID within each type. With `qt`, the output follows the quadtile index,
+which Overpass computes from coordinates. A node's index comes from its
+position. A way's or relation's index comes from its bounding box. Within one
+quadtile, most code paths sort the elements by ID. So the `qt` order is fixed
+for a given build and data, and the expected result lists the elements in that
+order. Whether every statement leaves each quadtile sorted by ID will be
+confirmed during the implementation. A statement that does not is a finding to
+report, not a reason to loosen the check.
+
+To write the expected result of a `qt` scenario, the author needs to know the
+quadtile order. A small fixture can place its elements far apart, so that the
+order is plain. For a large result, the expected file or the generator supplies
+the order.
+
+The CGI headers have the only exceptions so far. Header names are compared without regard to
 case, and the order of the headers is not compared. HTTP gives no meaning to
 either.
 
@@ -376,11 +388,10 @@ type is the name that the query gives it, such as `count` or the type in a
   `relations`, `areas` and `total`.
 
 Two derived elements can share a type and an ID. An example is a query with two
-`out count` statements. The comparison keeps such duplicates. Overpass does not
-define the order of derived elements that share an ID, so the comparison does
-not check their order among themselves. This is a second exception to the order
-check. These assumptions about duplicate IDs will be tested during the
-implementation.
+`out count` statements. The comparison keeps such duplicates. Overpass writes
+derived elements in the order the query creates them, so their order is checked
+like that of any other element. These assumptions about duplicate IDs will be
+tested during the implementation.
 
 ### Header fields
 
@@ -512,6 +523,8 @@ runner's cases.
   areas without a dispatcher.
 - Confirm how Overpass handles duplicate IDs of derived elements, and that the
   comparison handles them correctly.
+- Confirm that every statement leaves the elements of each quadtile sorted by
+  ID, so that the `qt` order is fixed.
 - The precision for comparing coordinates.
 - How to organize the feature files.
 - The wording of the step that builds areas.
