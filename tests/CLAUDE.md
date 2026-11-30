@@ -67,6 +67,14 @@ Design work starts as a discussion. Do not change files until the user asks.
   a decision.
 - Ask the user to decide only what can be decided now.
 
+### Do not invent issues
+
+- Raise a problem only when it affects a real test or a real behavior of the
+  system under test. Do not raise edge cases that come only from the suite's own
+  assumptions.
+- When test data could be inconsistent in a way no real case needs, treat it as
+  an error in the test and move on. Do not ask the user about it.
+
 ### Justify additions
 
 - Do not add a mechanism without a reason. For example, a cache needs evidence
