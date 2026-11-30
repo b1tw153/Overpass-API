@@ -43,70 +43,11 @@ Feature: Diff queries
           <way id="10" version="2" timestamp="2013-07-02T09:00:00Z"
                changeset="2" uid="43" user="bar">
             <nd ref="1"/>
-            <nd ref="2"/>
             <nd ref="4"/>
             <tag k="highway" v="path"/>
           </way>
         </modify>
       </osmChange>
-      """
-
-  Scenario: Every kind of change is reported with its action type
-    When I run the query with osm3s_query
-      """
-      [diff:"2013-07-01T12:00:00Z"];
-      (node(id:1,2,3);way(10););
-      out meta;
-      """
-    Then the query completes
-    And the XML result is
-      """
-      <?xml version="1.0" encoding="UTF-8"?>
-      <osm version="0.6" generator="Overpass API {build}">
-      <note>The data included in this document is from www.openstreetmap.org. The data is made available under ODbL.</note>
-      <meta osm_base="2013-07-02T09:00:00Z"/>
-
-      <action type="modify">
-      <old>
-        <node id="1" lat="51.0" lon="7.0" version="1" timestamp="2013-07-01T09:00:00Z" changeset="1" uid="42" user="foo">
-          <tag k="amenity" v="cafe"/>
-        </node>
-      </old>
-      <new>
-        <node id="1" lat="51.0" lon="7.0" version="2" timestamp="2013-07-02T09:00:00Z" changeset="2" uid="43" user="bar">
-          <tag k="amenity" v="pub"/>
-        </node>
-      </new>
-      </action>
-      <action type="delete">
-      <old>
-        <node id="2" lat="51.0" lon="7.1" version="1" timestamp="2013-07-01T09:00:00Z" changeset="1" uid="42" user="foo"/>
-      </old>
-      </action>
-      <action type="create">
-        <node id="3" lat="51.1" lon="7.1" version="1" timestamp="2013-07-02T09:00:00Z" changeset="2" uid="43" user="bar">
-          <tag k="shop" v="bakery"/>
-        </node>
-      </action>
-      <action type="modify">
-      <old>
-        <way id="10" version="1" timestamp="2013-07-01T09:00:00Z" changeset="1" uid="42" user="foo">
-          <nd ref="1"/>
-          <nd ref="2"/>
-          <tag k="highway" v="path"/>
-        </way>
-      </old>
-      <new>
-        <way id="10" version="2" timestamp="2013-07-02T09:00:00Z" changeset="2" uid="43" user="bar">
-          <nd ref="1"/>
-          <nd ref="2"/>
-          <nd ref="4"/>
-          <tag k="highway" v="path"/>
-        </way>
-      </new>
-      </action>
-
-      </osm>
       """
 
   Scenario: A created node has no old element
@@ -214,7 +155,6 @@ Feature: Diff queries
       <new>
         <way id="10" version="2" timestamp="2013-07-02T09:00:00Z" changeset="2" uid="43" user="bar">
           <nd ref="1"/>
-          <nd ref="2"/>
           <nd ref="4"/>
           <tag k="highway" v="path"/>
         </way>

@@ -2,7 +2,7 @@
 
 from collections import defaultdict
 from collections.abc import Callable, Iterable, Mapping
-from dataclasses import fields
+from dataclasses import dataclass, fields
 
 from lib.xml_result import Action, Element, Header, XmlResult
 
@@ -40,66 +40,104 @@ def describe_differences(
     Returns:
         The report, or None if the results are equal.
     """
-    expected_by_key = _index(expected.elements, _element_key)
-    actual_by_key = _index(actual.elements, _element_key)
-    missing = [key for key in expected_by_key if key not in actual_by_key]
-    extra = [key for key in actual_by_key if key not in expected_by_key]
-    changed = [
-        key
-        for key, wanted in expected_by_key.items()
-        if key in actual_by_key and wanted != actual_by_key[key]
-    ]
     header_lines = _header_lines(expected.header, actual.header)
-    order_line = _order_line("elements", expected_by_key, actual_by_key)
-    expected_actions = _index(expected.actions, _action_key)
-    actual_actions = _index(actual.actions, _action_key)
-    missing_actions = [key for key in expected_actions if key not in actual_actions]
-    extra_actions = [key for key in actual_actions if key not in expected_actions]
-    changed_actions = [
-        key
-        for key, wanted_action in expected_actions.items()
-        if key in actual_actions and wanted_action != actual_actions[key]
-    ]
-    action_order_line = _order_line("actions", expected_actions, actual_actions)
-
-    lines = header_lines + ([order_line] if order_line else [])
-    lines += [f"Missing: {_name(key, expected_by_key)}." for key in missing]
-    lines += [f"Extra: {_name(key, actual_by_key)}." for key in extra]
-    lines += [
-        f"Changed: {_name(key, actual_by_key)}: "
-        f"{_element_changes(expected_by_key[key], actual_by_key[key])}"
-        for key in changed
-    ]
-    if action_order_line:
-        lines.append(action_order_line)
-    lines += [
-        f"Missing action: {_action_name(key, expected_actions)}."
-        for key in missing_actions
-    ]
-    lines += [
-        f"Extra action: {_action_name(key, actual_actions)}." for key in extra_actions
-    ]
-    lines += [
-        f"Changed action: {_name(key, actual_actions)}: "
-        f"{_action_changes(expected_actions[key], actual_actions[key])}"
-        for key in changed_actions
-    ]
+    elements = _compare(
+        "elements",
+        "element",
+        _index(expected.elements, _element_key),
+        _index(actual.elements, _element_key),
+    )
+    actions = _compare(
+        "actions",
+        "action",
+        _index(expected.actions, _action_key),
+        _index(actual.actions, _action_key),
+    )
+    lines = header_lines + _element_lines(elements) + _action_lines(actions)
     if not lines:
         return None
     summary = (
         f"Header fields that differ: {len(header_lines)}. "
-        f"Elements missing: {len(missing)}, extra: {len(extra)}, "
-        f"changed: {len(changed)}."
+        f"Elements missing: {len(elements.missing)}, extra: {len(elements.extra)}, "
+        f"changed: {len(elements.changed)}."
     )
     if expected.actions or actual.actions:
         summary += (
-            f" Actions missing: {len(missing_actions)}, "
-            f"extra: {len(extra_actions)}, changed: {len(changed_actions)}."
+            f" Actions missing: {len(actions.missing)}, "
+            f"extra: {len(actions.extra)}, changed: {len(actions.changed)}."
         )
     shown = lines[:line_limit]
     if len(lines) > line_limit:
         shown.append(f"... and {len(lines) - line_limit} more differences.")
     return "\n".join([summary, *shown])
+
+
+@dataclass(frozen=True)
+class _Comparison[Item]:
+    """How two indexes of the same kind of item differ.
+
+    `missing`, `extra` and `changed` hold keys. `order_line` is the sentence
+    about the first difference in order, or None.
+    """
+
+    expected: Mapping[_Key, Item]
+    actual: Mapping[_Key, Item]
+    missing: list[_Key]
+    extra: list[_Key]
+    changed: list[_Key]
+    order_line: str | None
+
+
+def _compare[Item](
+    plural: str,
+    singular: str,
+    expected: Mapping[_Key, Item],
+    actual: Mapping[_Key, Item],
+) -> _Comparison[Item]:
+    """Compare two indexes of items, which are elements or actions."""
+    return _Comparison(
+        expected,
+        actual,
+        missing=[key for key in expected if key not in actual],
+        extra=[key for key in actual if key not in expected],
+        changed=[
+            key
+            for key, wanted in expected.items()
+            if key in actual and wanted != actual[key]
+        ],
+        order_line=_order_line(plural, singular, expected, actual),
+    )
+
+
+def _element_lines(comparison: _Comparison[Element]) -> list[str]:
+    """Describe the missing, extra and changed elements, after the order line."""
+    expected, actual = comparison.expected, comparison.actual
+    lines = [comparison.order_line] if comparison.order_line else []
+    lines += [f"Missing: {_name(key, expected)}." for key in comparison.missing]
+    lines += [f"Extra: {_name(key, actual)}." for key in comparison.extra]
+    lines += [
+        f"Changed: {_name(key, actual)}: {_element_changes(expected[key], actual[key])}"
+        for key in comparison.changed
+    ]
+    return lines
+
+
+def _action_lines(comparison: _Comparison[Action]) -> list[str]:
+    """Describe the missing, extra and changed actions, after the order line."""
+    expected, actual = comparison.expected, comparison.actual
+    lines = [comparison.order_line] if comparison.order_line else []
+    lines += [
+        f"Missing action: {_action_name(key, expected)}." for key in comparison.missing
+    ]
+    lines += [f"Extra action: {_action_name(key, actual)}." for key in comparison.extra]
+    # A changed action has the same key on both sides. It is named by its
+    # element, because its type may be what changed.
+    lines += [
+        f"Changed action: {_name(key, actual)}: "
+        f"{_action_changes(expected[key], actual[key])}"
+        for key in comparison.changed
+    ]
+    return lines
 
 
 def _element_key(element: Element) -> tuple[str, int]:
@@ -119,9 +157,10 @@ def _index[Item](
     seen: defaultdict[tuple[str, int], int] = defaultdict(int)
     indexed: dict[_Key, Item] = {}
     for item in items:
-        identity = identify(item)
-        seen[identity] += 1
-        indexed[*identity, seen[identity]] = item
+        element_type, element_id = identify(item)
+        seen[element_type, element_id] += 1
+        occurrence = seen[element_type, element_id]
+        indexed[element_type, element_id, occurrence] = item
     return indexed
 
 
@@ -135,16 +174,17 @@ def _name(key: _Key, elements: Mapping[_Key, object]) -> str:
 
 
 def _order_line(
-    noun: str,
-    expected_elements: Mapping[_Key, object],
-    actual_elements: Mapping[_Key, object],
+    plural: str,
+    singular: str,
+    expected_items: Mapping[_Key, object],
+    actual_items: Mapping[_Key, object],
 ) -> str | None:
     """Describe where the order of the shared items first differs, or None.
 
-    `noun` is `elements` or `actions`. It names the items in the description.
+    `plural` and `singular` name the items in the description.
     """
-    expected_keys = list(expected_elements)
-    actual_keys = list(actual_elements)
+    expected_keys = list(expected_items)
+    actual_keys = list(actual_items)
     actual_set = set(actual_keys)
     expected_set = set(expected_keys)
     wanted = [key for key in expected_keys if key in actual_set]
@@ -152,9 +192,9 @@ def _order_line(
     for position, (want, got) in enumerate(zip(wanted, found, strict=True), start=1):
         if want != got:
             return (
-                f"The order differs. Among the {noun} that both results hold, "
-                f"{noun[:-1]} {position} should be {_name(want, expected_elements)}, "
-                f"but is {_name(got, actual_elements)}."
+                f"The order differs. Among the {plural} that both results hold, "
+                f"{singular} {position} should be {_name(want, expected_items)}, "
+                f"but is {_name(got, actual_items)}."
             )
     return None
 
