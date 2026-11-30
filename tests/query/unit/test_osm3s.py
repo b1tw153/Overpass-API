@@ -44,12 +44,14 @@ def test_a_static_error_among_remarks_gives_a_static_failure() -> None:
     assert _outcome("", stderr) is Outcome.STATIC_FAILURE
 
 
-def test_a_runtime_error_with_a_failing_exit_status_is_a_runtime_failure() -> None:
-    for exit_status in (1, 2, 3, 4):
-        assert _outcome(_OUTPUT, f"{_RUNTIME_LINE}\n", exit_status) is (
-            Outcome.RUNTIME_FAILURE
-        )
-    assert _outcome("", f"{_RUNTIME_LINE}\n", 1) is Outcome.RUNTIME_FAILURE
+@pytest.mark.parametrize("stdout", ["", _OUTPUT])
+@pytest.mark.parametrize("exit_status", [1, 2, 3, 4])
+def test_a_runtime_error_with_a_failing_exit_status_is_a_runtime_failure(
+    stdout: str, exit_status: int
+) -> None:
+    assert _outcome(stdout, f"{_RUNTIME_LINE}\n", exit_status) is (
+        Outcome.RUNTIME_FAILURE
+    )
 
 
 def test_a_run_without_error_lines_completes() -> None:
@@ -87,9 +89,7 @@ def test_the_message_after_the_prefix_is_not_read() -> None:
     assert classify_osm3s_query(record).outcome is Outcome.COMPLETED
 
 
-def test_a_runtime_error_with_output_and_exit_status_zero_does_not_stop_the_query() -> (
-    None
-):
+def test_a_runtime_error_with_output_does_not_stop_the_query() -> None:
     assert _outcome(_OUTPUT, f"{_RUNTIME_LINE}\n") is (
         Outcome.COMPLETED_WITH_RUNTIME_ERROR
     )

@@ -39,7 +39,8 @@ class RunRecord:
     both or neither raises a `ValueError`. `stop_reason` is a sentence that
     says why the suite stopped the process. It is empty unless the outcome is
     `TIMED_OUT` or `OUTPUT_LIMIT_REACHED`, or reading an output failed or
-    ended too late.
+    ended too late. For the outcome `UNCLASSIFIED` it holds the evidence that
+    no rule fitted.
     """
 
     outcome: Outcome
@@ -97,9 +98,9 @@ def require_outcome(record: RunRecord, expected: Outcome) -> None:
     """Fail unless the run ended with the `expected` outcome.
 
     Raises:
-        AssertionError: If the outcome differs. The message names the actual
-            outcome first when it is crashed, timed out or output limit
-            reached, and holds the diagnosis of the run.
+        AssertionError: If the outcome differs. The message names the
+            expected and the actual outcome and holds the diagnosis of the
+            run.
     """
     if record.outcome is expected:
         return
@@ -110,7 +111,7 @@ def require_outcome(record: RunRecord, expected: Outcome) -> None:
 
 
 def require_no_abnormal_outcome(record: RunRecord) -> None:
-    """Fail if the run crashed, timed out or reached the output limit.
+    """Fail if the run crashed, timed out, reached the output limit or is unclassified.
 
     No scenario expects these outcomes, so every check of a result calls this
     first.
