@@ -35,12 +35,16 @@ class DatabaseType(enum.Enum):
         return [self.value] if self.value else []
 
 
-@dataclass(frozen=True)
+@dataclass
 class Database:
-    """A database directory and the type that all its updates use."""
+    """A database directory, the type that all its updates use and its changes.
+
+    `changes_applied` counts the changes that `apply_change` has applied.
+    """
 
     path: Path
-    type: DatabaseType
+    db_type: DatabaseType
+    changes_applied: int = 0
 
 
 class OsmBaseSetting:
@@ -84,7 +88,14 @@ def build_database(
     """
     db_dir.mkdir(parents=True)
     database = Database(db_dir, db_type)
-    _run_update(bin_dir, database, osm_xml, osm_base, limits, "The import")
+    _run_update(
+        bin_dir,
+        database,
+        osm_xml,
+        osm_base,
+        limits,
+        "update_database failed to import the starting data.",
+    )
     return database
 
 
@@ -99,7 +110,8 @@ def apply_change(
 
     Args:
         bin_dir: The directory that holds `bin/update_database`.
-        database: The database to change. The change uses its type.
+        database: The database to change. The change uses its type. A
+            successful change raises its `changes_applied` by one.
         osc: The change, in OSC format, which is an `osmChange` element with
             `create`, `modify` and `delete` parts.
         osm_base: The timestamp that the database reports as `osm_base` after
@@ -109,10 +121,19 @@ def apply_change(
 
     Raises:
         DatabaseBuildError: If `update_database` does not complete, including
-            when it reaches a limit. The message holds the diagnosis of the
-            run and the input.
+            when it reaches a limit. The message holds the number of the
+            change, the diagnosis of the run and the input.
     """
-    _run_update(bin_dir, database, osc, osm_base, limits, "The change")
+    number = database.changes_applied + 1
+    _run_update(
+        bin_dir,
+        database,
+        osc,
+        osm_base,
+        limits,
+        f"update_database failed to apply change {number} of the scenario.",
+    )
+    database.changes_applied = number
 
 
 def _run_update(
@@ -121,14 +142,14 @@ def _run_update(
     text: str,
     osm_base: str,
     limits: RunLimits | None,
-    what: str,
+    failure_message: str,
 ) -> None:
     """Run `update_database` on `database` with `text` on standard input."""
     record = run_binary(
         [
             str(bin_dir / "bin" / "update_database"),
             f"--db-dir={database.path}/",
-            *database.type.flags,
+            *database.db_type.flags,
             f"--version={osm_base}",
         ],
         text.strip(),
@@ -136,5 +157,5 @@ def _run_update(
     )
     if record.outcome is not Outcome.COMPLETED:
         raise DatabaseBuildError(
-            f"{what} with update_database failed.\n{record.diagnosis()}\nInput:\n{text}"
+            f"{failure_message}\n{record.diagnosis()}\nInput:\n{text}"
         )

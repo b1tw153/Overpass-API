@@ -1,6 +1,6 @@
-Feature: The osm_base header field
+Feature: A change updates osm_base in the header
 
-  Scenario Outline: A change updates the osm_base value of the header
+  Scenario Outline: The header shows the osm_base value of the last change
     Given <database> database with
       """
       <osm>

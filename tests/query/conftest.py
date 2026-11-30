@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pytest
 
-from lib.database import OsmBaseSetting
+from lib.database import Database, OsmBaseSetting
 from lib.osm3s import read_build_id
 from lib.run_settings import RunSettings
 from lib.runner import DEFAULT_TIME_LIMIT_SECONDS, RunLimits
@@ -97,6 +97,20 @@ def default_limits(pytestconfig: pytest.Config) -> RunLimits:
 def run_settings(default_limits: RunLimits) -> RunSettings:
     """The run limits of the current scenario."""
     return RunSettings(default_limits)
+
+
+@pytest.fixture
+def database() -> Database:
+    """The database of the current scenario, set by a database step.
+
+    This definition is used only if no database step ran before the step that
+    needs the database. It fails the scenario with a message that says so.
+    """
+    pytest.fail(
+        "The scenario has no database yet. "
+        "Add a step such as 'Given a base database with' before this step.",
+        pytrace=False,
+    )
 
 
 @pytest.fixture

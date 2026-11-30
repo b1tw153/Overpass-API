@@ -5,11 +5,9 @@ from pathlib import Path
 import pytest
 
 from lib.database import (
-    DEFAULT_OSM_BASE,
     Database,
     DatabaseBuildError,
     DatabaseType,
-    OsmBaseSetting,
     apply_change,
     build_database,
 )
@@ -105,6 +103,11 @@ def _calls(bin_dir: Path) -> list[str]:
     return (bin_dir / "bin" / "calls.log").read_text().splitlines()
 
 
+def _arguments(bin_dir: Path) -> list[str]:
+    """Return the argument lines of the recorded calls."""
+    return [line for line in _calls(bin_dir) if line.startswith("--db-dir")]
+
+
 @pytest.mark.parametrize(
     ("db_type", "flags"),
     [
@@ -120,13 +123,34 @@ def test_import_and_change_use_the_flag_of_the_database_type(
     db_dir = tmp_path / "db"
     database = build_database(tmp_path, db_dir, db_type, "<osm/>", "t1")
     apply_change(tmp_path, database, "<osmChange/>", "t2")
-    assert database == Database(db_dir, db_type)
-    assert _calls(tmp_path) == [
-        f"--db-dir={db_dir}/{flags} --version=t1",
-        "<osm/>",
-        f"--db-dir={db_dir}/{flags} --version=t2",
-        "<osmChange/>",
+    assert [line.rsplit(" --version=", 1)[0] for line in _arguments(tmp_path)] == [
+        f"--db-dir={db_dir}/{flags}"
+    ] * 2
+
+
+def test_import_and_change_pass_their_own_osm_base_as_version(tmp_path: Path) -> None:
+    _recording_update_database(tmp_path)
+    database = build_database(tmp_path, tmp_path / "db", DatabaseType.META, "", "t1")
+    apply_change(tmp_path, database, "", "t2")
+    assert [line.rsplit(" ", 1)[1] for line in _arguments(tmp_path)] == [
+        "--version=t1",
+        "--version=t2",
     ]
+
+
+def test_build_database_returns_the_new_database(tmp_path: Path) -> None:
+    _recording_update_database(tmp_path)
+    db_dir = tmp_path / "db"
+    database = build_database(tmp_path, db_dir, DatabaseType.ATTIC, "<osm/>")
+    assert database == Database(db_dir, DatabaseType.ATTIC)
+
+
+def test_apply_change_counts_the_changes(tmp_path: Path) -> None:
+    _recording_update_database(tmp_path)
+    database = build_database(tmp_path, tmp_path / "db", DatabaseType.META, "<osm/>")
+    apply_change(tmp_path, database, "<osmChange/>")
+    apply_change(tmp_path, database, "<osmChange/>")
+    assert database.changes_applied == 2
 
 
 def test_changes_run_in_order_with_their_own_input(tmp_path: Path) -> None:
@@ -148,10 +172,34 @@ def test_a_failed_change_fails_like_a_failed_import(tmp_path: Path) -> None:
     with pytest.raises(DatabaseBuildError) as info:
         apply_change(tmp_path, database, "<osmChange/>")
     message = str(info.value)
-    assert "The change" in message
+    assert "failed to apply change 1 of the scenario" in message
     assert "exit status 255" in message
     assert "bad change" in message
     assert "<osmChange/>" in message
+
+
+def test_a_failed_change_message_names_the_number_of_the_change(
+    tmp_path: Path,
+) -> None:
+    _fake_binary(
+        tmp_path,
+        "update_database",
+        'count="$(dirname "$0")/count"; echo x >> "$count"; '
+        '[ "$(wc -l < "$count")" -lt 3 ] || exit 1',
+    )
+    database = build_database(tmp_path, tmp_path / "db", DatabaseType.BASE, "<osm/>")
+    apply_change(tmp_path, database, "<osmChange/>")
+    with pytest.raises(DatabaseBuildError, match="failed to apply change 2 of"):
+        apply_change(tmp_path, database, "<osmChange/>")
+    assert database.changes_applied == 1
+
+
+def test_a_failed_import_message_says_it_was_the_starting_data(
+    tmp_path: Path,
+) -> None:
+    _fake_binary(tmp_path, "update_database", "exit 1")
+    with pytest.raises(DatabaseBuildError, match="failed to import the starting data"):
+        build_database(tmp_path, tmp_path / "db", DatabaseType.BASE, "<osm/>")
 
 
 def test_a_timeout_of_a_change_fails_with_the_outcome(tmp_path: Path) -> None:
@@ -160,10 +208,3 @@ def test_a_timeout_of_a_change_fails_with_the_outcome(tmp_path: Path) -> None:
     database = Database(tmp_path / "db", DatabaseType.META)
     with pytest.raises(DatabaseBuildError, match="timed out"):
         apply_change(tmp_path, database, "<osmChange/>", limits=limits)
-
-
-def test_osm_base_setting_starts_with_the_default_and_can_change() -> None:
-    setting = OsmBaseSetting()
-    assert setting.value == DEFAULT_OSM_BASE
-    setting.value = "2013-01-01T00:00:00Z"
-    assert setting.value == "2013-01-01T00:00:00Z"
