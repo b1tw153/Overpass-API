@@ -98,11 +98,14 @@ features/
   areas/        area-filter.feature, is-in.feature
   history/      date.feature, diff.feature, adiff.feature
   derived/      make.feature, convert.feature
-  limits/       timeout.feature, nesting.feature
+  limits/       maxsize.feature, run-time-limit.feature
+  syntax/       static-errors.feature
 ```
 
-These names are examples. The directories will settle as the old runners
-migrate.
+`syntax/` holds parse errors and static errors. `limits/` holds the query's own
+limits, such as `[maxsize:]`, and the run time limit. A check that a query
+completes stays in the feature of the language element under test. The other
+names are examples. The directories will settle as the old runners migrate.
 
 This grouping lets a maintainer who changes a feature find its tests in one
 place. The old suite is grouped by runner instead. One runner mixes many
@@ -347,7 +350,11 @@ blocks CI.
 The suite therefore limits every run of a binary. This covers queries, area
 building and generators. The wrapper starts a timer for each run. When the limit
 is reached, it sends SIGTERM so that the process can exit cleanly. If the
-process is still running a few seconds later, the wrapper sends SIGKILL. The
+process is still running 5 seconds later, the wrapper sends SIGKILL. The
+wrapper starts each binary in its own process group and stops the whole group,
+so child processes stop with it. After a binary ends by itself, the wrapper also
+kills what is left of its group, so a stray child cannot hold the output open.
+The
 outcome in the run record is then "timed out", and the test fails. The run
 record keeps the output and standard error captured up to that point.
 
@@ -357,7 +364,9 @@ The pytest option `--query-timeout=<seconds>` changes the default for a whole
 test run, for example on a slow machine.
 
 A scenario can raise the limit with a step. The step must come before any step
-that runs a binary. It applies to every later run in the scenario.
+that runs a binary. The import of the starting data is a run too, so the step
+comes before the database step. A step in the wrong place fails the scenario. It
+applies to every later run in the scenario.
 
 ```gherkin
 Given each run may take up to 300 seconds
@@ -376,8 +385,11 @@ Overpass reports its own timeout.
 The suite also limits the size of the output. A runaway query can write output
 without end and fill the disk before the time limit is reached. The wrapper
 stops reading output past the limit and kills the process. The test then fails.
-The size of the limit is not yet decided. It should be well above the largest
-expected result.
+The limit is 64 MiB for standard output and 8 MiB for standard error. Standard
+error needs a limit too, because a query can write the same error to it without
+end. The largest expected result in the old suite is about 1 MB, so both limits
+are far above any expected output. The outcome in the run record is then
+"output limit reached", and the test fails.
 
 The dispatchers are not under test in this suite, but they must not stall it.
 Starting and stopping a dispatcher have fixed time limits in the suite's code. No
@@ -479,7 +491,10 @@ CSV has its own model of a header and rows. Popup has its own model of
 categories and entries.
 
 A failed check reports which elements are missing, which are extra and which
-parts changed. This is necessary for large results, where a text diff would be
+parts changed. It also reports differences in the header fields and where the
+order of elements first differs. Elements are matched by type and ID. The report
+starts with a line that counts each kind of difference. It is cut at 20 lines,
+and each value at 200 characters, with a count of what was left out. This is necessary for large results, where a text diff would be
 unreadable.
 
 ### Derived elements
@@ -548,20 +563,37 @@ indication and its position. It never checks the text. CSV and popup output has
 no such indication.
 
 `osm3s_query` writes no indication into its output. It writes errors to standard
-error. A reading of its code suggests the following. This has not yet been
-confirmed by running it.
+error. Runs of the build v0.7.62.11 show the following:
 
 | Outcome | Exit status | Standard output | Standard error |
 | - | - | - | - |
 | Completed | 0 | Complete | Remarks only |
-| Static failure | 0 | Empty | A `parse error:` or `static error:` line |
-| Runtime failure that stops the query | 1 to 4. It is 0 when memory runs out | Partial, with no footer | A `runtime error:` line |
+| Static failure, such as a parse error or `[timeout:0]` | 0 | Empty | A `parse error:` or `static error:` line |
+| Runtime failure that stops the query, such as `[maxsize:1]` | 1 to 4 | The header, a line of text about the failure and the footer | A `runtime error:` line |
 | Runtime error that does not stop the query | 0 | Complete | A `runtime error:` line |
 | Crash | A signal | Any | Any |
 
-The exit status alone cannot tell these outcomes apart. A runtime error that
-does not stop the query shows only on standard error. How the suite reads
-standard error for `osm3s_query` needs more thought.
+A missing database directory also gives exit status 1, with only the header and
+the footer.
+
+The code suggests that a query that runs out of memory exits with status 0. A
+run that does not stop the query was not caused on small data. Neither has been
+seen on the build.
+
+The suite classifies the outcome of `osm3s_query` from the exit status, the
+signal and whether standard output is empty. It does not read standard error:
+
+- A signal that the suite did not send means the run crashed.
+- A stop by the suite means the run timed out or reached the output limit.
+- A non-zero exit status means a runtime failure.
+- Exit status 0 with empty standard output means a static failure.
+- Anything else means the query completed.
+
+This rule fits XML output. It will be revisited when other formats arrive. A CSV
+query without a header row and without results writes nothing and exits with
+status 0, the same as a static failure. A runtime error that does not stop the
+query shows only on standard error. How the suite reads standard error for
+`osm3s_query` needs more thought.
 
 ## Known failures
 
@@ -674,15 +706,12 @@ then use the install directory through `--bin-dir`.
 
 ## Open questions
 
-- Confirm on a build what `osm3s_query` reports for each kind of failure. The
-  table under "Failure indications" comes from reading the code.
 - Learn how the interpreter reports failures: its `Status:` header, where the
   error indication appears in each format, and its exit status.
 - How the suite reads the standard error of `osm3s_query` to tell its outcomes
   apart.
-- The size limit for output.
-- The name of the outcome when a run reaches the output size limit.
-- The exact wording of the step that raises the time limit.
+- How to tell a CSV query with empty output from a static failure without
+  reading standard error. This must be decided before the CSV pass.
 - The wording of the step that sets `osm_base`.
 - Which `areas` value `osm3s_query --db-dir --rules` writes, since it builds
   areas without a dispatcher.
