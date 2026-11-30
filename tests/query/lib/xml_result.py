@@ -29,6 +29,7 @@ ALLOWED_ATTRIBUTES = {
 }
 """The attributes that the model carries. Any other attribute is an error.
 
+Nodes, ways and relations also allow the attributes in `META_ATTRIBUTES`.
 Derived elements and `meta` are not listed. Derived elements keep all their
 attributes, and so does `meta`.
 """

@@ -17,7 +17,7 @@ _OSM_BASE_STEP = 'the osm_base value of later imports and changes is "{value}"'
 
 
 @given(
-    parsers.re(r"(?P<kind>a base|a meta|an attic) database with"),
+    parsers.re(r"an? (?P<kind>base|meta|attic) database with"),
     target_fixture="database",
 )
 def a_database(
@@ -31,7 +31,7 @@ def a_database(
     return build_database(
         bin_dir,
         tmp_path / "db",
-        DatabaseType[kind.split()[1].upper()],
+        DatabaseType[kind.upper()],
         docstring,
         osm_base.value,
         run_settings.start_run(),
