@@ -19,7 +19,7 @@ dev = [
 package = false
 
 [tool.pytest.ini_options]
-testpaths = ["test_features.py", "unit"]
+testpaths = ["test_features.py"]
 markers = [
     "slow: the scenario needs a longer time limit and can be left out with -m 'not slow'",
 ]
@@ -33,7 +33,6 @@ select = ["E", "W", "F", "I", "N", "UP", "B", "SIM", "D"]
 [tool.ruff.lint.per-file-ignores]
 # Step functions and tests are named after what they check. Their names
 # document them, and pytest-bdd reads the step text from the decorator.
-"unit/*" = ["D103"]
 "steps/*" = ["D103"]
 
 [tool.ruff.lint.pydocstyle]
@@ -41,4 +40,4 @@ convention = "google"
 
 [tool.mypy]
 strict = true
-files = ["conftest.py", "test_features.py", "lib", "steps", "unit"]
+files = ["conftest.py", "test_features.py", "lib", "steps"]

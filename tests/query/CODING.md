@@ -1,8 +1,8 @@
 # Coding Guide for the Query Results Test Suite
 
 This guide applies to all Python code in `tests/query/`: the support code in
-`lib/`, the step definitions in `steps/`, the generators in `generators/` and
-the unit tests. Code reviews check the code against this guide.
+`lib/`, the step definitions in `steps/` and the generators in `generators/`.
+Code reviews check the code against this guide.
 
 ## Checks
 
@@ -97,8 +97,7 @@ Some lines matter most for this suite:
 ## Structure
 
 - Keep step definitions thin. A step definition reads its arguments and calls
-  code in `lib/`. The logic lives in `lib/`, where unit tests can reach it
-  without Gherkin.
+  code in `lib/`. The logic lives in `lib/`.
 - Give each module one purpose. Examples are the runner, the database builder,
   one parser per format and the comparison.
 - Keep functions short enough to read at once. Split a function when one part of
@@ -115,11 +114,10 @@ Some lines matter most for this suite:
 
 - Every module, public class and public function has a docstring. A docstring
   is the string at the start of a module, class or function that describes it.
-- Step definitions in `steps/` and test functions in `unit/` need no docstring.
-  The step text and the test name already say what each one does. This is the
-  only exception, and `pyproject.toml` sets it for those two directories. Any
-  other function in them, such as a helper, is private, with a name that
-  starts with an underscore.
+- Step definitions in `steps/` need no docstring. The step text already says
+  what each one does. This is the only exception, and `pyproject.toml` sets it
+  for that directory. Any other function in it, such as a helper, is private,
+  with a name that starts with an underscore.
 - A docstring states the contract: what the code takes, what it returns or
   does, what it raises, and any condition the caller must meet. It does not
   describe how the code works inside, and it does not tell the story of how the
@@ -145,6 +143,5 @@ expected, what happened and where.
 
 ## Tests of the suite
 
-The code in `lib/` has its own unit tests. They check the parsers, the
-comparison, the run record and the other parts without running Overpass. A
-change to `lib/` comes with tests for the change.
+The suite has no unit tests of its own. The migrated cases of the old suite run
+every part of it against the build, and they are its tests.
