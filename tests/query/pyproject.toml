@@ -20,6 +20,9 @@ package = false
 
 [tool.pytest.ini_options]
 testpaths = ["test_features.py", "unit"]
+markers = [
+    "slow: the scenario needs a longer time limit and can be left out with -m 'not slow'",
+]
 
 [tool.ruff]
 line-length = 88

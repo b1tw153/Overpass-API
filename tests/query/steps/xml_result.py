@@ -3,7 +3,7 @@
 from pytest_bdd import then
 
 from lib.compare import check_xml_result
-from lib.runner import RunRecord
+from lib.run_record import RunRecord
 
 
 @then("the XML result is")

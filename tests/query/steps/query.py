@@ -1,14 +1,31 @@
-"""Steps that run queries."""
+"""Steps that run queries and check how they ended."""
 
 from pathlib import Path
 
-from pytest_bdd import when
+from pytest_bdd import then, when
 
-from lib.runner import RunRecord, run_osm3s_query
+from lib.run_record import Outcome, RunRecord, require_outcome
+from lib.run_settings import RunSettings
+from lib.runner import run_osm3s_query
 
 
 @when("I run the query with osm3s_query", target_fixture="run_record")
 def run_query_with_osm3s_query(
-    bin_dir: Path, db_dir: Path, docstring: str
+    bin_dir: Path, db_dir: Path, run_settings: RunSettings, docstring: str
 ) -> RunRecord:
-    return run_osm3s_query(bin_dir, db_dir, docstring)
+    return run_osm3s_query(bin_dir, db_dir, docstring, run_settings.limits_for_run())
+
+
+@then("the query completes")
+def the_query_completes(run_record: RunRecord) -> None:
+    require_outcome(run_record, Outcome.COMPLETED)
+
+
+@then("the query fails statically")
+def the_query_fails_statically(run_record: RunRecord) -> None:
+    require_outcome(run_record, Outcome.STATIC_FAILURE)
+
+
+@then("the query fails at runtime")
+def the_query_fails_at_runtime(run_record: RunRecord) -> None:
+    require_outcome(run_record, Outcome.RUNTIME_FAILURE)

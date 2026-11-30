@@ -19,7 +19,8 @@ Feature: Tag filters
       node[amenity];
       out;
       """
-    Then the XML result is
+    Then the query completes
+    And the XML result is
       """
       <?xml version="1.0" encoding="UTF-8"?>
       <osm version="0.6" generator="Overpass API {build}">

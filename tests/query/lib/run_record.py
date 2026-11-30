@@ -1,0 +1,118 @@
+"""The record of one run of a binary, and the checks of how it ended."""
+
+from dataclasses import dataclass
+from enum import Enum
+
+DIAGNOSIS_LIMIT = 2000
+"""The number of characters of each output that a failure message shows."""
+
+
+class Outcome(Enum):
+    """How a run ended. The value is the name that failure messages use."""
+
+    COMPLETED = "completed"
+    STATIC_FAILURE = "static failure"
+    RUNTIME_FAILURE = "runtime failure"
+    CRASHED = "crashed"
+    TIMED_OUT = "timed out"
+    OUTPUT_LIMIT_REACHED = "output limit reached"
+
+
+ABNORMAL_OUTCOMES = frozenset(
+    {Outcome.CRASHED, Outcome.TIMED_OUT, Outcome.OUTPUT_LIMIT_REACHED}
+)
+"""The outcomes that no scenario expects. They always fail the test."""
+
+
+@dataclass(frozen=True)
+class RunRecord:
+    """What one run of a binary produced.
+
+    Exactly one of `exit_status` and `signal` is set. Creating a record with
+    both or neither raises a `ValueError`. `stop_reason` is a sentence that
+    says why the suite stopped the process. It is empty unless the outcome is
+    `TIMED_OUT` or `OUTPUT_LIMIT_REACHED`.
+    """
+
+    outcome: Outcome
+    exit_status: int | None
+    signal: int | None
+    elapsed_seconds: float
+    stdout: str
+    stderr: str
+    stop_reason: str = ""
+
+    def __post_init__(self) -> None:
+        """Check that exactly one of `exit_status` and `signal` is set."""
+        if (self.exit_status is None) == (self.signal is None):
+            raise ValueError(
+                "Exactly one of exit_status and signal must be set, but got "
+                f"exit_status={self.exit_status!r} and signal={self.signal!r}."
+            )
+
+    def describe_ending(self) -> str:
+        """Say how the process ended, as in `exit status 0` or `signal 9`."""
+        if self.exit_status is not None:
+            return f"exit status {self.exit_status}"
+        return f"signal {self.signal}"
+
+    def describe_outcome(self) -> str:
+        """Say how the run ended in one sentence, with the reason if there is one."""
+        text = f"The run ended with the outcome {self.outcome.value}."
+        if self.stop_reason:
+            text += f" {self.stop_reason}"
+        return text
+
+    def diagnosis(self, limit: int = DIAGNOSIS_LIMIT) -> str:
+        """Describe the run for a failure message.
+
+        The text holds the outcome, how the process ended, the standard error
+        and the start of the standard output. Each output is cut after `limit`
+        characters, and the text says how many more there are.
+        """
+        return (
+            f"{self.describe_outcome()}\n"
+            f"The process ended with {self.describe_ending()}.\n"
+            f"Standard error:\n{_excerpt(self.stderr, limit)}\n"
+            f"Standard output:\n{_excerpt(self.stdout, limit)}"
+        )
+
+
+def _excerpt(text: str, limit: int) -> str:
+    """Return the first `limit` characters of `text` and the count of the rest."""
+    if len(text) <= limit:
+        return text
+    return f"{text[:limit]}\n... and {len(text) - limit} more characters."
+
+
+def require_outcome(record: RunRecord, expected: Outcome) -> None:
+    """Fail unless the run ended with the `expected` outcome.
+
+    Raises:
+        AssertionError: If the outcome differs. The message names the actual
+            outcome first when it is crashed, timed out or output limit
+            reached, and holds the diagnosis of the run.
+    """
+    if record.outcome is expected:
+        return
+    raise AssertionError(
+        f"The query was expected to end as {expected.value}, but the outcome "
+        f"was {record.outcome.value}.\n{record.diagnosis()}"
+    )
+
+
+def require_no_abnormal_outcome(record: RunRecord) -> None:
+    """Fail if the run crashed, timed out or reached the output limit.
+
+    No scenario expects these outcomes, so every check of a result calls this
+    first.
+
+    Raises:
+        AssertionError: If the run ended abnormally. The message names the
+            outcome first and holds the diagnosis of the run.
+    """
+    if record.outcome in ABNORMAL_OUTCOMES:
+        raise AssertionError(
+            f"The outcome of the run is {record.outcome.value}. No scenario "
+            f"expects this outcome.\n{record.diagnosis()}"
+        )
