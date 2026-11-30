@@ -14,7 +14,6 @@ from lib.database import (
     build_database,
 )
 from lib.osm3s import BuildIdError, read_build_id
-from lib.osm_base import TimestampError
 from lib.runner import RunLimits
 
 
@@ -224,18 +223,47 @@ def test_a_change_may_move_osm_base_back_if_its_data_is_older(tmp_path: Path) ->
     assert database.osm_base == "2013-07-02T09:00:00Z"
 
 
-def test_an_invalid_timestamp_fails_before_update_database_runs(
+def test_an_invalid_timestamp_in_the_import_names_the_data(tmp_path: Path) -> None:
+    _recording_update_database(tmp_path)
+    xml = f"<osm>{_node('2013-07-01')}</osm>"
+    with pytest.raises(DatabaseBuildError, match="The starting data") as info:
+        build_database(tmp_path, tmp_path / "db", DatabaseType.BASE, xml)
+    assert "2013-07-01" in str(info.value)
+    assert xml in str(info.value)
+    assert not (tmp_path / "bin" / "calls.log").exists()
+
+
+def test_an_invalid_timestamp_in_a_change_leaves_the_database_unchanged(
     tmp_path: Path,
 ) -> None:
     _recording_update_database(tmp_path)
-    with pytest.raises(TimestampError, match="2013-07-01"):
-        build_database(
-            tmp_path,
-            tmp_path / "db",
-            DatabaseType.BASE,
-            f"<osm>{_node('2013-07-01')}</osm>",
-        )
-    assert not (tmp_path / "bin" / "calls.log").exists()
+    database = build_database(
+        tmp_path,
+        tmp_path / "db",
+        DatabaseType.META,
+        f"<osm>{_node('2013-07-01T09:00:00Z')}</osm>",
+    )
+    osc = f"<osmChange><create>{_node('July')}</create></osmChange>"
+    with pytest.raises(DatabaseBuildError, match="Change 1") as info:
+        apply_change(tmp_path, database, osc)
+    assert osc in str(info.value)
+    assert database.changes_applied == 0
+    assert database.osm_base == "2013-07-01T09:00:00Z"
+    assert len(_arguments(tmp_path)) == 1
+
+
+def test_text_that_is_not_xml_names_the_data(tmp_path: Path) -> None:
+    _recording_update_database(tmp_path)
+    with pytest.raises(DatabaseBuildError, match="not well-formed"):
+        build_database(tmp_path, tmp_path / "db", DatabaseType.BASE, "<osm>")
+
+
+def test_an_empty_override_is_used_and_not_ignored(tmp_path: Path) -> None:
+    _recording_update_database(tmp_path)
+    xml = f"<osm>{_node('2013-07-01T09:00:00Z')}</osm>"
+    database = build_database(tmp_path, tmp_path / "db", DatabaseType.BASE, xml, "")
+    assert _versions(tmp_path) == ["--version="]
+    assert database.osm_base == ""
 
 
 def test_osm_base_setting_has_no_override_at_first() -> None:

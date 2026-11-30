@@ -116,7 +116,7 @@ def database() -> Database:
 
 @pytest.fixture
 def osm_base() -> OsmBaseSetting:
-    """The `osm_base` value for the imports and changes of the current scenario."""
+    """The explicit `osm_base` value of the current scenario, if it sets one."""
     return OsmBaseSetting()
 
 

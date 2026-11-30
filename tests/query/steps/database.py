@@ -11,6 +11,7 @@ from lib.database import (
     apply_change,
     build_database,
 )
+from lib.osm_base import parse_timestamp
 from lib.run_settings import RunSettings
 
 _OSM_BASE_STEP = 'the osm_base value of later imports and changes is "{value}"'
@@ -55,4 +56,5 @@ def the_change(
 @given(parsers.parse(_OSM_BASE_STEP))
 @when(parsers.parse(_OSM_BASE_STEP))
 def the_osm_base_value_is(osm_base: OsmBaseSetting, value: str) -> None:
+    parse_timestamp(value, "The osm_base value")
     osm_base.override = value

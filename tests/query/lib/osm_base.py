@@ -32,24 +32,38 @@ def newest_timestamp(text: str) -> str | None:
     except ET.ParseError as error:
         raise TimestampError(f"The data is not well-formed XML: {error}") from error
     newest: tuple[datetime, str] | None = None
-    for node in root.iter():
-        text_value = node.get("timestamp")
-        if node.tag not in _ELEMENT_TYPES or text_value is None:
+    for element in root.iter():
+        timestamp = element.get("timestamp")
+        if element.tag not in _ELEMENT_TYPES or timestamp is None:
             continue
-        moment = _parse_timestamp(text_value, node)
+        where = f'The element <{element.tag} id="{element.get("id", "?")}">'
+        moment = parse_timestamp(timestamp, where)
         if newest is None or moment > newest[0]:
-            newest = (moment, text_value)
+            newest = (moment, timestamp)
     return newest[1] if newest else None
 
 
-def _parse_timestamp(text: str, node: ET.Element) -> datetime:
-    """Parse one timestamp, naming `node` in the error message."""
+def parse_timestamp(text: str, where: str = "The value") -> datetime:
+    """Parse a timestamp of the form `YYYY-MM-DDTHH:MM:SSZ`.
+
+    Args:
+        text: The timestamp.
+        where: What has the timestamp. It starts the error message.
+
+    Returns:
+        The time, in UTC.
+
+    Raises:
+        TimestampError: If `text` is not of that form or not a valid date and
+            time.
+    """
+    error = TimestampError(
+        f"{where} has the timestamp {text!r}, "
+        "which is not of the form YYYY-MM-DDTHH:MM:SSZ."
+    )
+    if _TIMESTAMP_SHAPE.fullmatch(text) is None:
+        raise error
     try:
-        if _TIMESTAMP_SHAPE.fullmatch(text) is None:
-            raise ValueError
         return datetime.strptime(text, _TIMESTAMP_FORMAT).replace(tzinfo=UTC)
     except ValueError:
-        raise TimestampError(
-            f'The element <{node.tag} id="{node.get("id", "?")}"> has the timestamp '
-            f"{text!r}, which is not of the form YYYY-MM-DDTHH:MM:SSZ."
-        ) from None
+        raise error from None

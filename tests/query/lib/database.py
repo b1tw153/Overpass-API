@@ -4,7 +4,7 @@ import enum
 from dataclasses import dataclass
 from pathlib import Path
 
-from lib.osm_base import newest_timestamp
+from lib.osm_base import TimestampError, newest_timestamp
 from lib.run_record import Outcome
 from lib.runner import RunLimits, run_binary
 
@@ -90,12 +90,13 @@ def build_database(
         The new database.
 
     Raises:
-        TimestampError: If a timestamp in `osm_xml` is not valid.
-        DatabaseBuildError: If `update_database` does not complete, including
-            when it reaches a limit. The message holds the diagnosis of the
-            run and the input.
+        DatabaseBuildError: If a timestamp in `osm_xml` is not valid, or if
+            `update_database` does not complete, including when it reaches a
+            limit. The message holds the input and, for a run, its diagnosis.
     """
-    osm_base = osm_base_override or newest_timestamp(osm_xml) or DEFAULT_OSM_BASE
+    osm_base = _choose_osm_base(
+        osm_base_override, osm_xml, "The starting data", DEFAULT_OSM_BASE
+    )
     db_dir.mkdir(parents=True)
     database = Database(db_dir, db_type, osm_base=osm_base)
     _run_update(
@@ -135,13 +136,15 @@ def apply_change(
             if None.
 
     Raises:
-        TimestampError: If a timestamp in `osc` is not valid.
-        DatabaseBuildError: If `update_database` does not complete, including
-            when it reaches a limit. The message holds the number of the
-            change, the diagnosis of the run and the input.
+        DatabaseBuildError: If a timestamp in `osc` is not valid, or if
+            `update_database` does not complete, including when it reaches a
+            limit. The message holds the number of the change, the input and,
+            for a run, its diagnosis. The database stays as it was.
     """
     number = database.changes_applied + 1
-    osm_base = osm_base_override or newest_timestamp(osc) or database.osm_base
+    osm_base = _choose_osm_base(
+        osm_base_override, osc, f"Change {number}", database.osm_base
+    )
     _run_update(
         bin_dir,
         database,
@@ -152,6 +155,25 @@ def apply_change(
     )
     database.changes_applied = number
     database.osm_base = osm_base
+
+
+def _choose_osm_base(override: str | None, text: str, where: str, fallback: str) -> str:
+    """Return the `osm_base` value for an import or a change with data `text`.
+
+    An explicit `override`, even an empty one, wins over the newest timestamp
+    in `text`. Without either, the value is `fallback`.
+
+    Raises:
+        DatabaseBuildError: If a timestamp in `text` is not valid. `where`
+            names the data in the message.
+    """
+    if override is not None:
+        return override
+    try:
+        derived = newest_timestamp(text)
+    except TimestampError as error:
+        raise DatabaseBuildError(f"{where}: {error}\nInput:\n{text}") from error
+    return derived if derived is not None else fallback
 
 
 def _run_update(
