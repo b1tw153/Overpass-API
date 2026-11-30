@@ -8,6 +8,15 @@ for this repository.
 
 Design work starts as a discussion. Do not change files until the user asks.
 
+### Do the task you were given
+
+- Work on the task the user gave. Do not replace it with a plan of your own.
+- Before starting work, say how it serves the task and get the user's
+  confirmation.
+- Bring every change of direction to the user before acting on it.
+- Do not add work the task does not need, such as new tests or features that
+  nobody asked for.
+
 ### One step at a time
 
 - Settle one decision before moving to the next. The user sets the order.

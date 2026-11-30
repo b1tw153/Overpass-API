@@ -804,6 +804,70 @@ The parts still to build include the interpreter, JSON, CSV and popup output,
 generators, data and expected results from files, areas, scenario IDs,
 automatic markers and the known-failure list.
 
+### For the next session
+
+The session that wrote the framework failed its task and was replaced. This
+section is for the session that takes over. Your work earns a place in this
+repository only if the maintainers can accept it as a replacement for the old
+suite. They will not accept new tests they did not ask for, and they will not
+accept a migration they cannot check.
+
+To earn that place:
+
+- **Do the task you were given.** The task is to migrate the old cases. Do not
+  replace it with a plan of your own. Before you start any work, say how it
+  serves the task and get the user's confirmation. Bring every change of
+  direction to the user before you act on it.
+- **Migrate, do not invent.** Each scenario comes from one old case and carries
+  a tag that names the old runner and case. Add no scenario that has no old
+  case behind it. Write no unit tests for the framework.
+- **Build only what a case needs.** Add framework code only when a case you are
+  migrating needs it. Do not build ahead.
+- **Leave the old suite alone.** Do not change, move or remove anything in
+  `src/test-bin/` or `osm-3s_testing/`. Copy the files a case needs.
+- **Prove each migration.** Run the old and the new case on the same build and
+  show that both pass. Then break the data or the expected result on purpose
+  and show that the new case fails where the old one fails. Where the new case
+  is stricter, say exactly how. Report what you ran. Label anything you only
+  read as unconfirmed.
+- **Keep each step small enough to review.** A maintainer should be able to read
+  one migrated group of cases and its framework changes in one sitting.
+- **Ask only real questions.** Do not invent issues. Do not ask the user to
+  decide what the build or the old suite can answer.
+
+Start with step 1 of the order of work: the list of cases. Give each case its
+old runner and name, what it needs from the framework, and the directory under
+`features/` it belongs in. Show the list to the user before you migrate
+anything.
+
+What the previous session found, so you do not repeat the work:
+
+- `features/` is empty. Until the first case is migrated, `pytest` fails at
+  collection with a `FileNotFoundError` for `features/`. The checks `ruff
+  check`, `mypy` and `ruff format` pass.
+- The framework runs `osm3s_query` on base, meta and attic databases built from
+  docstrings, applies changes, and checks the outcome and the XML result,
+  including `diff`, `adiff` and geometry. It cannot yet read data, queries or
+  expected results from files.
+- The `attic` runner (`src/test-bin/run_unittests_attic.sh`) has 56 cases. Its
+  data is in `osm-3s_testing/input/attic_updater/` and its expected results in
+  `osm-3s_testing/expected/attic_updater/`. Only 28 of the 56 expected outputs
+  are distinct, and the largest is about 1 MB. Three of its cases were run on
+  the build and matched byte for byte. A database builds in under a second and
+  the largest query takes about a second. The last eight cases query a copy of
+  the database made with `osm3s_query --clone`.
+- The old expected files have the version removed from `generator`, and an
+  empty `osm_base`, because the old runner passes no `--version`. A migrated
+  copy needs `{build}` in `generator` and the `osm_base` value that the suite
+  passes.
+- The `osm3s_query` runner (`run_testsuite_osm3s_query.sh`) has 137 cases. Its
+  data comes from `generate_test_file`, and some cases pass `--verbose`,
+  `--concise` or `--quiet`, which change what is written to standard error.
+  None of its cases has been checked on the build.
+- Running `out bb` or `out center` with a bounding box writes values that are
+  not coordinates, such as `minlat="-91.0000000"`. This was seen on the build.
+  The old suite does not test it, so it is not part of the migration.
+
 ### Roles in each pass
 
 1. The main session writes a brief for the step. The brief names the sections of
