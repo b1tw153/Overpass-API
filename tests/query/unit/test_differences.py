@@ -437,8 +437,10 @@ def _way_member(*nds: str) -> str:
 
 
 def test_equal_geometry_has_no_report() -> None:
-    way = _way(_bounds(), _nd(1, _at("51.0", "7.0")), _nd(2))
-    assert _report(way, way.replace("51.0", "51.0000000")) is None
+    def way(lat: str) -> str:
+        return _way(_bounds(), _nd(1, _at(lat, "7.0")), _nd(2))
+
+    assert _report(way("51.0"), way("51.0000000")) is None
 
 
 def test_a_changed_bounds_of_a_way_is_named() -> None:
@@ -563,35 +565,36 @@ def test_member_geometry_is_not_compared_for_different_members() -> None:
     assert "position of member" not in report
 
 
-def test_a_member_is_named_without_its_geometry_in_the_member_list() -> None:
+def test_members_in_the_report_are_named_by_type_reference_and_role() -> None:
     expected = _relation('<member type="node" ref="4" role="a" lat="51" lon="7"/>')
     actual = _relation('<member type="node" ref="4" role="b" lat="51" lon="7"/>')
     report = _report(expected, actual)
     assert report is not None
-    assert "expected [Member(type='node', ref=4, role='a')]" in report
-    assert "lat=" not in report
+    assert report.splitlines()[1:] == [
+        'Changed: relation 1: members: expected [node 4 role "a"], '
+        'got [node 4 role "b"].'
+    ]
 
 
 def test_geometry_of_the_old_and_new_element_of_an_action_is_reported() -> None:
-    def modify(center: str) -> str:
-        return _osm(
-            '<action type="modify">'
-            f'<old><way id="1">{center}<nd ref="1"/></way></old>'
-            f'<new><way id="1">{center}<nd ref="1"/></way></new>'
-            "</action>"
-        )
+    def modify(lon: str) -> str:
+        way = f'<way id="1"><center lat="51" lon="{lon}"/><nd ref="1"/></way>'
+        return _osm(f'<action type="modify"><old>{way}</old><new>{way}</new></action>')
 
-    expected = modify('<center lat="51" lon="7"/>')
-    actual = expected.replace('lon="7"', 'lon="8"', 2)
-    report = _report(expected, actual)
+    report = _report(modify("7"), modify("8"))
     assert report is not None
     assert "Changed action: way 1: old: center: expected lat=51.0000000" in report
 
 
 def test_bounds_of_the_result_are_compared() -> None:
-    bounds = '<bounds minlat="50.9" minlon="6.9" maxlat="51.1" maxlon="7.1"/>'
-    assert _report(_osm(bounds), _osm(bounds)) is None
-    report = _report(_osm(bounds), _osm(bounds.replace("51.1", "51.2")))
+
+    def bounds(max_lat: str) -> str:
+        return _osm(
+            f'<bounds minlat="50.9" minlon="6.9" maxlat="{max_lat}" maxlon="7.1"/>'
+        )
+
+    assert _report(bounds("51.1"), bounds("51.1")) is None
+    report = _report(bounds("51.1"), bounds("51.2"))
     assert report is not None
     assert report.splitlines() == [
         "Header fields that differ: 0. Elements missing: 0, extra: 0, changed: 0. "
