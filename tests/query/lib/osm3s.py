@@ -36,53 +36,65 @@ def classify_osm3s_query(record: RunRecord) -> RunRecord:
     Returns:
         The record with the outcome set by these rules.
     """
-    if record.outcome in ABNORMAL_OUTCOMES or record.exit_status is None:
+    if record.outcome in ABNORMAL_OUTCOMES:
         return record
+    if record.exit_status is None:
+        # A record has either an exit status or a signal. A signal that the
+        # suite did not send already gives the outcome `CRASHED`.
+        raise ValueError("A run that ended normally must have an exit status.")
     lines = record.stderr.split("\n")
-    has_static = any(_STATIC_ERROR.match(line) for line in lines)
-    has_runtime = any(_RUNTIME_ERROR.match(line) for line in lines)
-    has_output = bool(record.stdout.strip())
-    outcome = _outcome_of(record.exit_status, has_output, has_static, has_runtime)
-    if outcome is Outcome.UNCLASSIFIED:
-        return dataclasses.replace(
-            record,
-            outcome=outcome,
-            stop_reason=_evidence(
-                record.exit_status, has_output, has_static, has_runtime
-            ),
-        )
-    return dataclasses.replace(record, outcome=outcome)
-
-
-def _outcome_of(
-    exit_status: int, has_output: bool, has_static: bool, has_runtime: bool
-) -> Outcome:
-    """Apply the rules of `classify_osm3s_query` to the evidence."""
-    if exit_status != 0:
-        return Outcome.RUNTIME_FAILURE if has_runtime else Outcome.UNCLASSIFIED
-    if has_static:
-        return Outcome.UNCLASSIFIED if has_output else Outcome.STATIC_FAILURE
-    if not has_runtime:
-        return Outcome.COMPLETED
-    return Outcome.COMPLETED_WITH_RUNTIME_ERROR if has_output else Outcome.UNCLASSIFIED
-
-
-def _evidence(
-    exit_status: int, has_output: bool, has_static: bool, has_runtime: bool
-) -> str:
-    """List what the suite saw in a run that no rule fits."""
-    kinds = [
-        kind
-        for kind, seen in (("static", has_static), ("runtime", has_runtime))
-        if seen
-    ]
-    return (
-        "No rule of the classification fits this run. "
-        f"The exit status is {exit_status}. "
-        f"The standard output is {'not empty' if has_output else 'empty'}. "
-        "The standard error holds "
-        f"{' and '.join(kinds) + ' error lines' if kinds else 'no error lines'}."
+    evidence = _Evidence(
+        exit_status=record.exit_status,
+        has_output=bool(record.stdout.strip()),
+        has_static=any(_STATIC_ERROR.match(line) for line in lines),
+        has_runtime=any(_RUNTIME_ERROR.match(line) for line in lines),
     )
+    outcome = evidence.outcome()
+    stop_reason = evidence.describe() if outcome is Outcome.UNCLASSIFIED else ""
+    return dataclasses.replace(record, outcome=outcome, stop_reason=stop_reason)
+
+
+@dataclasses.dataclass(frozen=True)
+class _Evidence:
+    """What the suite saw in a run of `osm3s_query`."""
+
+    exit_status: int
+    has_output: bool
+    has_static: bool
+    has_runtime: bool
+
+    def outcome(self) -> Outcome:
+        """Apply the rules of `classify_osm3s_query` to the evidence."""
+        if self.exit_status != 0:
+            return Outcome.RUNTIME_FAILURE if self.has_runtime else Outcome.UNCLASSIFIED
+        if self.has_static:
+            return Outcome.UNCLASSIFIED if self.has_output else Outcome.STATIC_FAILURE
+        if not self.has_runtime:
+            return Outcome.COMPLETED
+        if self.has_output:
+            return Outcome.COMPLETED_WITH_RUNTIME_ERROR
+        return Outcome.UNCLASSIFIED
+
+    def describe(self) -> str:
+        """List the evidence in a sentence for a run that no rule fits."""
+        kinds = [
+            kind
+            for kind, seen in (
+                ("static", self.has_static),
+                ("runtime", self.has_runtime),
+            )
+            if seen
+        ]
+        error_lines = (
+            " and ".join(kinds) + " error lines" if kinds else "no error lines"
+        )
+        output = "not empty" if self.has_output else "empty"
+        return (
+            "No rule of the classification fits this run. "
+            f"The exit status is {self.exit_status}. "
+            f"The standard output is {output}. "
+            f"The standard error holds {error_lines}."
+        )
 
 
 def run_osm3s_query(

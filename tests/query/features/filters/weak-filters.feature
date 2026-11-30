@@ -3,7 +3,7 @@ Feature: Filters that are too weak
   A query statement whose filters select too much of the database reports a
   runtime error. The query keeps running and writes its output.
 
-  Scenario: A query with only an evaluator filter completes with a runtime error
+  Scenario: An evaluator filter alone is too weak
     Given a base database with
       """
       <osm>
