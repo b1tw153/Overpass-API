@@ -849,9 +849,16 @@ the old runners and expected files and found:
 - It never listed the old cases. So it missed cases that the old runners skip,
   a check that is commented out, and cases that check less than they seem to.
 
-These points are corrected in this plan. The lesson for the next session is the
-same as above: read the old suite before writing about it, and label anything
-not checked against it or against a run as unconfirmed.
+These points are corrected in this plan.
+
+All of these failures have one cause. The work started from an idea of what a
+good test suite should be, not from the old suite. The design came first, and
+the list of old cases was never made. With no migrated case, nothing tested the
+design against the old suite. The framework's own tests were written to the
+design, so they confirmed it instead of checking it. The plan described the
+suite in the present tense, with no mark of what was decided, read, observed or
+assumed. So each assumption, once written, became an authority for later
+decisions and later sessions.
 
 ### Order of work
 
@@ -894,6 +901,10 @@ To earn that place:
   one migrated group of cases and its framework changes in one sitting.
 - **Ask only real questions.** Do not invent issues. Do not ask the user to
   decide what the build or the old suite can answer.
+- **Keep evidence ahead of design.** Every statement in this plan about the old
+  suite or the build names its source: an old case, a source file or a run.
+  A statement without a source is marked as an assumption. Write no framework
+  code until a case being migrated needs it.
 
 Start with step 1 of the order of work: the list of cases. Give each case its
 old runner and name, what it needs from the framework, and the directory under
