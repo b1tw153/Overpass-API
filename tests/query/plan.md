@@ -569,13 +569,6 @@ follows the seven-decimal rule above. The report names the part that differs,
 such as the center of a way or the position of the third `nd`. It names at most
 three positions for each element and counts the rest.
 
-`out bb` and `out center` with a box write values that are not coordinates,
-such as `minlat="-91.0000000" minlon="-214.7483648"`. So does the old version
-of a relation with only relation members in an `adiff` with `out bb` or
-`out center`. These look like bugs in Overpass. The parser accepts the values,
-because they have seven decimal places. Scenarios for these cases wait for the
-known-failure list.
-
 ### Derived elements
 
 A derived element is an element that a query creates instead of reading it from
@@ -849,9 +842,6 @@ What the previous session found, so you do not repeat the work:
   docstrings, applies changes, and checks the outcome and the XML result,
   including `diff`, `adiff` and geometry. It cannot yet read data, queries or
   expected results from files.
-- Running `out bb` or `out center` with a bounding box writes values that are
-  not coordinates, such as `minlat="-91.0000000"`. This was seen on the build.
-  The old suite does not test it, so it is not part of the migration.
 
 ### Roles in each pass
 
