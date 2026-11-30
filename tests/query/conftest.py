@@ -1,16 +1,24 @@
 """pytest configuration: the `--bin-dir` option and shared fixtures."""
 
+import math
 from pathlib import Path
 
 import pytest
 
-from lib.runner import read_build_id
+from lib.run_settings import RunSettings
+from lib.runner import DEFAULT_TIME_LIMIT_SECONDS, RunLimits, read_build_id
 
-pytest_plugins = ["steps.database", "steps.query", "steps.xml_result"]
+pytest_plugins = [
+    "steps.database",
+    "steps.limits",
+    "steps.query",
+    "steps.xml_result",
+]
 
 REQUIRED_BINARIES = ("update_database", "osm3s_query")
 
 BIN_DIR_KEY = pytest.StashKey[Path]()
+TIME_LIMIT_KEY = pytest.StashKey[float]()
 
 
 def pytest_addoption(parser: pytest.Parser) -> None:
@@ -22,11 +30,40 @@ def pytest_addoption(parser: pytest.Parser) -> None:
         help="Directory with the built Overpass binaries. It holds bin/.",
     )
 
+    parser.addoption(
+        "--query-timeout",
+        action="store",
+        default=str(DEFAULT_TIME_LIMIT_SECONDS),
+        metavar="SECONDS",
+        help="The time limit of each run of a binary, in seconds. "
+        f"The default is {DEFAULT_TIME_LIMIT_SECONDS:g}.",
+    )
+
+
+def _parse_time_limit(text: str) -> float:
+    """Return the value of `--query-timeout`, or raise a usage error."""
+    try:
+        seconds = float(text)
+    except ValueError:
+        seconds = math.nan
+    if not (0 < seconds < math.inf):
+        raise pytest.UsageError(
+            f"The option --query-timeout needs a positive number of seconds, "
+            f"but got {text!r}."
+        )
+    return seconds
+
 
 def pytest_configure(config: pytest.Config) -> None:
-    """Check `--bin-dir` and store it, unless the user only asks for help."""
+    """Check `--bin-dir` and `--query-timeout` and store them.
+
+    Nothing is checked if the user only asks for help.
+    """
     if config.option.help:
         return
+    config.stash[TIME_LIMIT_KEY] = _parse_time_limit(
+        config.getoption("--query-timeout")
+    )
     value = config.getoption("--bin-dir")
     if value is None:
         raise pytest.UsageError("The option --bin-dir=<directory> is required.")
@@ -49,6 +86,18 @@ def bin_dir(pytestconfig: pytest.Config) -> Path:
 
 
 @pytest.fixture(scope="session")
-def build_id(bin_dir: Path) -> str:
+def default_limits(pytestconfig: pytest.Config) -> RunLimits:
+    """The run limits of a scenario that sets none of its own."""
+    return RunLimits(time_seconds=pytestconfig.stash[TIME_LIMIT_KEY])
+
+
+@pytest.fixture
+def run_settings(default_limits: RunLimits) -> RunSettings:
+    """The run limits of the current scenario."""
+    return RunSettings(default_limits)
+
+
+@pytest.fixture(scope="session")
+def build_id(bin_dir: Path, default_limits: RunLimits) -> str:
     """The version and source hash prefix of the build, read once."""
-    return read_build_id(bin_dir)
+    return read_build_id(bin_dir, default_limits)

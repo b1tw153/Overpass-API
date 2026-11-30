@@ -5,7 +5,7 @@ from pathlib import Path
 import pytest
 
 from lib.database import DatabaseBuildError, build_base_database
-from lib.runner import BuildIdError, read_build_id
+from lib.runner import BuildIdError, RunLimits, read_build_id
 
 
 def _fake_binary(bin_dir: Path, name: str, script: str) -> None:
@@ -63,3 +63,18 @@ def test_read_build_id_rejects_unexpected_output(tmp_path: Path) -> None:
     _fake_binary(tmp_path, "osm3s_query", "echo hello")
     with pytest.raises(BuildIdError, match="Expected the version output"):
         read_build_id(tmp_path)
+
+
+def test_a_timeout_of_the_import_fails_with_the_outcome(tmp_path: Path) -> None:
+    _fake_binary(tmp_path, "update_database", "sleep 30")
+    limits = RunLimits(time_seconds=0.2, kill_grace_seconds=0.2)
+    with pytest.raises(DatabaseBuildError) as info:
+        build_base_database(tmp_path, tmp_path / "db", "<osm/>", limits=limits)
+    assert "timed out" in str(info.value)
+
+
+def test_a_timeout_of_the_version_call_fails_with_the_outcome(tmp_path: Path) -> None:
+    _fake_binary(tmp_path, "osm3s_query", "sleep 30")
+    limits = RunLimits(time_seconds=0.2, kill_grace_seconds=0.2)
+    with pytest.raises(BuildIdError, match="timed out"):
+        read_build_id(tmp_path, limits)
