@@ -92,9 +92,9 @@ def build_database(
 
     Raises:
         DatabaseBuildError: If an element comes after one of a later type, if
-            a timestamp in `osm_xml` is not valid, or if
-            `update_database` does not complete, including when it reaches a
-            limit. The message holds the input and, for a run, its diagnosis.
+            a timestamp in `osm_xml` is not valid, or if `update_database` does
+            not complete, including when it reaches a limit. The message holds
+            the input and, for a run, its diagnosis.
     """
     _check_element_order(osm_xml, "The starting data")
     osm_base = _choose_osm_base(
@@ -142,10 +142,10 @@ def apply_change(
 
     Raises:
         DatabaseBuildError: If an element comes after one of a later type, if
-            a timestamp in `osc` is not valid, or if
-            `update_database` does not complete, including when it reaches a
-            limit. The message holds the number of the change, the input and,
-            for a run, its diagnosis. The database stays as it was.
+            a timestamp in `osc` is not valid, or if `update_database` does not
+            complete, including when it reaches a limit. The message holds the
+            number of the change, the input and, for a run, its diagnosis. The
+            database stays as it was.
     """
     number = database.changes_applied + 1
     _check_element_order(osc, f"Change {number}")
@@ -169,6 +169,7 @@ def apply_change(
 
 
 _TYPE_RANK = {"node": 0, "way": 1, "relation": 2}
+"""The position of each element type in the required order of the data."""
 
 
 def _check_element_order(text: str, where: str) -> None:

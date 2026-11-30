@@ -37,6 +37,10 @@ OUTPUT = """<?xml version="1.0" encoding="UTF-8"?>
 
 HEADER_ONLY = '<osm version="0.6" generator="g"/>'
 
+NODE_1_V1 = '<node id="1" lat="51.0" lon="7.0" version="1"/>'
+NODE_1_V2 = '<node id="1" lat="51.0" lon="7.0" version="2"><tag k="a" v="b"/></node>'
+NODE_1_DELETED = '<node id="1" visible="false" version="2"/>'
+
 
 def _osm(body: str) -> str:
     return f'<osm version="0.6" generator="g">{body}</osm>'
@@ -216,11 +220,6 @@ def test_meta_attributes_are_kept_on_elements(tag: str) -> None:
 def test_meta_attributes_are_not_allowed_on_other_elements() -> None:
     with pytest.raises(XmlResultError, match="has the attribute uid"):
         parse_xml_result(_osm('<way id="1"><nd ref="1" uid="3"/></way>'))
-
-
-NODE_1_V1 = '<node id="1" lat="51.0" lon="7.0" version="1"/>'
-NODE_1_V2 = '<node id="1" lat="51.0" lon="7.0" version="2"><tag k="a" v="b"/></node>'
-NODE_1_DELETED = '<node id="1" visible="false" version="2"/>'
 
 
 def _actions(body: str) -> list[Action]:

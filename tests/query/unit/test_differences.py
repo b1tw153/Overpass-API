@@ -20,9 +20,27 @@ ACTUAL = """<?xml version="1.0" encoding="UTF-8"?>
 PLAIN_NODE_1 = '<node id="1" lat="1" lon="1"/>'
 PLAIN_NODE_2 = '<node id="2" lat="1" lon="1"/>'
 
+NODE_1_V1 = '<node id="1" lat="51.0" lon="7.0" version="1"/>'
+NODE_1_V2 = '<node id="1" lat="51.0" lon="7.0" version="2"><tag k="a" v="b"/></node>'
+NODE_2_V1 = '<node id="2" lat="51.0" lon="7.1" version="1"/>'
+NODE_2_DELETED = '<node id="2" visible="false" version="2"/>'
+NODE_3_V1 = '<node id="3" lat="51.1" lon="7.1" version="1"/>'
+
+CREATE_NODE_3 = f'<action type="create">{NODE_3_V1}</action>'
+MODIFY_NODE_1 = (
+    f'<action type="modify"><old>{NODE_1_V1}</old><new>{NODE_1_V2}</new></action>'
+)
+DELETE_NODE_2 = f'<action type="delete"><old>{NODE_2_V1}</old></action>'
+DELETE_NODE_2_WITH_NEW = (
+    f'<action type="delete"><old>{NODE_2_V1}</old><new>{NODE_2_DELETED}</new></action>'
+)
+
 
 def _osm(body: str) -> str:
     return f'<osm version="0.6" generator="g">{body}</osm>'
+
+
+ALL_ACTIONS = _osm(MODIFY_NODE_1 + DELETE_NODE_2_WITH_NEW + CREATE_NODE_3)
 
 
 def _report(expected: str, actual: str = ACTUAL, limit: int = 20) -> str | None:
@@ -246,23 +264,6 @@ def test_a_long_value_is_cut() -> None:
     assert report is not None
     assert "v" * 500 not in report
     assert "more characters" in report
-
-
-NODE_1_V1 = '<node id="1" lat="51.0" lon="7.0" version="1"/>'
-NODE_1_V2 = '<node id="1" lat="51.0" lon="7.0" version="2"><tag k="a" v="b"/></node>'
-NODE_2_V1 = '<node id="2" lat="51.0" lon="7.1" version="1"/>'
-NODE_2_DELETED = '<node id="2" visible="false" version="2"/>'
-NODE_3_V1 = '<node id="3" lat="51.1" lon="7.1" version="1"/>'
-
-CREATE_NODE_3 = f'<action type="create">{NODE_3_V1}</action>'
-MODIFY_NODE_1 = (
-    f'<action type="modify"><old>{NODE_1_V1}</old><new>{NODE_1_V2}</new></action>'
-)
-DELETE_NODE_2 = f'<action type="delete"><old>{NODE_2_V1}</old></action>'
-DELETE_NODE_2_WITH_NEW = (
-    f'<action type="delete"><old>{NODE_2_V1}</old><new>{NODE_2_DELETED}</new></action>'
-)
-ALL_ACTIONS = _osm(MODIFY_NODE_1 + DELETE_NODE_2_WITH_NEW + CREATE_NODE_3)
 
 
 def test_equal_actions_have_no_report() -> None:
