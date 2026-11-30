@@ -849,21 +849,6 @@ What the previous session found, so you do not repeat the work:
   docstrings, applies changes, and checks the outcome and the XML result,
   including `diff`, `adiff` and geometry. It cannot yet read data, queries or
   expected results from files.
-- The `attic` runner (`src/test-bin/run_unittests_attic.sh`) has 56 cases. Its
-  data is in `osm-3s_testing/input/attic_updater/` and its expected results in
-  `osm-3s_testing/expected/attic_updater/`. Only 28 of the 56 expected outputs
-  are distinct, and the largest is about 1 MB. Three of its cases were run on
-  the build and matched byte for byte. A database builds in under a second and
-  the largest query takes about a second. The last eight cases query a copy of
-  the database made with `osm3s_query --clone`.
-- The old expected files have the version removed from `generator`, and an
-  empty `osm_base`, because the old runner passes no `--version`. A migrated
-  copy needs `{build}` in `generator` and the `osm_base` value that the suite
-  passes.
-- The `osm3s_query` runner (`run_testsuite_osm3s_query.sh`) has 137 cases. Its
-  data comes from `generate_test_file`, and some cases pass `--verbose`,
-  `--concise` or `--quiet`, which change what is written to standard error.
-  None of its cases has been checked on the build.
 - Running `out bb` or `out center` with a bounding box writes values that are
   not coordinates, such as `minlat="-91.0000000"`. This was seen on the build.
   The old suite does not test it, so it is not part of the migration.
