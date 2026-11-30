@@ -258,8 +258,21 @@ The suite does not build areas with a C++ test program, as the old `areas`
 runner does with `make_area create`. A C++ generator for area fixtures would
 be new C++ test code, and this plan writes no new generators in C++.
 `rules_loop.sh` runs `osm3s_query --rules` without `--db-dir`, so through the
-dispatchers. Whether the step can use `--db-dir` instead is open. The wording
-of the step is not yet decided.
+dispatchers. The step runs `osm3s_query --db-dir --rules` instead, without
+dispatchers, because a run on the build v0.7.62.11 showed that this works and
+gives the same areas:
+
+- Both ways ran the `make-area` statements of `make_area create` as a rules
+  file on the data of `generate_test_file_areas 40 input`. Both completed with
+  exit status 0 and wrote `areas="mock-up-init"`.
+- The old C++ programs `make_area 1` to `make_area 4` then gave output equal to
+  their old expected results, on the areas of either way and on the areas of
+  `make_area create`.
+- The area files differ byte for byte between the ways, and also between two
+  identical runs with `--db-dir`. Their bytes are not deterministic, so only
+  query results are compared.
+
+The wording of the step is not yet decided.
 
 ## Running queries
 
@@ -659,8 +672,9 @@ in one of these ways:
   `--version=mock-up-init` to every import and change, so that these generated
   results apply unchanged. The expected result writes the value literally. In a
   copied expected file whose old value is empty, the copy says `mock-up-init`.
-- **`areas`** is written when areas are built. In dispatcher mode it is the
-  `osm_base` value at that time. The expected result writes the value literally.
+- **`areas`** is written when areas are built. It is the `osm_base` value at
+  that time, so `mock-up-init`. A run of `osm3s_query --db-dir --rules` showed
+  this. The expected result writes the value literally.
 - **`generator`** holds the version and source hash of the build, as in
   `Overpass API 0.7.62.11 1a2b3c4d`. A scenario cannot know these in advance. The
   expected result writes the placeholder `{build}` instead. Before parsing the
@@ -693,7 +707,7 @@ error. Runs of the build v0.7.62.11 show the following:
 | - | - | - | - |
 | Completed | 0 | Complete | Remarks only |
 | Static failure, such as a parse error or `[timeout:0]` | 0 | Empty | A `parse error:` or `static error:` line |
-| Runtime failure that stops the query, such as `[maxsize:1]` | 1 to 4 | The header, a line of text about the failure and the footer | A `runtime error:` line |
+| Runtime failure that stops the query, such as `[maxsize:1]` | 1 to 4. The old cases `osm3s_query_26` and `osm3s_query_35` and `[maxsize:1]` gave 2 | The header and the footer, with no element and no text about the failure. This holds for XML, JSON and CSV | A `runtime error:` line |
 | Runtime error that does not stop the query, such as `node(if:id() > 0)` | 0 | Complete | A `runtime error:` line, here "Filters too weak" |
 | Crash | A signal | Any | Any |
 
@@ -963,17 +977,4 @@ then use the install directory through `--bin-dir`.
 
 - Learn how the interpreter reports failures: its `Status:` header, where the
   error indication appears in each format, and its exit status.
-- Whether `osm3s_query --rules` can build areas with `--db-dir`, without the
-  dispatchers that `src/bin/rules_loop.sh` uses, and which `areas` value it
-  writes. This needs a run on the current build.
-- Whether building areas with `osm3s_query --rules` changes the old `areas`
-  cases. Their areas come from `make_area create`, a C++ test program with
-  `make-area` statements. A rules file with the same statements may build the
-  same areas, with the same IDs such as `2400000121`, or it may not. This needs
-  a run on the current build.
-- What `osm3s_query` writes to standard output for a runtime failure that stops
-  the query. The table under "Failure indications" says the header, a line of
-  text about the failure and the footer. The old expected files, such as
-  `osm3s_query_26` and `osm3s_query_35`, hold only the header and the footer.
-  This needs a run on the current build.
 - The wording of the step that builds areas.
