@@ -758,8 +758,12 @@ Each migration starts with a list of the cases, with what each one needs. The
 list decides the order.
 
 A migrated case keeps a tag that names its old runner and case, so that a
-maintainer can trace it back. Once every case of a runner is migrated, the
-runner is removed from the old suite.
+maintainer can trace it back.
+
+The old suite stays as it is. This work does not change, move or remove any of
+its runners, inputs or expected results. The maintainers decide whether the new
+suite replaces it. Until then, a migrated case uses its own copy of any file it
+needs from the old suite.
 
 ## Implementation
 
