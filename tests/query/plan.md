@@ -655,7 +655,10 @@ be reviewed on its own. Each pass includes unit tests for the code it adds to
    readability.
 4. The implementer fixes the findings. The reviewer checks the fixes once.
 5. The main session runs the checks and the tests and compares the change with
-   this plan. It then commits and pushes the change.
+   this plan.
+
+The main session commits and pushes after each step: the implementation, each
+round of fixes and the final check. The user squashes the commits later.
 
 Design questions go to the user. The main session reports to the user after each
 pass. Step wordings that are still open are settled in the pass that needs them.

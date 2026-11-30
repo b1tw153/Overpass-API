@@ -115,6 +115,11 @@ Some lines matter most for this suite:
 
 - Every module, public class and public function has a docstring. A docstring
   is the string at the start of a module, class or function that describes it.
+- Step definitions in `steps/` and test functions in `unit/` need no docstring.
+  The step text and the test name already say what each one does. This is the
+  only exception, and `pyproject.toml` sets it for those two directories. Any
+  other function in them, such as a helper, is private, with a name that
+  starts with an underscore.
 - A docstring states the contract: what the code takes, what it returns or
   does, what it raises, and any condition the caller must meet. It does not
   describe how the code works inside, and it does not tell the story of how the
