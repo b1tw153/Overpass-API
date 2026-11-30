@@ -218,9 +218,9 @@ def test_meta_attributes_are_not_allowed_on_other_elements() -> None:
         parse_xml_result(_osm('<way id="1"><nd ref="1" uid="3"/></way>'))
 
 
-NODE_1 = '<node id="1" lat="51.0" lon="7.0" version="1"/>'
-NODE_1_NEW = '<node id="1" lat="51.0" lon="7.0" version="2"><tag k="a" v="b"/></node>'
-DELETED_1 = '<node id="1" visible="false" version="2"/>'
+NODE_1_V1 = '<node id="1" lat="51.0" lon="7.0" version="1"/>'
+NODE_1_V2 = '<node id="1" lat="51.0" lon="7.0" version="2"><tag k="a" v="b"/></node>'
+NODE_1_DELETED = '<node id="1" visible="false" version="2"/>'
 
 
 def _actions(body: str) -> list[Action]:
@@ -228,7 +228,7 @@ def _actions(body: str) -> list[Action]:
 
 
 def test_a_create_action_holds_the_new_element() -> None:
-    [action] = _actions(f'<action type="create">{NODE_1}</action>')
+    [action] = _actions(f'<action type="create">{NODE_1_V1}</action>')
     assert action.type == "create"
     assert action.old is None
     assert action.new is not None
@@ -238,7 +238,7 @@ def test_a_create_action_holds_the_new_element() -> None:
 
 def test_a_modify_action_holds_the_old_and_new_elements() -> None:
     [action] = _actions(
-        f'<action type="modify"><old>{NODE_1}</old><new>{NODE_1_NEW}</new></action>'
+        f'<action type="modify"><old>{NODE_1_V1}</old><new>{NODE_1_V2}</new></action>'
     )
     assert action.type == "modify"
     assert action.old is not None
@@ -249,7 +249,7 @@ def test_a_modify_action_holds_the_old_and_new_elements() -> None:
 
 
 def test_a_delete_action_of_a_diff_holds_only_the_old_element() -> None:
-    [action] = _actions(f'<action type="delete"><old>{NODE_1}</old></action>')
+    [action] = _actions(f'<action type="delete"><old>{NODE_1_V1}</old></action>')
     assert action.type == "delete"
     assert action.old is not None
     assert action.new is None
@@ -257,7 +257,8 @@ def test_a_delete_action_of_a_diff_holds_only_the_old_element() -> None:
 
 def test_a_delete_action_of_an_adiff_holds_a_deleted_element() -> None:
     [action] = _actions(
-        f'<action type="delete"><old>{NODE_1}</old><new>{DELETED_1}</new></action>'
+        f'<action type="delete"><old>{NODE_1_V1}</old>'
+        f"<new>{NODE_1_DELETED}</new></action>"
     )
     assert action.new is not None
     assert action.new.attributes == {"visible": "false", "version": "2"}
@@ -295,8 +296,8 @@ def test_an_empty_body_has_no_actions() -> None:
 
 def test_whitespace_between_action_parts_does_not_matter() -> None:
     [action] = _actions(
-        f'<action type="modify">\n<old>\n  {NODE_1}\n</old>\n'
-        f"<new>\n  {NODE_1_NEW}\n</new>\n</action>\n"
+        f'<action type="modify">\n<old>\n  {NODE_1_V1}\n</old>\n'
+        f"<new>\n  {NODE_1_V2}\n</new>\n</action>\n"
     )
     assert action.old is not None
     assert action.new is not None
@@ -305,38 +306,48 @@ def test_whitespace_between_action_parts_does_not_matter() -> None:
 @pytest.mark.parametrize(
     ("body", "message"),
     [
-        (f"<action>{NODE_1}</action>", "no type attribute"),
-        (f'<action type="remove">{NODE_1}</action>', "must be create, modify"),
+        (f"<action>{NODE_1_V1}</action>", "no type attribute"),
+        (f'<action type="remove">{NODE_1_V1}</action>', "must be create, modify"),
         ('<action type="create"/>', "exactly one element"),
-        (f'<action type="create"><new>{NODE_1}</new></action>', "exactly one"),
-        (f'<action type="create">{NODE_1}{NODE_1}</action>', "exactly one"),
-        (f'<action type="modify"><old>{NODE_1}</old></action>', "must hold <old> and"),
+        (f'<action type="create"><new>{NODE_1_V1}</new></action>', "exactly one"),
+        (f'<action type="create">{NODE_1_V1}{NODE_1_V1}</action>', "exactly one"),
         (
-            f'<action type="modify"><new>{NODE_1}</new><old>{NODE_1}</old></action>',
+            f'<action type="modify"><old>{NODE_1_V1}</old></action>',
+            "must hold <old> and",
+        ),
+        (
+            f'<action type="modify"><new>{NODE_1_V1}</new>'
+            f"<old>{NODE_1_V1}</old></action>",
             "must hold <old> and <new>",
         ),
-        (f'<action type="modify">{NODE_1}</action>', "but it holds <node>"),
+        (f'<action type="modify">{NODE_1_V1}</action>', "but it holds <node>"),
         ('<action type="delete"/>', "but it holds nothing"),
-        (f'<action type="delete"><new>{DELETED_1}</new></action>', "must hold <old>"),
-        (f'<action type="modify"><old/><new>{NODE_1}</new></action>', "exactly one"),
         (
-            f'<action type="modify"><old>{NODE_1}{NODE_1}</old>'
-            f"<new>{NODE_1}</new></action>",
+            f'<action type="delete"><new>{NODE_1_DELETED}</new></action>',
+            "must hold <old>",
+        ),
+        (f'<action type="modify"><old/><new>{NODE_1_V1}</new></action>', "exactly one"),
+        (
+            f'<action type="modify"><old>{NODE_1_V1}{NODE_1_V1}</old>'
+            f"<new>{NODE_1_V1}</new></action>",
             "exactly one",
         ),
         (
-            f'<action type="modify"><old>{NODE_1}</old>'
+            f'<action type="modify"><old>{NODE_1_V1}</old>'
             '<new><node id="2" lat="1" lon="1"/></new></action>',
             "but the <new> element is node 2",
         ),
         (
-            f'<action type="modify"><old>{NODE_1}</old>'
+            f'<action type="modify"><old>{NODE_1_V1}</old>'
             '<new><way id="1"/></new></action>',
             "but the <new> element is way 1",
         ),
-        (f'<action type="create" extra="x">{NODE_1}</action>', "attribute extra"),
-        (f'<action type="modify"><old x="1">{NODE_1}</old><new/></action>', "x"),
-        (f'<action type="create">text{NODE_1}</action>', "contains text"),
+        (f'<action type="create" extra="x">{NODE_1_V1}</action>', "attribute extra"),
+        (
+            f'<action type="modify"><old x="1">{NODE_1_V1}</old><new/></action>',
+            "attribute x",
+        ),
+        (f'<action type="create">text{NODE_1_V1}</action>', "contains text"),
     ],
 )
 def test_a_malformed_action_is_rejected(body: str, message: str) -> None:
@@ -346,7 +357,7 @@ def test_a_malformed_action_is_rejected(body: str, message: str) -> None:
 
 def test_a_mixed_body_is_rejected() -> None:
     with pytest.raises(XmlResultError, match="both <action> elements and other"):
-        parse_xml_result(_osm(f'<action type="create">{NODE_1}</action>{NODE_1}'))
+        parse_xml_result(_osm(f'<action type="create">{NODE_1_V1}</action>{NODE_1_V1}'))
 
 
 @pytest.mark.parametrize(
@@ -356,7 +367,7 @@ def test_a_mixed_body_is_rejected() -> None:
         '<node id="1" visible="true"/>',
         '<action type="create"><node id="1" visible="false"/></action>',
         '<action type="delete"><old><node id="1" visible="false"/></old></action>',
-        f'<action type="modify"><old>{NODE_1}</old>'
+        f'<action type="modify"><old>{NODE_1_V1}</old>'
         '<new><node id="1" visible="false"/></new></action>',
     ],
 )
@@ -378,7 +389,7 @@ def test_visible_is_rejected_outside_a_deleted_element(body: str) -> None:
 def test_a_deleted_element_must_be_a_bare_deleted_element(
     deleted: str, message: str
 ) -> None:
-    body = f'<action type="delete"><old>{NODE_1}</old><new>{deleted}</new></action>'
+    body = f'<action type="delete"><old>{NODE_1_V1}</old><new>{deleted}</new></action>'
     with pytest.raises(XmlResultError, match=message):
         parse_xml_result(_osm(body))
 

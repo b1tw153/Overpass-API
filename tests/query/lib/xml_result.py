@@ -23,9 +23,9 @@ ALLOWED_ATTRIBUTES = {
     "action": frozenset({"type"}),
     "old": frozenset(),
     "new": frozenset(),
-    "node": frozenset({"id", "lat", "lon", "visible"}) | META_ATTRIBUTES,
-    "way": frozenset({"id", "visible"}) | META_ATTRIBUTES,
-    "relation": frozenset({"id", "visible"}) | META_ATTRIBUTES,
+    "node": frozenset({"id", "lat", "lon"}) | META_ATTRIBUTES,
+    "way": frozenset({"id"}) | META_ATTRIBUTES,
+    "relation": frozenset({"id"}) | META_ATTRIBUTES,
     "tag": frozenset({"k", "v"}),
     "nd": frozenset({"ref"}),
     "member": frozenset({"type", "ref", "role"}),
@@ -33,8 +33,8 @@ ALLOWED_ATTRIBUTES = {
 """The attributes that the model carries. Any other attribute is an error.
 
 Nodes, ways and relations also allow the attributes in `META_ATTRIBUTES`.
-They list `visible` too, but the parser accepts it only on the `new` element of
-a `delete` action.
+The attribute `visible` is not listed. The parser accepts it only on a deleted
+element, and checks it there.
 Derived elements and `meta` are not listed. Derived elements keep all their
 attributes, and so does `meta`.
 """
@@ -88,10 +88,12 @@ class Element:
 class Action:
     """One `action` element of a `diff` or `adiff` result.
 
-    `create` has only `new`, the new element. `modify` has `old` and `new`.
-    `delete` has `old`, the last version, and with `adiff` also `new`, a
-    deleted element: it has `visible="false"` and no coordinates, tags, node
-    references or members.
+    At least one of `old` and `new` is set. `create` has only `new`, the new
+    element. `modify` has `old` and `new`, which are the same element in two
+    versions. `delete` has `old`, the last version, and with `adiff` also `new`,
+    a deleted element. A deleted element has `visible="false"` and no
+    coordinates, tags, node references or members. No other element has
+    `visible`.
     """
 
     type: str
@@ -146,13 +148,7 @@ def parse_xml_result(text: str) -> XmlResult:
             `note` or `meta` appears twice, if a child of `osm` is not
             supported, if an element has an attribute or a child that the
             model does not carry, if the body mixes elements and actions, or if
-            an action is malformed. An action is malformed if its type is not
-            `create`, `modify` or `delete`, if it lacks the `old` or `new`
-            element that its type needs or has one that its type does not
-            allow, if `old` and `new` are not the same element, or if
-            `visible` appears anywhere but on the `new` element of a `delete`
-            action. That element must have `visible="false"` and no
-            coordinates and no children.
+            an action does not follow the rules in `Action`.
     """
     try:
         root = ET.fromstring(text.strip())
@@ -214,21 +210,31 @@ def _check_plain_text(node: ET.Element, allow_text: bool) -> None:
         )
     if not allow_text and (node.text or "").strip():
         raise XmlResultError(f"The element <{node.tag}> contains text.")
+    _check_tail(node)
+
+
+def _check_tail(node: ET.Element) -> None:
+    """Fail if there is text after the end of `node`."""
     tail = (node.tail or "").strip()
     if tail:
         raise XmlResultError(f"The text {tail!r} after <{node.tag}> is not supported.")
 
 
-def _check_attributes(node: ET.Element, required: set[str] | None = None) -> None:
+def _check_attributes(
+    node: ET.Element,
+    required: set[str] | None = None,
+    extra_allowed: frozenset[str] = frozenset(),
+) -> None:
     """Fail if `node` has an attribute that the model does not carry.
 
-    Elements that are not in `ALLOWED_ATTRIBUTES` are not checked. A missing
-    attribute from `required` also fails.
+    Elements that are not in `ALLOWED_ATTRIBUTES` are not checked. The
+    attributes in `extra_allowed` are allowed in addition. A missing attribute
+    from `required` also fails.
     """
     allowed = ALLOWED_ATTRIBUTES.get(node.tag)
     if allowed is not None:
         for name in node.attrib:
-            if name not in allowed:
+            if name not in allowed and name not in extra_allowed:
                 raise XmlResultError(
                     f"The element <{node.tag}> has the attribute {name}, "
                     "which the parser does not support."
@@ -241,7 +247,7 @@ def _check_attributes(node: ET.Element, required: set[str] | None = None) -> Non
 def _parse_action(node: ET.Element) -> Action:
     """Parse an `action` element and check that it is well formed."""
     _check_attributes(node, required={"type"})
-    _check_container(node)
+    _check_text(node)
     action_type = node.attrib["type"]
     if action_type not in ACTION_TYPES:
         raise XmlResultError(
@@ -267,7 +273,8 @@ def _parse_action(node: ET.Element) -> Action:
             f"but it holds {found}."
         )
     for wrapper in node:
-        _check_container(wrapper)
+        _check_attributes(wrapper)
+        _check_text(wrapper)
     old = _parse_wrapped_element(node[0], deleted=False)
     new = None
     if len(node) == 2:
@@ -294,14 +301,11 @@ def _parse_wrapped_element(wrapper: ET.Element, deleted: bool) -> Element:
     return _parse_element(wrapper[0], deleted=deleted)
 
 
-def _check_container(node: ET.Element) -> None:
+def _check_text(node: ET.Element) -> None:
     """Fail if `node`, a wrapper such as `<action>`, has text or a tail."""
-    _check_attributes(node)
     if (node.text or "").strip():
         raise XmlResultError(f"The element <{node.tag}> contains text.")
-    tail = (node.tail or "").strip()
-    if tail:
-        raise XmlResultError(f"The text {tail!r} after <{node.tag}> is not supported.")
+    _check_tail(node)
 
 
 def _parse_element(node: ET.Element, deleted: bool = False) -> Element:
@@ -310,8 +314,13 @@ def _parse_element(node: ET.Element, deleted: bool = False) -> Element:
     A deleted element needs `visible="false"` and has no coordinates and no
     children. Any other element must not have `visible`.
     """
-    _check_attributes(node, required={"id"})
-    _check_visibility(node, deleted)
+    _check_attributes(
+        node,
+        required={"id"},
+        extra_allowed=frozenset({"visible"}) if deleted else frozenset(),
+    )
+    if deleted:
+        _check_deleted(node)
     element_id = _parse_integer(node.attrib["id"], f"the id of <{node.tag}>")
     attributes = {
         name: normalize_coordinate(value) if name in COORDINATE_ATTRIBUTES else value
@@ -343,16 +352,9 @@ def _parse_element(node: ET.Element, deleted: bool = False) -> Element:
     return Element(node.tag, element_id, attributes, tags, node_refs, members)
 
 
-def _check_visibility(node: ET.Element, deleted: bool) -> None:
-    """Fail if `node` has `visible` where it must not or lacks it where it must."""
+def _check_deleted(node: ET.Element) -> None:
+    """Fail if `node` is not a bare element with `visible="false"`."""
     name = f'<{node.tag} id="{node.get("id")}">'
-    if not deleted:
-        if "visible" in node.attrib:
-            raise XmlResultError(
-                f"The element {name} has the attribute visible, "
-                "which only a deleted element has."
-            )
-        return
     if node.get("visible") != "false":
         raise XmlResultError(f'The deleted element {name} must have visible="false".')
     if COORDINATE_ATTRIBUTES & node.attrib.keys() or len(node) > 0:

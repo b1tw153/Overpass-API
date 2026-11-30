@@ -370,3 +370,90 @@ def test_a_timeout_of_a_change_fails_with_the_outcome(tmp_path: Path) -> None:
     database = Database(tmp_path / "db", DatabaseType.META)
     with pytest.raises(DatabaseBuildError, match="timed out"):
         apply_change(tmp_path, database, "<osmChange/>", limits=limits)
+
+
+STARTING_NODE_AFTER_WAY = '<osm><way id="5"/><node id="1"/></osm>'
+CHANGE_NODE_AFTER_WAY = (
+    '<osmChange><modify><way id="5"/></modify>'
+    '<delete><node id="1"/></delete></osmChange>'
+)
+
+
+def test_starting_data_with_a_node_after_a_way_is_rejected(tmp_path: Path) -> None:
+    _fake_binary(tmp_path, "update_database", "exit 0")
+    with pytest.raises(DatabaseBuildError) as info:
+        build_database(
+            tmp_path, tmp_path / "db", DatabaseType.BASE, STARTING_NODE_AFTER_WAY
+        )
+    message = str(info.value)
+    assert "The starting data" in message
+    assert "node 1 comes after way 5" in message
+    assert not (tmp_path / "db").exists()
+
+
+def test_starting_data_with_a_way_after_a_relation_is_rejected(
+    tmp_path: Path,
+) -> None:
+    _fake_binary(tmp_path, "update_database", "exit 0")
+    text = '<osm><node id="1"/><relation id="8"/><way id="5"/></osm>'
+    with pytest.raises(DatabaseBuildError, match="way 5 comes after relation 8"):
+        build_database(tmp_path, tmp_path / "db", DatabaseType.BASE, text)
+
+
+def test_the_check_names_the_latest_element_of_a_later_type(tmp_path: Path) -> None:
+    _fake_binary(tmp_path, "update_database", "exit 0")
+    text = '<osm><way id="5"/><relation id="8"/><node id="1"/></osm>'
+    with pytest.raises(DatabaseBuildError, match="node 1 comes after relation 8"):
+        build_database(tmp_path, tmp_path / "db", DatabaseType.BASE, text)
+
+
+def test_the_order_counts_across_the_blocks_of_a_change(tmp_path: Path) -> None:
+    _fake_binary(tmp_path, "update_database", "exit 0")
+    database = build_database(tmp_path, tmp_path / "db", DatabaseType.BASE, "<osm/>")
+    with pytest.raises(DatabaseBuildError) as info:
+        apply_change(tmp_path, database, CHANGE_NODE_AFTER_WAY)
+    message = str(info.value)
+    assert "Change 1" in message
+    assert "node 1 comes after way 5" in message
+    assert database.changes_applied == 0
+
+
+def test_the_second_change_is_named_by_its_number(tmp_path: Path) -> None:
+    _fake_binary(tmp_path, "update_database", "exit 0")
+    database = build_database(tmp_path, tmp_path / "db", DatabaseType.BASE, "<osm/>")
+    apply_change(
+        tmp_path, database, '<osmChange><create><node id="1"/></create></osmChange>'
+    )
+    with pytest.raises(DatabaseBuildError, match="Change 2"):
+        apply_change(tmp_path, database, CHANGE_NODE_AFTER_WAY)
+
+
+def test_the_order_is_checked_even_with_an_osm_base_override(tmp_path: Path) -> None:
+    _fake_binary(tmp_path, "update_database", "exit 0")
+    with pytest.raises(DatabaseBuildError, match="comes after"):
+        build_database(
+            tmp_path,
+            tmp_path / "db",
+            DatabaseType.BASE,
+            STARTING_NODE_AFTER_WAY,
+            "2013-01-01T00:00:00Z",
+        )
+
+
+def test_data_in_the_right_order_is_accepted(tmp_path: Path) -> None:
+    _fake_binary(tmp_path, "update_database", "exit 0")
+    database = build_database(
+        tmp_path,
+        tmp_path / "db",
+        DatabaseType.BASE,
+        '<osm><node id="2"/><node id="1"/><way id="5"/><way id="4"/>'
+        '<relation id="9"/></osm>',
+    )
+    apply_change(
+        tmp_path,
+        database,
+        '<osmChange><modify><node id="1"/></modify><delete><node id="2"/></delete>'
+        '<create><way id="6"/></create><modify><relation id="9"/></modify>'
+        "</osmChange>",
+    )
+    assert database.changes_applied == 1
