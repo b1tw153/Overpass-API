@@ -348,9 +348,9 @@ which Overpass computes from coordinates. A node's index comes from its
 position. A way's or relation's index comes from its bounding box. Within one
 quadtile, most code paths sort the elements by ID. So the `qt` order is fixed
 for a given build and data, and the expected result lists the elements in that
-order. Whether every statement leaves each quadtile sorted by ID will be
-confirmed during the implementation. A statement that does not is a finding to
-report, not a reason to loosen the check.
+order. The `qt` scenarios test that every statement leaves each quadtile sorted
+by ID. A statement that does not fails its test. That is a finding to report,
+not a reason to loosen the check.
 
 To write the expected result of a `qt` scenario, the author needs to know the
 quadtile order. A small fixture can place its elements far apart, so that the
@@ -523,8 +523,6 @@ runner's cases.
   areas without a dispatcher.
 - Confirm how Overpass handles duplicate IDs of derived elements, and that the
   comparison handles them correctly.
-- Confirm that every statement leaves the elements of each quadtile sorted by
-  ID, so that the `qt` order is fixed.
 - The precision for comparing coordinates.
 - How to organize the feature files.
 - The wording of the step that builds areas.
