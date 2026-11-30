@@ -31,8 +31,8 @@ class RunRecord:
     Exactly one of `exit_status` and `signal` is set. Creating a record with
     both or neither raises a `ValueError`. `stop_reason` is a sentence that
     says why the suite stopped the process. It is empty unless the outcome is
-    `TIMED_OUT` or `OUTPUT_LIMIT_REACHED`, or the captured output may be
-    incomplete.
+    `TIMED_OUT` or `OUTPUT_LIMIT_REACHED`, or reading an output failed or
+    ended too late.
     """
 
     outcome: Outcome

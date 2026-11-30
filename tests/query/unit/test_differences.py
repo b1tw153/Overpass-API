@@ -137,6 +137,12 @@ def test_elements_in_another_order_are_reported_with_the_first_difference() -> N
     assert "Changed" not in report
 
 
+def test_the_order_line_names_the_actual_element_from_the_actual_result() -> None:
+    report = _report(_osm(NODE_2 + NODE_1), _osm(NODE_1 + NODE_1 + NODE_2))
+    assert report is not None
+    assert "should be node 2, but is node 1 (occurrence 1)" in report
+
+
 def test_order_is_compared_among_the_shared_elements() -> None:
     expected = _osm(NODE_2 + '<way id="9"/>' + NODE_1)
     actual = _osm(NODE_1 + NODE_2)

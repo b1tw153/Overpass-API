@@ -51,6 +51,7 @@ class _Capture:
         self.data = bytearray()
         self.limit_bytes = limit_bytes
         self.limit_reached = False
+        self.read_error: OSError | None = None
         self._stream = stream
         self._wakeup = wakeup
         self._thread = threading.Thread(target=self._read, daemon=True)
@@ -58,7 +59,11 @@ class _Capture:
 
     def _read(self) -> None:
         while True:
-            chunk = os.read(self._stream.fileno(), _READ_CHUNK_BYTES)
+            try:
+                chunk = os.read(self._stream.fileno(), _READ_CHUNK_BYTES)
+            except OSError as error:
+                self.read_error = error
+                return
             if not chunk:
                 return
             room = self.limit_bytes - len(self.data)
@@ -146,18 +151,17 @@ def _supervise(
         captures: The readers of standard output and standard error.
 
     Returns:
-        `TIMED_OUT` and its reason if the time limit was passed. If a reader
-        reached its size limit, the process is stopped and the result is None,
-        because the caller reads the flags of the readers. The result is also
-        None if the process ended by itself.
+        The outcome and the reason if the suite stopped the process:
+        `OUTPUT_LIMIT_REACHED` if a reader reached its size limit, otherwise
+        `TIMED_OUT`. If the process ended by itself, the outcome is None and
+        the reason is empty.
     """
     wakeup.wait(max(started + limits.time_seconds - time.monotonic(), 0))
     if process.poll() is not None:
         return None, ""
-    if any(capture.limit_reached for capture in captures):
-        _stop(process, limits.kill_grace_seconds)
-        return None, ""
     _stop(process, limits.kill_grace_seconds)
+    if any(capture.limit_reached for capture in captures):
+        return Outcome.OUTPUT_LIMIT_REACHED, _output_stop_reason(captures)
     return Outcome.TIMED_OUT, (
         f"The run did not end within the time limit of "
         f"{limits.time_seconds:g} seconds and was stopped."
@@ -185,9 +189,9 @@ def run_binary(
         `RUNTIME_FAILURE` for another exit status, `CRASHED` when a signal that
         the suite did not send ended the process, `TIMED_OUT` or
         `OUTPUT_LIMIT_REACHED` when the suite stopped it. If an output reader
-        did not end in time, the stop reason says that the output may be
-        incomplete. Output that is not valid UTF-8 is decoded with replacement
-        characters.
+        failed or did not end in time, the stop reason says so, and that the
+        output may be incomplete. Output that is not valid UTF-8 is decoded
+        with replacement characters.
     """
     limits = limits or RunLimits()
     started = time.monotonic()
@@ -219,19 +223,27 @@ def run_binary(
     _signal_group(process, signal.SIGKILL)
     ended = [capture.finish(limits.kill_grace_seconds) for capture in (stdout, stderr)]
     if outcome is None and (stdout.limit_reached or stderr.limit_reached):
+        # The process ended by itself while a reader reached its limit.
         outcome = Outcome.OUTPUT_LIMIT_REACHED
-        stop_reason = _output_stop_reason(stdout, stderr)
+        stop_reason = _output_stop_reason((stdout, stderr))
+    notes = [stop_reason] if stop_reason else []
+    notes += [
+        f"Reading the {capture.name} failed: {capture.read_error}."
+        for capture in (stdout, stderr)
+        if capture.read_error is not None
+    ]
     if not all(ended):
-        stop_reason = f"{stop_reason} The captured output may be incomplete.".strip()
+        notes.append("The captured output may be incomplete.")
+    stop_reason = " ".join(notes)
     elapsed = time.monotonic() - started
     return _make_record(
         process.returncode, outcome, stop_reason, elapsed, stdout, stderr
     )
 
 
-def _output_stop_reason(stdout: _Capture, stderr: _Capture) -> str:
+def _output_stop_reason(captures: tuple[_Capture, _Capture]) -> str:
     """Say which output passed its limit."""
-    stream = stdout if stdout.limit_reached else stderr
+    stream = captures[0] if captures[0].limit_reached else captures[1]
     return f"The {stream.name} passed the limit of {stream.limit_bytes} bytes."
 
 

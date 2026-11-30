@@ -97,7 +97,7 @@ def _order_line(
             return (
                 "The order differs. Among the elements that both results hold, "
                 f"element {position} should be {_name(want, expected_elements)}, "
-                f"but is {_name(got, expected_elements)}."
+                f"but is {_name(got, actual_elements)}."
             )
     return None
 
