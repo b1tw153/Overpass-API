@@ -449,8 +449,10 @@ Every case also needs `stderr`, which must be empty.
 The grid of counts in cases 1 to 3 is written by the C++ program, not by
 Overpass. See the open questions.
 
-The new suite builds the areas with `osm3s_query --rules`, not with
-`make_area create`. See the open questions.
+The new suite builds the areas with `osm3s_query --db-dir --rules` and the
+same `make-area` statements, not with `make_area create`. A run on the build
+showed that the old programs `make_area 1` to `make_area 4` give their old
+expected output on areas built this way. So this does not change the cases.
 
 The second part starts both dispatchers, runs `osm3s_query --rules` with
 `input/rule_processor/rules.osm`, applies `deletions.osm`, and runs six check
@@ -1099,7 +1101,3 @@ them as examples. Two are new:
    point, and an expected result with one `count` element per point, taken
    from the old grid. The alternative is to leave these three cases in the old
    suite.
-3. **Area building.** The suite builds areas with `osm3s_query --rules`, as
-   `src/bin/rules_loop.sh` does, not with the C++ program `make_area create`.
-   Whether this changes the four `areas` cases is an open question in
-   `plan.md` that needs a run on the current build.
