@@ -112,14 +112,72 @@ can be tested with both binaries and with all three database types. The steps
 of each scenario already name them. A split by binary or database type would
 scatter the tests of one feature.
 
-Tags on each scenario carry the rest:
+### Tags and markers
 
-- Each migrated scenario has a tag that names its case in the old suite, such
-  as `@old-osm3s_query-22`. This keeps the link to the old suite. It also lets
-  `-m` select all migrated cases of one runner, which helps decide when that
-  runner can be retired.
-- Each scenario has a stable ID, which the known-failure list uses. The ID is
-  also a tag. Its scheme is not yet decided.
+A Gherkin tag is a word that starts with `@` and stands on the line before a
+scenario. pytest-bdd turns each tag into a pytest marker. A marker is a label on
+a test that `-m` can select, as in `-m "not slow"`. A hook in pytest-bdd,
+`pytest_bdd_apply_tag`, lets the suite handle a tag in its own way instead.
+
+The suite allows four tags and no others:
+
+| Tag | Number per scenario | Purpose |
+| - | - | - |
+| `@id:Q0001` | Exactly one | A stable ID for reports and for the known-failure list |
+| `@old:osm3s_query-22` | Zero or more | The case or cases in the old suite that this scenario replaces |
+| `@issue:807` | Zero or more | The issue whose bug this scenario tests |
+| `@slow` | Zero or one | Marks a long scenario for selection |
+
+An unknown tag fails collection. Collection is the phase in which pytest gathers
+the tests before it runs them. This keeps a misspelled tag from doing nothing
+without notice.
+
+`@id`, `@old` and `@issue` are data, not markers. The hook reads them into the
+properties of the scenario. Without the hook, every ID would become its own
+pytest marker, and each would need to be registered.
+
+- `@id` names the scenario in reports and in the known-failure list.
+- `@old` keeps the link to the old suite. An option such as
+  `--old-runner=osm3s_query` selects or reports all scenarios that replace one
+  runner. This helps decide when the runner can be retired.
+- `@issue` links a bug-fix scenario to its issue. Tests from pull requests build
+  up over time, and the tag traces each one back to its bug.
+
+#### Scenario IDs
+
+An ID is `Q` followed by a four-digit number, numbered across the whole suite.
+A number is never reused, even after its scenario is deleted. An ID carries no
+meaning. A scenario keeps its ID when its file moves or its title changes. A new
+scenario takes the next free number.
+
+Collection fails if a scenario has no ID, if two scenarios share an ID, or if
+the known-failure list names an ID that does not exist. Two pull requests can
+pick the same next number. The duplicate check in CI catches this, and one of
+the pull requests renumbers before it merges.
+
+#### Automatic markers
+
+Some markers come from the scenario itself, not from tags. At collection, a hook
+reads the path and the steps of each scenario and adds:
+
+| Marker | Comes from | Example |
+| - | - | - |
+| The feature directory | The path of the feature file | `filters` |
+| The binary | The `When` steps | `osm3s_query`, `interpreter` |
+| The database type | The `Given` steps | `base`, `meta`, `attic` |
+| The output format | The `Then` steps | `xml`, `json`, `csv`, `popup` |
+
+A maintainer can then run the tests that a change affects, for example
+`-m attic` after a change to attic code, or `-m csv` after a change to CSV
+output. These markers cannot disagree with the steps, because they come from the
+steps. For the same reason there are no hand-written tags for the binary or the
+database type.
+
+All scenarios are collected through one test module, so pytest cannot select
+them by directory. The directory marker restores that, as in `-m filters`.
+
+`@slow` is the only hand-written tag for selection. Nothing in the steps shows
+that a scenario is slow.
 
 ## Test data
 
@@ -568,5 +626,4 @@ runner's cases.
 - The default value of `osm_base`, and the wording of the step that sets it.
 - Which `areas` value `osm3s_query --db-dir --rules` writes, since it builds
   areas without a dispatcher.
-- The scheme for stable scenario IDs.
 - The wording of the step that builds areas.
