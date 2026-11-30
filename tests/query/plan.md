@@ -717,8 +717,8 @@ A new step after the existing build runs:
 uv run pytest tests/query --bin-dir=<install directory>
 ```
 
-The old `run_testsuite.sh` step stays until the new suite covers everything it
-tests.
+The old `run_testsuite.sh` step stays. The maintainers decide whether and when
+the new suite replaces it.
 
 The CI job sets `timeout-minutes` as a last limit on the whole run. Without it,
 GitHub stops a hung job only after six hours.
