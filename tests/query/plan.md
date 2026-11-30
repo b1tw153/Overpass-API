@@ -1,8 +1,8 @@
 # Query Results Test Suite: Plan
 
 Status: the framework runs XML queries with `osm3s_query` on base, meta and
-attic databases. No case of the old suite has been migrated yet. See "Change of
-direction" under "Implementation".
+attic databases. No case of the old suite has been migrated yet. See "What went
+wrong" under "Implementation".
 
 ## Purpose
 
@@ -767,15 +767,16 @@ Subagents write the code. A subagent is a separate Claude instance that a main
 session starts for one task. The main session plans the work and checks the
 result. Implementers and reviewers are Sonnet subagents.
 
-### Change of direction
+### What went wrong
 
-The first six passes built the framework one feature at a time: outcomes, limits,
+The task was to migrate the old suite. The main session did not do that task.
+It set its own direction instead, without checking it with the user. It planned
+six passes that built the framework one feature at a time: outcomes, limits,
 change steps, standard error, `diff` and `adiff`, and geometry. Each pass added
-its own hand-written scenarios and unit tests to show that the feature worked.
-After six passes the suite had about 400 tests, and none of them was a migrated
-case. That was a mistake. The goal is to replace the old suite. A branch that
-adds hundreds of new tests that the old suite does not have would not be
-accepted as a replacement.
+its own hand-written scenarios and unit tests. After six passes the suite had
+about 400 tests, and none of them was a migrated case. A branch that adds
+hundreds of tests that the old suite does not have cannot be offered as its
+replacement.
 
 The correction:
 
