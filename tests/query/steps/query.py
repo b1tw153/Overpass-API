@@ -4,6 +4,7 @@ from pathlib import Path
 
 from pytest_bdd import then, when
 
+from lib.database import Database
 from lib.osm3s import run_osm3s_query
 from lib.run_record import Outcome, RunRecord, require_outcome
 from lib.run_settings import RunSettings
@@ -11,9 +12,9 @@ from lib.run_settings import RunSettings
 
 @when("I run the query with osm3s_query", target_fixture="run_record")
 def run_query_with_osm3s_query(
-    bin_dir: Path, db_dir: Path, run_settings: RunSettings, docstring: str
+    bin_dir: Path, database: Database, run_settings: RunSettings, docstring: str
 ) -> RunRecord:
-    return run_osm3s_query(bin_dir, db_dir, docstring, run_settings.start_run())
+    return run_osm3s_query(bin_dir, database.path, docstring, run_settings.start_run())
 
 
 @then("the query completes")

@@ -5,6 +5,7 @@ from pathlib import Path
 
 import pytest
 
+from lib.database import OsmBaseSetting
 from lib.osm3s import read_build_id
 from lib.run_settings import RunSettings
 from lib.runner import DEFAULT_TIME_LIMIT_SECONDS, RunLimits
@@ -96,6 +97,12 @@ def default_limits(pytestconfig: pytest.Config) -> RunLimits:
 def run_settings(default_limits: RunLimits) -> RunSettings:
     """The run limits of the current scenario."""
     return RunSettings(default_limits)
+
+
+@pytest.fixture
+def osm_base() -> OsmBaseSetting:
+    """The `osm_base` value for the imports and changes of the current scenario."""
+    return OsmBaseSetting()
 
 
 @pytest.fixture(scope="session")

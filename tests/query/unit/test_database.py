@@ -4,7 +4,15 @@ from pathlib import Path
 
 import pytest
 
-from lib.database import DatabaseBuildError, build_base_database
+from lib.database import (
+    DEFAULT_OSM_BASE,
+    Database,
+    DatabaseBuildError,
+    DatabaseType,
+    OsmBaseSetting,
+    apply_change,
+    build_database,
+)
 from lib.osm3s import BuildIdError, read_build_id
 from lib.runner import RunLimits
 
@@ -17,33 +25,33 @@ def _fake_binary(bin_dir: Path, name: str, script: str) -> None:
     path.chmod(0o755)
 
 
-def test_build_base_database_passes_arguments_and_input(tmp_path: Path) -> None:
+def test_build_database_passes_arguments_and_input(tmp_path: Path) -> None:
     _fake_binary(
         tmp_path,
         "update_database",
         'cat > "${1#--db-dir=}input.xml"; echo "$2" > "${1#--db-dir=}version.txt"',
     )
     db_dir = tmp_path / "db"
-    build_base_database(tmp_path, db_dir, "  <osm/>\n", "stamp")
+    build_database(tmp_path, db_dir, DatabaseType.BASE, "  <osm/>\n", "stamp")
     assert (db_dir / "input.xml").read_text() == "<osm/>"
     assert (db_dir / "version.txt").read_text() == "--version=stamp\n"
 
 
-def test_build_base_database_failure_names_status_and_error(tmp_path: Path) -> None:
+def test_build_database_failure_names_status_and_error(tmp_path: Path) -> None:
     _fake_binary(tmp_path, "update_database", "echo 'bad input' >&2; exit 2")
     with pytest.raises(DatabaseBuildError) as info:
-        build_base_database(tmp_path, tmp_path / "db", "<osm/>")
+        build_database(tmp_path, tmp_path / "db", DatabaseType.BASE, "<osm/>")
     message = str(info.value)
     assert "exit status 2" in message
     assert "bad input" in message
     assert "<osm/>" in message
 
 
-def test_build_base_database_needs_a_new_directory(tmp_path: Path) -> None:
+def test_build_database_needs_a_new_directory(tmp_path: Path) -> None:
     _fake_binary(tmp_path, "update_database", "exit 0")
     (tmp_path / "db").mkdir()
     with pytest.raises(FileExistsError):
-        build_base_database(tmp_path, tmp_path / "db", "<osm/>")
+        build_database(tmp_path, tmp_path / "db", DatabaseType.BASE, "<osm/>")
 
 
 def test_read_build_id(tmp_path: Path) -> None:
@@ -70,7 +78,9 @@ def test_a_timeout_of_the_import_fails_with_the_outcome(tmp_path: Path) -> None:
     _fake_binary(tmp_path, "update_database", "sleep 30")
     limits = RunLimits(time_seconds=0.2, kill_grace_seconds=0.2)
     with pytest.raises(DatabaseBuildError) as info:
-        build_base_database(tmp_path, tmp_path / "db", "<osm/>", limits=limits)
+        build_database(
+            tmp_path, tmp_path / "db", DatabaseType.BASE, "<osm/>", limits=limits
+        )
     assert "timed out" in str(info.value)
 
 
@@ -79,3 +89,81 @@ def test_a_timeout_of_the_version_call_fails_with_the_outcome(tmp_path: Path) ->
     limits = RunLimits(time_seconds=0.2, kill_grace_seconds=0.2)
     with pytest.raises(BuildIdError, match="timed out"):
         read_build_id(tmp_path, limits)
+
+
+def _recording_update_database(bin_dir: Path) -> None:
+    """Install a fake `update_database` that appends its call to `calls.log`."""
+    _fake_binary(
+        bin_dir,
+        "update_database",
+        'log="$(dirname "$0")/calls.log"; '
+        'echo "$*" >> "$log"; cat >> "$log"; echo >> "$log"',
+    )
+
+
+def _calls(bin_dir: Path) -> list[str]:
+    return (bin_dir / "bin" / "calls.log").read_text().splitlines()
+
+
+@pytest.mark.parametrize(
+    ("db_type", "flags"),
+    [
+        (DatabaseType.BASE, ""),
+        (DatabaseType.META, " --meta"),
+        (DatabaseType.ATTIC, " --keep-attic"),
+    ],
+)
+def test_import_and_change_use_the_flag_of_the_database_type(
+    tmp_path: Path, db_type: DatabaseType, flags: str
+) -> None:
+    _recording_update_database(tmp_path)
+    db_dir = tmp_path / "db"
+    database = build_database(tmp_path, db_dir, db_type, "<osm/>", "t1")
+    apply_change(tmp_path, database, "<osmChange/>", "t2")
+    assert database == Database(db_dir, db_type)
+    assert _calls(tmp_path) == [
+        f"--db-dir={db_dir}/{flags} --version=t1",
+        "<osm/>",
+        f"--db-dir={db_dir}/{flags} --version=t2",
+        "<osmChange/>",
+    ]
+
+
+def test_changes_run_in_order_with_their_own_input(tmp_path: Path) -> None:
+    _recording_update_database(tmp_path)
+    database = build_database(tmp_path, tmp_path / "db", DatabaseType.META, "<osm/>")
+    apply_change(tmp_path, database, "<osmChange>first</osmChange>")
+    apply_change(tmp_path, database, "<osmChange>second</osmChange>")
+    inputs = [line for line in _calls(tmp_path) if not line.startswith("--db-dir")]
+    assert inputs == [
+        "<osm/>",
+        "<osmChange>first</osmChange>",
+        "<osmChange>second</osmChange>",
+    ]
+
+
+def test_a_failed_change_fails_like_a_failed_import(tmp_path: Path) -> None:
+    _fake_binary(tmp_path, "update_database", "echo 'bad change' >&2; exit 255")
+    database = Database(tmp_path / "db", DatabaseType.ATTIC)
+    with pytest.raises(DatabaseBuildError) as info:
+        apply_change(tmp_path, database, "<osmChange/>")
+    message = str(info.value)
+    assert "The change" in message
+    assert "exit status 255" in message
+    assert "bad change" in message
+    assert "<osmChange/>" in message
+
+
+def test_a_timeout_of_a_change_fails_with_the_outcome(tmp_path: Path) -> None:
+    _fake_binary(tmp_path, "update_database", "sleep 30")
+    limits = RunLimits(time_seconds=0.2, kill_grace_seconds=0.2)
+    database = Database(tmp_path / "db", DatabaseType.META)
+    with pytest.raises(DatabaseBuildError, match="timed out"):
+        apply_change(tmp_path, database, "<osmChange/>", limits=limits)
+
+
+def test_osm_base_setting_starts_with_the_default_and_can_change() -> None:
+    setting = OsmBaseSetting()
+    assert setting.value == DEFAULT_OSM_BASE
+    setting.value = "2013-01-01T00:00:00Z"
+    assert setting.value == "2013-01-01T00:00:00Z"

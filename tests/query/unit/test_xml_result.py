@@ -110,9 +110,9 @@ def test_unsupported_child_is_rejected() -> None:
     [
         '<way id="1"><nd ref="1" lat="5" lon="6"/></way>',
         '<relation id="1"><member type="node" ref="1" role="" extra="x"/></relation>',
-        '<node id="1" lat="1" lon="1" version="3"/>',
-        '<way id="1" version="3"/>',
-        '<relation id="1" user="a"/>',
+        '<node id="1" lat="1" lon="1" visible="false"/>',
+        '<way id="1" version="3" access="x"/>',
+        '<relation id="1" user="a" display_name="b"/>',
         '<node id="1" lat="1" lon="1"><tag k="a" v="b" x="c"/></node>',
     ],
 )
@@ -195,3 +195,24 @@ def test_note_and_meta_content_the_model_does_not_carry_is_rejected(
 ) -> None:
     with pytest.raises(XmlResultError, match=message):
         parse_xml_result(_osm(body))
+
+
+@pytest.mark.parametrize("tag", ["node", "way", "relation"])
+def test_meta_attributes_are_kept_on_elements(tag: str) -> None:
+    body = (
+        f'<{tag} id="1" version="2" timestamp="2013-07-02T09:00:00Z" '
+        f'changeset="5" uid="43" user="bar"/>'
+    )
+    element = parse_xml_result(_osm(body)).elements[0]
+    assert element.attributes == {
+        "version": "2",
+        "timestamp": "2013-07-02T09:00:00Z",
+        "changeset": "5",
+        "uid": "43",
+        "user": "bar",
+    }
+
+
+def test_meta_attributes_are_not_allowed_on_other_elements() -> None:
+    with pytest.raises(XmlResultError, match="has the attribute uid"):
+        parse_xml_result(_osm('<way id="1"><nd ref="1" uid="3"/></way>'))
