@@ -1,8 +1,10 @@
 """Unit tests for `lib.osm_base`. They do not run Overpass."""
 
+from datetime import UTC, datetime
+
 import pytest
 
-from lib.osm_base import TimestampError, newest_timestamp
+from lib.osm_base import TimestampError, newest_timestamp, parse_timestamp
 
 
 def _node(timestamp: str) -> str:
@@ -71,3 +73,14 @@ def test_the_error_names_the_element() -> None:
 def test_rejects_text_that_is_not_xml() -> None:
     with pytest.raises(TimestampError, match="not well-formed"):
         newest_timestamp("<osm>")
+
+
+def test_parse_timestamp_returns_the_time_in_utc() -> None:
+    assert parse_timestamp("2013-07-01T09:30:15Z") == datetime(
+        2013, 7, 1, 9, 30, 15, tzinfo=UTC
+    )
+
+
+def test_parse_timestamp_error_starts_with_the_given_subject() -> None:
+    with pytest.raises(TimestampError, match=r"^The osm_base value has the timestamp"):
+        parse_timestamp("x", "The osm_base value")
