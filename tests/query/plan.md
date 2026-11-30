@@ -320,7 +320,7 @@ The suite runs each query through a wrapper around the binary. The wrapper
 records each run in a run record. The run record holds:
 
 - The outcome. This is one of: completed, static failure, runtime failure,
-  crashed or timed out.
+  crashed, timed out or output limit reached.
 - The exit status, or the signal that ended the process.
 - How long the run took.
 - The standard output, both as raw text and in parsed form. For the
@@ -411,7 +411,8 @@ These steps check the outcome. They are the same for every output format.
 - `Then the query fails statically`
 - `Then the query fails at runtime`
 
-A crash or a timeout always fails the test. No scenario expects either one.
+A crash, a timeout or a run that reaches the output limit always fails the
+test, whichever `Then` step follows. No scenario expects one of these.
 
 ### Output
 
