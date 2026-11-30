@@ -426,15 +426,15 @@ Overpass reports its own timeout.
 The suite also limits the size of the output. A runaway query can write output
 without end and fill the disk before the time limit is reached. The wrapper
 stops reading output past the limit and kills the process. The test then fails.
-The limit is 64 MiB for standard output and 8 MiB for standard error. Standard
-error needs a limit too, because a query can write the same error to it without
-end. The largest expected result in the old suite is about 1 MB, so both limits
-are far above any expected output. The outcome in the run record is then
-"output limit reached", and the test fails.
+The limit is 10 MiB each for standard output and standard error. This is the
+limit of the old `regressions` runner, which sets `ulimit -f 10240`, in units
+of 1024 bytes, for every file a test writes. The other old runners have no
+limit. Standard error needs a limit too, because a query can write the same
+error to it without end. The largest expected result in the old suite is about
+1 MB, so the limit is far above any expected output. The outcome in the run
+record is then "output limit reached", and the test fails.
 
-The limit was not taken from the old suite. The old `regressions` runner
-limits each output file to 10 MB, and the other runners have no limit. Some old
-cases conflict with the limit. `osm3s_query_58` to `_60`, `_62` to `_64` and
+Some old cases would reach the limit. `osm3s_query_58` to `_60`, `_62` to `_64` and
 `_68` print inside four nested `foreach` loops with `[timeout:1]`. The old
 runner throws their standard output away and compares only standard error.
 Runs on the build, with `osm3s_query --db-dir`, gave these sizes:
