@@ -390,8 +390,8 @@ type is the name that the query gives it, such as `count` or the type in a
 Two derived elements can share a type and an ID. An example is a query with two
 `out count` statements. The comparison keeps such duplicates. Overpass writes
 derived elements in the order the query creates them, so their order is checked
-like that of any other element. These assumptions about duplicate IDs will be
-tested during the implementation.
+like that of any other element. The derived-element scenarios test this
+behavior. The suite's own tests check that the comparison handles duplicates.
 
 ### Header fields
 
@@ -521,8 +521,6 @@ runner's cases.
 - The default value of `osm_base`, and the wording of the step that sets it.
 - Which `areas` value `osm3s_query --db-dir --rules` writes, since it builds
   areas without a dispatcher.
-- Confirm how Overpass handles duplicate IDs of derived elements, and that the
-  comparison handles them correctly.
 - The precision for comparing coordinates.
 - How to organize the feature files.
 - The wording of the step that builds areas.
