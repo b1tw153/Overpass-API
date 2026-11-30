@@ -207,7 +207,9 @@ def test_a_change_without_timestamps_keeps_the_previous_osm_base(
     assert database.osm_base == "2013-07-01T09:00:00Z"
 
 
-def test_a_change_may_move_osm_base_back_if_its_data_is_older(tmp_path: Path) -> None:
+def test_a_change_older_than_the_osm_base_fails_before_update_database_runs(
+    tmp_path: Path,
+) -> None:
     _recording_update_database(tmp_path)
     database = build_database(
         tmp_path,
@@ -215,12 +217,40 @@ def test_a_change_may_move_osm_base_back_if_its_data_is_older(tmp_path: Path) ->
         DatabaseType.META,
         f"<osm>{_node('2013-07-05T09:00:00Z')}</osm>",
     )
-    apply_change(
+    osc = f"<osmChange><create>{_node('2013-07-02T09:00:00Z')}</create></osmChange>"
+    with pytest.raises(DatabaseBuildError) as info:
+        apply_change(tmp_path, database, osc)
+    message = str(info.value)
+    assert "Change 1 has newest timestamp 2013-07-02T09:00:00Z" in message
+    assert "older than the current osm_base 2013-07-05T09:00:00Z" in message
+    assert "must not go back in time" in message
+    assert database.changes_applied == 0
+    assert database.osm_base == "2013-07-05T09:00:00Z"
+    assert len(_arguments(tmp_path)) == 1
+
+
+def test_a_change_with_the_same_timestamp_as_the_osm_base_is_allowed(
+    tmp_path: Path,
+) -> None:
+    _recording_update_database(tmp_path)
+    xml = f"<osm>{_node('2013-07-05T09:00:00Z')}</osm>"
+    database = build_database(tmp_path, tmp_path / "db", DatabaseType.META, xml)
+    apply_change(tmp_path, database, f"<osmChange><create>{xml}</create></osmChange>")
+    assert database.osm_base == "2013-07-05T09:00:00Z"
+    assert database.changes_applied == 1
+
+
+def test_an_override_is_exempt_from_the_older_timestamp_check(tmp_path: Path) -> None:
+    _recording_update_database(tmp_path)
+    database = build_database(
         tmp_path,
-        database,
-        f"<osmChange><create>{_node('2013-07-02T09:00:00Z')}</create></osmChange>",
+        tmp_path / "db",
+        DatabaseType.META,
+        f"<osm>{_node('2013-07-05T09:00:00Z')}</osm>",
     )
-    assert database.osm_base == "2013-07-02T09:00:00Z"
+    osc = f"<osmChange><create>{_node('2013-07-02T09:00:00Z')}</create></osmChange>"
+    apply_change(tmp_path, database, osc, "2013-07-01T00:00:00Z")
+    assert database.osm_base == "2013-07-01T00:00:00Z"
 
 
 def test_an_invalid_timestamp_in_the_import_names_the_data(tmp_path: Path) -> None:
