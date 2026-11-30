@@ -4,13 +4,19 @@ from collections import defaultdict
 from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass, fields
 
-from lib.xml_result import Action, Element, Header, XmlResult
+from lib.xml_result import Action, Bounds, Element, Header, Member, Position, XmlResult
 
 REPORT_LINE_LIMIT = 20
 """The number of difference lines that a report shows. The rest is counted."""
 
 VALUE_LIMIT = 200
 """The number of characters of one value that a report shows."""
+
+POSITION_LIMIT = 3
+"""The number of changed positions of one element that a report names."""
+
+_Change = tuple[str, object, object]
+"""The name of a position, and what was expected and found there."""
 
 _Key = tuple[str, int, int]
 """The type, the ID and the occurrence of an element. Occurrences count from 1.
@@ -26,16 +32,20 @@ def describe_differences(
 
     Elements are matched by type and ID. An element that appears several times
     is matched occurrence by occurrence, in output order. The report lists the
-    differences in the header fields, a different order of the elements that
-    both results hold, the missing elements, the extra elements and the changed
-    elements with the parts that changed. After a first line with the counts,
-    it shows at most `line_limit` lines and says how many more there are.
+    differences in the header fields, a difference in the `bounds` element
+    after the header, a different order of the elements that both results hold,
+    the missing elements, the extra elements and the changed elements with the
+    parts that changed. These parts include the bounds and the center of an
+    element, and the positions on its `nd` children and members. After a first
+    line with the counts, it shows at most `line_limit` lines and says how many
+    more there are.
 
     Actions are matched in the same way, by the type and ID of the element that
     each concerns. The report lists a different order of the actions, the
     missing and extra actions, and the changed actions with the parts that
     changed: the action type, the old element and the new element. The first
-    line counts the actions only if either result holds one.
+    line counts the actions only if either result holds one. It counts the
+    `bounds` element of the result only if either result holds one.
 
     Returns:
         The report, or None if the results are equal.
@@ -53,7 +63,10 @@ def describe_differences(
         _index(expected.actions, _action_key),
         _index(actual.actions, _action_key),
     )
-    lines = header_lines + _element_lines(elements) + _action_lines(actions)
+    bounds_lines = _bounds_lines(expected.bounds, actual.bounds)
+    lines = (
+        header_lines + bounds_lines + _element_lines(elements) + _action_lines(actions)
+    )
     if not lines:
         return None
     summary = (
@@ -66,6 +79,8 @@ def describe_differences(
             f" Actions missing: {len(actions.missing)}, "
             f"extra: {len(actions.extra)}, changed: {len(actions.changed)}."
         )
+    if expected.bounds is not None or actual.bounds is not None:
+        summary += f" Result bounds differ: {'yes' if bounds_lines else 'no'}."
     shown = lines[:line_limit]
     if len(lines) > line_limit:
         shown.append(f"... and {len(lines) - line_limit} more differences.")
@@ -218,17 +233,127 @@ def _header_lines(expected: Header, actual: Header) -> list[str]:
     return lines
 
 
+def _bounds_lines(expected: Bounds | None, actual: Bounds | None) -> list[str]:
+    """Describe a difference in the `bounds` element after the header."""
+    if expected == actual:
+        return []
+    return [f"Result bounds: expected {_describe(expected)}, got {_describe(actual)}."]
+
+
 def _element_changes(expected: Element, actual: Element) -> str:
     """Describe the parts of an element that differ."""
     parts = []
     if expected.attributes != actual.attributes:
         parts.append(_attribute_changes(expected.attributes, actual.attributes))
-    for name in ("tags", "node_refs", "members"):
+    for name in ("tags", "node_refs"):
         wanted = getattr(expected, name)
         found = getattr(actual, name)
         if wanted != found:
             parts.append(f"{name}: expected {_short(wanted)}, got {_short(found)}.")
+    if _member_identities(expected.members) != _member_identities(actual.members):
+        parts.append(
+            f"members: expected {_short(expected.members)}, "
+            f"got {_short(actual.members)}."
+        )
+    for name in ("bounds", "center"):
+        wanted = getattr(expected, name)
+        found = getattr(actual, name)
+        if wanted != found:
+            parts.append(
+                f"{name}: expected {_describe(wanted)}, got {_describe(found)}."
+            )
+    parts += _position_lines(
+        _node_position_changes(expected, actual)
+        + _member_geometry_changes(expected.members, actual.members)
+    )
     return " ".join(parts)
+
+
+def _node_position_changes(expected: Element, actual: Element) -> list[_Change]:
+    """Describe the positions of the `nd` children that differ.
+
+    Only the references at the same place in both ways are compared. A
+    different list of references is reported on its own.
+    """
+    shared = min(len(expected.node_refs), len(actual.node_refs))
+    return [
+        (f"position of nd {number}", wanted, found)
+        for number in range(1, shared + 1)
+        if expected.node_refs[number - 1] == actual.node_refs[number - 1]
+        and (wanted := expected.node_positions[number - 1])
+        != (found := actual.node_positions[number - 1])
+    ]
+
+
+def _member_geometry_changes(
+    expected: list[Member], actual: list[Member]
+) -> list[_Change]:
+    """Describe the positions of the members that differ.
+
+    Only the members at the same place with the same type, reference and role
+    are compared. A different list of members is reported on its own.
+    """
+    changes: list[_Change] = []
+    shared = min(len(expected), len(actual))
+    for number in range(1, shared + 1):
+        wanted, found = expected[number - 1], actual[number - 1]
+        if _member_identity(wanted) != _member_identity(found):
+            continue
+        label = f"member {number}"
+        if wanted.position != found.position:
+            changes.append((f"position of {label}", wanted.position, found.position))
+        if len(wanted.geometry) != len(found.geometry):
+            changes.append(
+                (
+                    f"number of nd positions of {label}",
+                    len(wanted.geometry),
+                    len(found.geometry),
+                )
+            )
+            continue
+        changes += [
+            (f"position of nd {nd_number} of {label}", wanted_nd, found_nd)
+            for nd_number, (wanted_nd, found_nd) in enumerate(
+                zip(wanted.geometry, found.geometry, strict=True), start=1
+            )
+            if wanted_nd != found_nd
+        ]
+    return changes
+
+
+def _member_identity(member: Member) -> tuple[str, int, str]:
+    """Return the type, reference and role of a member."""
+    return member.type, member.ref, member.role
+
+
+def _member_identities(members: list[Member]) -> list[tuple[str, int, str]]:
+    """Return the type, reference and role of each member."""
+    return [_member_identity(member) for member in members]
+
+
+def _position_lines(changes: list[_Change]) -> list[str]:
+    """Write changed positions, at most `POSITION_LIMIT`, and count the rest."""
+    lines = [
+        f"{label}: expected {_describe(wanted)}, got {_describe(found)}."
+        for label, wanted, found in changes[:POSITION_LIMIT]
+    ]
+    if len(changes) > POSITION_LIMIT:
+        lines.append(f"{len(changes) - POSITION_LIMIT} more positions differ.")
+    return lines
+
+
+def _describe(value: object) -> str:
+    """Write a position, a bounding box, a count or its absence in plain words."""
+    if value is None:
+        return "none"
+    if isinstance(value, Position):
+        return f"lat={value.lat} lon={value.lon}"
+    if isinstance(value, Bounds):
+        return (
+            f"minlat={value.min_lat} minlon={value.min_lon} "
+            f"maxlat={value.max_lat} maxlon={value.max_lon}"
+        )
+    return str(value)
 
 
 def _action_changes(expected: Action, actual: Action) -> str:

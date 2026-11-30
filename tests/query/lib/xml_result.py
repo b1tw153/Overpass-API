@@ -6,7 +6,7 @@ from dataclasses import dataclass, field
 from decimal import Decimal, InvalidOperation
 
 COORDINATE_ATTRIBUTES = frozenset({"lat", "lon"})
-"""Attributes that hold degrees. They are normalized to seven decimal places."""
+"""Attributes of an element that hold degrees. They are normalized."""
 
 DECIMAL_PLACES = 7
 """Overpass writes coordinates with this many decimal places."""
@@ -27,8 +27,10 @@ ALLOWED_ATTRIBUTES = {
     "way": frozenset({"id"}) | META_ATTRIBUTES,
     "relation": frozenset({"id"}) | META_ATTRIBUTES,
     "tag": frozenset({"k", "v"}),
-    "nd": frozenset({"ref"}),
-    "member": frozenset({"type", "ref", "role"}),
+    "nd": frozenset({"ref", "lat", "lon"}),
+    "member": frozenset({"type", "ref", "role", "lat", "lon"}),
+    "bounds": frozenset({"minlat", "minlon", "maxlat", "maxlon"}),
+    "center": frozenset({"lat", "lon"}),
 }
 """The attributes that the model carries. Any other attribute is an error.
 
@@ -39,7 +41,7 @@ Derived elements and `meta` are not listed. Derived elements keep all their
 attributes, and so does `meta`.
 """
 
-UNSUPPORTED_CHILDREN = frozenset({"remark", "bounds"})
+UNSUPPORTED_CHILDREN = frozenset({"remark"})
 """Children of `osm` that the parser does not support yet."""
 
 ACTION_TYPES = frozenset({"create", "modify", "delete"})
@@ -59,12 +61,39 @@ class XmlResultError(Exception):
 
 
 @dataclass(frozen=True)
+class Position:
+    """A latitude and a longitude, each written with seven decimal places."""
+
+    lat: str
+    lon: str
+
+
+@dataclass(frozen=True)
+class Bounds:
+    """A bounding box, with its coordinates written with seven decimal places."""
+
+    min_lat: str
+    min_lon: str
+    max_lat: str
+    max_lon: str
+
+
+@dataclass(frozen=True)
 class Member:
-    """One member of a relation."""
+    """One member of a relation.
+
+    `out geom` adds the geometry of a member. A node member has a `position`.
+    A way member has `geometry`, one entry for each `nd` child. An entry is
+    None for a node that lies outside the bounding box of `out geom`. A
+    relation member has neither. Neither field is part of the representation,
+    so that a report names a member by its type, reference and role.
+    """
 
     type: str
     ref: int
     role: str
+    position: Position | None = field(default=None, repr=False)
+    geometry: tuple[Position | None, ...] = field(default=(), repr=False)
 
 
 @dataclass(frozen=True)
@@ -74,6 +103,12 @@ class Element:
     The type is `node`, `way`, `relation`, or the name of a derived element.
     `attributes` holds all attributes except `id`. Coordinates are written in
     one form with seven decimal places.
+
+    A way or a relation can have `bounds` (`out bb` and `out geom`) or a
+    `center` (`out center`), but not both. The positions of the nodes of a way
+    are in `node_positions`, with one entry for each reference. An entry is
+    None if the output has no position for the node, which happens without
+    `out geom` and for a node outside the bounding box of `out geom`.
     """
 
     type: str
@@ -82,6 +117,9 @@ class Element:
     tags: list[tuple[str, str]] = field(default_factory=list)
     node_refs: list[int] = field(default_factory=list)
     members: list[Member] = field(default_factory=list)
+    bounds: Bounds | None = None
+    center: Position | None = None
+    node_positions: list[Position | None] = field(default_factory=list)
 
 
 @dataclass(frozen=True)
@@ -125,7 +163,11 @@ class Header:
 
 @dataclass(frozen=True)
 class XmlResult:
-    """A parsed result: the header and the body in output order.
+    """A parsed result: the header, the bounds and the body in output order.
+
+    `bounds` is the `bounds` element that a global `[bbox:...]` setting writes
+    after the header, or None. It is not a header field, because it belongs to
+    the query and not to the build or the data.
 
     The body of a `diff` or `adiff` result is a list of actions. The body of
     any other result is a list of elements. A result never has both.
@@ -134,6 +176,7 @@ class XmlResult:
     header: Header
     elements: list[Element]
     actions: list[Action] = field(default_factory=list)
+    bounds: Bounds | None = None
 
 
 def parse_xml_result(text: str) -> XmlResult:
@@ -145,10 +188,12 @@ def parse_xml_result(text: str) -> XmlResult:
     Raises:
         XmlResultError: If the text is not well-formed XML, if the root element
             is not `osm` with the attributes `version` and `generator`, if
-            `note` or `meta` appears twice, if a child of `osm` is not
-            supported, if an element has an attribute or a child that the
-            model does not carry, if the body mixes elements and actions, or if
-            an action does not follow the rules in `Action`.
+            `note`, `meta` or `bounds` appears twice, if `bounds` comes after an
+            element or an action, if a child of `osm` is not supported, if an
+            element has an attribute or a child that the model does not carry,
+            if geometry appears where Overpass never writes it, if the body
+            mixes elements and actions, or if an action does not follow the
+            rules in `Action`.
     """
     try:
         root = ET.fromstring(text.strip())
@@ -161,6 +206,7 @@ def parse_xml_result(text: str) -> XmlResult:
     _check_attributes(root, required={"version", "generator"})
     note: str | None = None
     meta: dict[str, str] | None = None
+    bounds: Bounds | None = None
     elements: list[Element] = []
     actions: list[Action] = []
     for child in root:
@@ -175,6 +221,15 @@ def parse_xml_result(text: str) -> XmlResult:
                 raise XmlResultError("The element <meta> appears more than once.")
             _check_plain_text(child, allow_text=False)
             meta = dict(child.attrib)
+        elif child.tag == "bounds":
+            if bounds is not None:
+                raise XmlResultError("The element <bounds> appears more than once.")
+            if elements or actions:
+                raise XmlResultError(
+                    "The element <bounds> in <osm> comes after an element, "
+                    "but Overpass writes it before the body."
+                )
+            bounds = _parse_bounds(child)
         elif child.tag in UNSUPPORTED_CHILDREN:
             raise XmlResultError(
                 f"The element <{child.tag}> in <osm> is not supported."
@@ -194,7 +249,7 @@ def parse_xml_result(text: str) -> XmlResult:
         note=note,
         meta=meta if meta is not None else {},
     )
-    return XmlResult(header, elements, actions)
+    return XmlResult(header, elements, actions, bounds)
 
 
 def _check_plain_text(node: ET.Element, allow_text: bool) -> None:
@@ -327,29 +382,146 @@ def _parse_element(node: ET.Element, deleted: bool = False) -> Element:
         for name, value in node.attrib.items()
         if name != "id"
     }
-    tags: list[tuple[str, str]] = []
-    node_refs: list[int] = []
-    members: list[Member] = []
+    parts = _ChildParts()
     for child in node:
         _check_attributes(child)
-        if child.tag == "tag":
-            tags.append((_required(child, "k"), _required(child, "v")))
-        elif child.tag == "nd" and node.tag == "way":
-            node_refs.append(_parse_integer(_required(child, "ref"), "the ref of <nd>"))
-        elif child.tag == "member" and node.tag == "relation":
-            members.append(
-                Member(
-                    _required(child, "type"),
-                    _parse_integer(_required(child, "ref"), "the ref of <member>"),
-                    child.get("role", ""),
-                )
-            )
-        else:
+        _parse_child(node, element_id, child, parts)
+    return Element(
+        node.tag,
+        element_id,
+        attributes,
+        parts.tags,
+        parts.node_refs,
+        parts.members,
+        parts.bounds,
+        parts.center,
+        parts.node_positions,
+    )
+
+
+@dataclass
+class _ChildParts:
+    """What the children of one element contribute to the model."""
+
+    tags: list[tuple[str, str]] = field(default_factory=list)
+    node_refs: list[int] = field(default_factory=list)
+    node_positions: list[Position | None] = field(default_factory=list)
+    members: list[Member] = field(default_factory=list)
+    bounds: Bounds | None = None
+    center: Position | None = None
+    body_seen: bool = False
+    """True once a `tag`, `nd` or `member` child has been read."""
+
+
+def _parse_child(
+    node: ET.Element, element_id: int, child: ET.Element, parts: _ChildParts
+) -> None:
+    """Add the child `child` of a node, way or relation to `parts`."""
+    if child.tag in ("bounds", "center") and node.tag in ("way", "relation"):
+        _parse_geometry_summary(node, child, parts)
+        return
+    parts.body_seen = True
+    if child.tag == "tag":
+        parts.tags.append((_required(child, "k"), _required(child, "v")))
+    elif child.tag == "nd" and node.tag == "way":
+        _check_plain_text(child, allow_text=False)
+        parts.node_refs.append(
+            _parse_integer(_required(child, "ref"), "the ref of <nd>")
+        )
+        parts.node_positions.append(_parse_optional_position(child))
+    elif child.tag == "member" and node.tag == "relation":
+        parts.members.append(_parse_member(child))
+    else:
+        raise XmlResultError(
+            f'The element <{node.tag} id="{element_id}"> contains '
+            f"<{child.tag}>, which the parser does not support."
+        )
+
+
+def _parse_geometry_summary(
+    node: ET.Element, child: ET.Element, parts: _ChildParts
+) -> None:
+    """Add a `bounds` or `center` child of a way or relation to `parts`.
+
+    Overpass writes at most one of the two, and before all other children.
+    """
+    name = f"<{child.tag}> in <{node.tag}>"
+    if parts.body_seen:
+        raise XmlResultError(
+            f"The element {name} comes after a tag, node reference or member, "
+            "but Overpass writes it first."
+        )
+    if parts.bounds is not None or parts.center is not None:
+        raise XmlResultError(
+            f"The element {name} follows another <bounds> or <center>, "
+            "but Overpass writes at most one."
+        )
+    _check_plain_text(child, allow_text=False)
+    if child.tag == "bounds":
+        parts.bounds = _parse_bounds(child)
+    else:
+        parts.center = _parse_position(child)
+
+
+def _parse_member(node: ET.Element) -> Member:
+    """Parse a `member` element with the geometry that `out geom` adds.
+
+    A node member has `lat` and `lon` or neither. A way member has `nd`
+    children, which have `lat` and `lon` or neither and no `ref`. A relation
+    member has no geometry.
+    """
+    member_type = _required(node, "type")
+    ref = _parse_integer(_required(node, "ref"), "the ref of <member>")
+    role = node.get("role", "")
+    position = _parse_optional_position(node)
+    name = f'<member type="{member_type}" ref="{ref}">'
+    if position is not None and member_type != "node":
+        raise XmlResultError(f"The element {name} has lat and lon, but is not a node.")
+    if len(node) > 0 and member_type != "way":
+        raise XmlResultError(f"The element {name} has children, but is not a way.")
+    _check_text(node)
+    geometry = []
+    for child in node:
+        if child.tag != "nd":
             raise XmlResultError(
-                f'The element <{node.tag} id="{element_id}"> contains '
-                f"<{child.tag}>, which the parser does not support."
+                f"The element {name} contains <{child.tag}>, "
+                "which the parser does not support."
             )
-    return Element(node.tag, element_id, attributes, tags, node_refs, members)
+        _check_attributes(child)
+        if "ref" in child.attrib:
+            raise XmlResultError(f"A <nd> in {name} has a ref attribute.")
+        _check_plain_text(child, allow_text=False)
+        geometry.append(_parse_optional_position(child))
+    return Member(member_type, ref, role, position, tuple(geometry))
+
+
+def _parse_bounds(node: ET.Element) -> Bounds:
+    """Parse a `bounds` element, which needs all four coordinates."""
+    _check_attributes(node, required={"minlat", "minlon", "maxlat", "maxlon"})
+    _check_plain_text(node, allow_text=False)
+    return Bounds(
+        normalize_coordinate(node.attrib["minlat"]),
+        normalize_coordinate(node.attrib["minlon"]),
+        normalize_coordinate(node.attrib["maxlat"]),
+        normalize_coordinate(node.attrib["maxlon"]),
+    )
+
+
+def _parse_position(node: ET.Element) -> Position:
+    """Parse the `lat` and `lon` attributes of `node`, which both must exist."""
+    lat = _required(node, "lat")
+    lon = _required(node, "lon")
+    return Position(normalize_coordinate(lat), normalize_coordinate(lon))
+
+
+def _parse_optional_position(node: ET.Element) -> Position | None:
+    """Parse the `lat` and `lon` attributes of `node`.
+
+    Returns None if both are absent. One without the other is an error.
+    """
+    if "lat" not in node.attrib and "lon" not in node.attrib:
+        return None
+    return _parse_position(node)
 
 
 def _check_deleted(node: ET.Element) -> None:
