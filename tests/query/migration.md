@@ -102,16 +102,35 @@ That makes 693 scenarios. Questions that the list raises are collected under
 
 ### Proposed order
 
-`plan.md` asks to migrate the simplest cases first. Grouped by what they need,
-the order would be:
+`plan.md` asks to migrate the simplest cases first. A case is simple when its
+query and data are basic and when it needs only the parts of the framework that
+most other cases need too. Each group builds the parts it needs, so later
+groups find them in place.
 
-1. Cases with no needs: `regressions-user_touched_relations`.
-2. Cases that need only files: `implicit_areas`, `regressions-ql_nesting_limit`,
-   then `vlt` and `attic`, which also need `derived-geom`.
-3. Cases that need generated data: `osm3s_query`, then `meta`, then
-   `statements`, which also need generated expected results.
-4. Cases that need the interpreter: `interpreter`, `output_csv`.
-5. Cases that need areas: `areas`.
+1. `osm3s_query` 3, 7, 11 and 15. They run `osm3s_query --db-dir` with no other
+   option on the data of `generate_test_file 40`. Case 3 prints node 1 by ID,
+   case 7 does the same inside an `osm-script` root, case 11 is a parse error
+   and case 15 is a static error. They need `gen-data`, `stderr` and the fixed
+   database timestamp `mock-up-init`, which almost every later case needs too.
+2. The other `osm3s_query` cases that need nothing more: 21, 24, 27, 30, 33,
+   36, 39, 42, 45, 48, 51, 54, 57, 61, 65 and 69. They are tag, bbox and
+   `recurse` queries. Case 65 also needs `file-exp`.
+3. The rest of `osm3s_query`: the `timeout` and `element-limit` cases, the
+   cases with `opt`, the cases with `discard`, case 1 with `no-db` and case 18
+   with `disp`.
+4. `implicit_areas`, `regressions-ql_nesting_limit` and
+   `regressions-user_touched_relations`. They need `file-data` or
+   `file-query`.
+5. `meta`. It needs `gen-exp` and a change from a generator.
+6. `statements`. It needs `gen-exp` and an answer to the first open question.
+7. `vlt` and `attic`. They need `file-exp`, `file-query` and `derived-geom`.
+8. `interpreter` and `output_csv`. They need `interp`, `json`, `csv` and
+   `html-error`.
+9. `areas`. It needs `areas`.
+
+A run on the build v0.7.62.11 confirmed groups 1 and 2 against the old suite.
+Each case, run as the old runner runs it, gave the old expected standard output,
+and the old expected standard error once remarks were removed.
 
 ## `osm3s_query`
 
