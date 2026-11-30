@@ -352,17 +352,17 @@ order. The `qt` scenarios test that every statement leaves each quadtile sorted
 by ID. A statement that does not fails its test. That is a finding to report,
 not a reason to loosen the check.
 
+To write the expected result of a `qt` scenario, the author needs to know the
+quadtile order. A small fixture can place its elements far apart, so that the
+order is plain. For a large result, the expected file or the generator supplies
+the order.
+
 Coordinates are compared to seven decimal places. This is the precision at
 which Overpass writes them, as in `lat="51.0000000"`. The comparison converts
 each latitude and longitude to a whole number of units of 0.0000001 degrees and
 compares those numbers exactly. So an expected `51.0` matches an output of
 `51.0000000`, while `51.0000001` does not. The rule applies to every coordinate
 in the output: node positions, way and relation geometry, bounds and centers.
-
-To write the expected result of a `qt` scenario, the author needs to know the
-quadtile order. A small fixture can place its elements far apart, so that the
-order is plain. For a large result, the expected file or the generator supplies
-the order.
 
 The CGI headers have the only exceptions so far. Header names are compared without regard to
 case, and the order of the headers is not compared. HTTP gives no meaning to
