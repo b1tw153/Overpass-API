@@ -355,6 +355,38 @@ the error indication appears.
 CSV has its own model of a header and rows. Popup has its own model of
 categories and entries.
 
+### Header fields
+
+The output of a query starts with header fields. In XML these are the `version`
+and `generator` attributes, the `note` element, and the `meta` element with
+`osm_base` and `areas`. In JSON they are `version`, `generator`, and `osm3s` with
+`timestamp_osm_base`, `timestamp_areas_base` and `copyright`. The HTML output of
+the interpreter, such as the popup format, has a "Data included until" line.
+
+The strict check compares every header field. Each field gets its expected value
+in one of these ways:
+
+- **Fixed text** is written literally in the expected result. Examples are
+  `version="0.6"` and the copyright note.
+- **`osm_base`** is set by the suite. The import step and each change step pass
+  `--version=<value>` to `update_database`. A scenario that does not care gets a
+  fixed default value. A scenario can set its own value with a step, for example
+  to check that a change updates `osm_base`. The expected result writes the
+  value literally.
+- **`areas`** is written when areas are built. In dispatcher mode it is the
+  `osm_base` value at that time. The expected result writes the value literally.
+- **`generator`** holds the version and source hash of the build, as in
+  `Overpass API 0.7.62.11 1a2b3c4d`. A scenario cannot know these in advance. The
+  expected result writes the placeholder `{build}` instead. Before parsing the
+  expected result, the suite replaces the placeholder with the version and hash
+  that the binary reports with `--version`. The check still fails if the build
+  writes a wrong version or none.
+
+The old suite removes the version and hash from its output with `sed` before
+comparing. The new suite checks them instead.
+
+`{build}` is the only placeholder for now.
+
 A failed check reports which elements are missing, which are extra and which
 parts changed. This is necessary for large results, where a text diff would be
 unreadable.
@@ -452,8 +484,9 @@ runner's cases.
 - The size limit for output.
 - The name of the outcome when a run reaches the output size limit.
 - The exact wording of the step that raises the time limit.
-- How each header field gets its expected value, for example the database
-  timestamp `osm_base`.
+- The default value of `osm_base`, and the wording of the step that sets it.
+- Which `areas` value `osm3s_query --db-dir --rules` writes, since it builds
+  areas without a dispatcher.
 - How to identify derived elements, such as the output of `make` and
   `out count`. These have no real OSM ID.
 - The precision for comparing coordinates.
