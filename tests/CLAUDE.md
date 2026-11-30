@@ -16,13 +16,15 @@ Design work starts as a discussion. Do not change files until the user asks.
 - Keep answers short. Give a recommendation, not a survey of every option.
 - End with one question that moves the current decision forward.
 - When asked for a recap, give the whole current state, including what is still
-  open.
+  open. When asked to recap one topic, cover only that topic.
 
-### State assumptions
+### State assumptions and explain proposals
 
 - Do not gloss over details. If an answer rests on an assumption, say so.
 - When a summary hides details, expect to explain them. List the assumptions in
   a summary, not only the headlines.
+- Explain each proposal in full. For each part, give the mechanism, the values
+  and the reason. A compressed list of options is not a proposal.
 
 ### Keep the scope
 
@@ -33,6 +35,13 @@ Design work starts as a discussion. Do not change files until the user asks.
 - If something seems out of reach, raise it as a question. Do not leave it out
   quietly.
 
+### Look at the old suite first
+
+- Before proposing how the new suite handles something, look at how the old
+  suite handles it. Examples are which binaries it runs, whether it starts a
+  dispatcher and how it guards against hangs.
+- Report what the old suite does, then propose what the new suite should do.
+
 ### Check facts
 
 - Check facts against the source before relying on them. For example, read
@@ -42,12 +51,36 @@ Design work starts as a discussion. Do not change files until the user asks.
   large results.
 - Look at the code before describing what it does. If you have not checked
   something, say so.
+- Label findings from reading code as unconfirmed until they have been run.
+
+### Keep decisions apart from research
+
+- Some questions need evidence, such as the behavior of a build. They are not
+  choices. Mark them open for research or implementation instead of pressing for
+  a decision.
+- Ask the user to decide only what can be decided now.
 
 ### Justify additions
 
 - Do not add a mechanism without a reason. For example, a cache needs evidence
   that the work it saves is slow.
 - When the user questions a choice and there is no good reason for it, drop it.
+- Do not add configuration that nobody needs. A part can be robust without being
+  configurable. For example, dispatcher start and stop limits are fixed in code.
+
+### Stay consistent with earlier decisions
+
+- A new mechanism should follow the patterns already chosen. For example, run
+  conditions such as request headers are Gherkin steps, so a time limit is a
+  step too, not a tag.
+- If there is a reason to break a pattern, state it.
+
+### Keep the plan current
+
+- After each decision, update the plan. Update its open questions too. Remove
+  the questions that are settled and add any new ones.
+- This environment has a hook that requires changes to be committed and pushed.
+  Commit and push each plan update.
 
 ### Keep separate plans separate
 
