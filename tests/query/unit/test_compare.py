@@ -4,7 +4,7 @@ import pytest
 
 from lib.compare import check_xml_result, expand_placeholders
 from lib.run_record import Outcome, RunRecord
-from lib.xml_result import XmlResultError
+from lib.xml_checks import XmlResultError
 
 BUILD = "1.0 abcd1234"
 

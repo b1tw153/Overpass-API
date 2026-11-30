@@ -2,7 +2,8 @@
 
 from lib.differences import describe_differences
 from lib.run_record import RunRecord, require_no_abnormal_outcome
-from lib.xml_result import XmlResultError, parse_xml_result
+from lib.xml_checks import XmlResultError
+from lib.xml_result import parse_xml_result
 
 BUILD_PLACEHOLDER = "{build}"
 """Stands for the version and source hash of the build in an expected result."""

@@ -4,7 +4,8 @@ from collections import defaultdict
 from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass, fields
 
-from lib.xml_result import Action, Bounds, Element, Header, Member, Position, XmlResult
+from lib.xml_geometry import Bounds, Member, Position
+from lib.xml_result import Action, Element, Header, XmlResult
 
 REPORT_LINE_LIMIT = 20
 """The number of difference lines that a report shows. The rest is counted."""
@@ -15,8 +16,11 @@ VALUE_LIMIT = 200
 POSITION_LIMIT = 3
 """The number of changed positions of one element that a report names."""
 
-_Change = tuple[str, object, object]
-"""The name of a position, and what was expected and found there."""
+_Value = Position | Bounds | int | None
+"""What a report compares at one place: a position, a bounding box or a count."""
+
+_Change = tuple[str, _Value, _Value]
+"""The name of a place, and the value that was expected and found there."""
 
 _Key = tuple[str, int, int]
 """The type, the ID and the occurrence of an element. Occurrences count from 1.
@@ -252,8 +256,8 @@ def _element_changes(expected: Element, actual: Element) -> str:
             parts.append(f"{name}: expected {_short(wanted)}, got {_short(found)}.")
     if _member_identities(expected.members) != _member_identities(actual.members):
         parts.append(
-            f"members: expected {_short(expected.members)}, "
-            f"got {_short(actual.members)}."
+            f"members: expected {_describe_members(expected.members)}, "
+            f"got {_describe_members(actual.members)}."
         )
     for name in ("bounds", "center"):
         wanted = getattr(expected, name)
@@ -275,14 +279,17 @@ def _node_position_changes(expected: Element, actual: Element) -> list[_Change]:
     Only the references at the same place in both ways are compared. A
     different list of references is reported on its own.
     """
+    changes: list[_Change] = []
     shared = min(len(expected.node_refs), len(actual.node_refs))
-    return [
-        (f"position of nd {number}", wanted, found)
-        for number in range(1, shared + 1)
-        if expected.node_refs[number - 1] == actual.node_refs[number - 1]
-        and (wanted := expected.node_positions[number - 1])
-        != (found := actual.node_positions[number - 1])
-    ]
+    for number in range(1, shared + 1):
+        index = number - 1
+        if expected.node_refs[index] != actual.node_refs[index]:
+            continue
+        wanted = expected.node_positions[index]
+        found = actual.node_positions[index]
+        if wanted != found:
+            changes.append((f"position of nd {number}", wanted, found))
+    return changes
 
 
 def _member_geometry_changes(
@@ -326,6 +333,12 @@ def _member_identity(member: Member) -> tuple[str, int, str]:
     return member.type, member.ref, member.role
 
 
+def _describe_members(members: list[Member]) -> str:
+    """Write members as `[node 4 role "stop", way 10 role "route"]`."""
+    names = [f'{m.type} {m.ref} role "{m.role}"' for m in members]
+    return _cut(f"[{', '.join(names)}]")
+
+
 def _member_identities(members: list[Member]) -> list[tuple[str, int, str]]:
     """Return the type, reference and role of each member."""
     return [_member_identity(member) for member in members]
@@ -342,7 +355,7 @@ def _position_lines(changes: list[_Change]) -> list[str]:
     return lines
 
 
-def _describe(value: object) -> str:
+def _describe(value: _Value) -> str:
     """Write a position, a bounding box, a count or its absence in plain words."""
     if value is None:
         return "none"
@@ -407,7 +420,11 @@ def _attribute_value(attributes: dict[str, str], name: str) -> str:
 
 def _short(value: object) -> str:
     """Write a value with `repr`, cut after `VALUE_LIMIT` characters."""
-    text = repr(value)
+    return _cut(repr(value))
+
+
+def _cut(text: str) -> str:
+    """Cut `text` after `VALUE_LIMIT` characters and count what is left out."""
     if len(text) <= VALUE_LIMIT:
         return text
     return f"{text[:VALUE_LIMIT]}... ({len(text) - VALUE_LIMIT} more characters)"
