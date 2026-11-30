@@ -4,27 +4,85 @@ import dataclasses
 import re
 from pathlib import Path
 
-from lib.run_record import Outcome, RunRecord
+from lib.run_record import ABNORMAL_OUTCOMES, Outcome, RunRecord
 from lib.runner import RunLimits, run_binary
+
+_STATIC_ERROR = re.compile(r"(encoding error: |line \d+: (parse|static) error: )")
+_RUNTIME_ERROR = re.compile(r"runtime error: ")
 
 
 def classify_osm3s_query(record: RunRecord) -> RunRecord:
-    """Tell a static failure from a completed run of `osm3s_query`.
+    """Set the outcome of a run of `osm3s_query` from its exit status and output.
 
-    `osm3s_query` exits with status 0 after a static failure and writes
-    nothing to standard output. So a run that completed with empty standard
-    output is a static failure. The standard error is not read.
+    The classification reads the start of each line of standard error, and
+    never the message after it. A line is a static error if it starts with
+    `encoding error: `, `line N: parse error: ` or `line N: static error: `.
+    It is a runtime error if it starts with `runtime error: `. Remarks and all
+    other lines are ignored. The program is run without `--quiet`, so it
+    writes these lines.
 
-    This rule holds for XML output. Other output formats can be empty after a
-    completed run, so the rule will be revisited when they are added.
+    A run that the suite stopped, or that a signal ended, keeps its outcome.
+    For the other runs the rules are:
+
+    - Exit status 0, empty standard output and a static error line:
+      `STATIC_FAILURE`.
+    - A non-zero exit status and a runtime error line: `RUNTIME_FAILURE`.
+    - Exit status 0 and no error line: `COMPLETED`. The output can be empty.
+    - Exit status 0, output and a runtime error line, but no static error
+      line: `COMPLETED_WITH_RUNTIME_ERROR`.
+    - Anything else: `UNCLASSIFIED`. The stop reason of the record then lists
+      the evidence.
 
     Returns:
-        The record with the outcome `STATIC_FAILURE` in that case, otherwise
-        the record unchanged.
+        The record with the outcome set by these rules.
     """
-    if record.outcome is Outcome.COMPLETED and not record.stdout.strip():
-        return dataclasses.replace(record, outcome=Outcome.STATIC_FAILURE)
-    return record
+    if record.outcome in ABNORMAL_OUTCOMES or record.exit_status is None:
+        return record
+    lines = record.stderr.split("\n")
+    has_static = any(_STATIC_ERROR.match(line) for line in lines)
+    has_runtime = any(_RUNTIME_ERROR.match(line) for line in lines)
+    has_output = bool(record.stdout.strip())
+    outcome = _outcome_of(record.exit_status, has_output, has_static, has_runtime)
+    if outcome is Outcome.UNCLASSIFIED:
+        return dataclasses.replace(
+            record,
+            outcome=outcome,
+            stop_reason=_evidence(
+                record.exit_status, has_output, has_static, has_runtime
+            ),
+        )
+    return dataclasses.replace(record, outcome=outcome)
+
+
+def _outcome_of(
+    exit_status: int, has_output: bool, has_static: bool, has_runtime: bool
+) -> Outcome:
+    """Apply the rules of `classify_osm3s_query` to the evidence."""
+    if exit_status != 0:
+        return Outcome.RUNTIME_FAILURE if has_runtime else Outcome.UNCLASSIFIED
+    if has_static:
+        return Outcome.UNCLASSIFIED if has_output else Outcome.STATIC_FAILURE
+    if not has_runtime:
+        return Outcome.COMPLETED
+    return Outcome.COMPLETED_WITH_RUNTIME_ERROR if has_output else Outcome.UNCLASSIFIED
+
+
+def _evidence(
+    exit_status: int, has_output: bool, has_static: bool, has_runtime: bool
+) -> str:
+    """List what the suite saw in a run that no rule fits."""
+    kinds = [
+        kind
+        for kind, seen in (("static", has_static), ("runtime", has_runtime))
+        if seen
+    ]
+    return (
+        "No rule of the classification fits this run. "
+        f"The exit status is {exit_status}. "
+        f"The standard output is {'not empty' if has_output else 'empty'}. "
+        "The standard error holds "
+        f"{' and '.join(kinds) + ' error lines' if kinds else 'no error lines'}."
+    )
 
 
 def run_osm3s_query(

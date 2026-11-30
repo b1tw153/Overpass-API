@@ -13,13 +13,20 @@ class Outcome(Enum):
     COMPLETED = "completed"
     STATIC_FAILURE = "static failure"
     RUNTIME_FAILURE = "runtime failure"
+    COMPLETED_WITH_RUNTIME_ERROR = "completed with a runtime error"
+    UNCLASSIFIED = "unclassified"
     CRASHED = "crashed"
     TIMED_OUT = "timed out"
     OUTPUT_LIMIT_REACHED = "output limit reached"
 
 
 ABNORMAL_OUTCOMES = frozenset(
-    {Outcome.CRASHED, Outcome.TIMED_OUT, Outcome.OUTPUT_LIMIT_REACHED}
+    {
+        Outcome.CRASHED,
+        Outcome.TIMED_OUT,
+        Outcome.OUTPUT_LIMIT_REACHED,
+        Outcome.UNCLASSIFIED,
+    }
 )
 """The outcomes that no scenario expects. They always fail the test."""
 

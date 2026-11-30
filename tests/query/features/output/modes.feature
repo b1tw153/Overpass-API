@@ -76,3 +76,17 @@ Feature: Output modes
 
       </osm>
       """
+
+  Scenario: Out meta on a base database fails at runtime
+    Given a base database with
+      """
+      <osm>
+        <node id="1" lat="51.0" lon="7.0"/>
+      </osm>
+      """
+    When I run the query with osm3s_query
+      """
+      node(id:1);
+      out meta;
+      """
+    Then the query fails at runtime
