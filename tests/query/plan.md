@@ -326,7 +326,8 @@ The suite runs each query through a wrapper around the binary. The wrapper
 records each run in a run record. The run record holds:
 
 - The outcome. This is one of: completed, static failure, runtime failure,
-  crashed, timed out or output limit reached.
+  completed with a runtime error, crashed, timed out, output limit reached or
+  unclassified.
 - The exit status, or the signal that ended the process.
 - How long the run took.
 - The standard output, both as raw text and in parsed form. For the
@@ -337,8 +338,9 @@ records each run in a run record. The run record holds:
 A static failure means that the query fails before any statement runs. A
 runtime failure means that the query fails while it runs.
 
-The suite keeps standard error for diagnosis. No step checks it for now. We will
-add checks if a case needs them.
+The suite keeps standard error for diagnosis. The classification of the outcome
+reads the prefixes of its lines, as "Failure indications" describes. No step
+checks the text of standard error.
 
 A scenario can mix steps. For example, it can run a query, check the result,
 apply a change, run the query again and check again.
@@ -416,9 +418,12 @@ These steps check the outcome. They are the same for every output format.
 - `Then the query completes`
 - `Then the query fails statically`
 - `Then the query fails at runtime`
+- `Then the query completes with a runtime error`
 
-A crash, a timeout or a run that reaches the output limit always fails the
-test, whichever `Then` step follows. No scenario expects one of these.
+A crash, a timeout, a run that reaches the output limit or an unclassified run
+always fails the test, whichever `Then` step follows. No scenario expects one of
+these. `Then the query completes` fails on a query that completed with a runtime
+error.
 
 ### Output
 
@@ -588,34 +593,41 @@ error. Runs of the build v0.7.62.11 show the following:
 | Completed | 0 | Complete | Remarks only |
 | Static failure, such as a parse error or `[timeout:0]` | 0 | Empty | A `parse error:` or `static error:` line |
 | Runtime failure that stops the query, such as `[maxsize:1]` | 1 to 4 | The header, a line of text about the failure and the footer | A `runtime error:` line |
-| Runtime error that does not stop the query | 0 | Complete | A `runtime error:` line |
+| Runtime error that does not stop the query, such as `node(if:id() > 0)` | 0 | Complete | A `runtime error:` line, here "Filters too weak" |
 | Crash | A signal | Any | Any |
 
 A missing database directory also gives exit status 1, with only the header and
-the footer.
+the footer. So does `out meta` on a base database, which writes
+`runtime error: open64: … user_data.bin` to standard error.
 
 The code suggests that a query that runs out of memory exits with status 0.
 This has not been seen on the build.
 
-`out meta` on a base database is a runtime error that does not stop the query.
-`osm3s_query` writes `runtime error: open64: … user_data.bin` to standard error,
-writes output and exits with status 0. By the rule below it counts as completed.
-Pass 4 deals with this.
-
 The suite classifies the outcome of `osm3s_query` from the exit status, the
-signal and whether standard output is empty. It does not read standard error:
+signal, whether standard output is empty, and the kinds of line on standard
+error. Each line of standard error is classified by its prefix only. The text
+after the prefix is never read. The prefixes come from
+`src/overpass_api/frontend/console_output.cc`:
+
+| Prefix at the start of a line | Kind |
+| - | - |
+| `encoding error: `, `line N: parse error: `, `line N: static error: ` | Static error |
+| `runtime error: ` | Runtime error |
+| `encoding remark: `, `line N: parse remark: `, `line N: static remark: `, `runtime remark: ` | Remark, ignored |
+
+Any other line is ignored. The rules, in order:
 
 - A signal that the suite did not send means the run crashed.
 - A stop by the suite means the run timed out or reached the output limit.
-- A non-zero exit status means a runtime failure.
-- Exit status 0 with empty standard output means a static failure.
-- Anything else means the query completed.
-
-This rule fits XML output. It will be revisited when other formats arrive. A CSV
-query without a header row and without results writes nothing and exits with
-status 0, the same as a static failure. A runtime error that does not stop the
-query shows only on standard error. How the suite reads standard error for
-`osm3s_query` needs more thought.
+- Exit status 0, empty output and a static error line mean a static failure.
+- A non-zero exit status and a runtime error line mean a runtime failure.
+- Exit status 0 and no error line mean the query completed. The output may be
+  empty, as for a CSV query without a header row and without results.
+- Exit status 0, output and a runtime error line, with no static error line,
+  mean the query completed with a runtime error.
+- Anything else is unclassified, for example a non-zero exit status without a
+  runtime error line. The run record then names the evidence: the exit status,
+  whether the output is empty and which kinds of error line appeared.
 
 ## Known failures
 
@@ -689,7 +701,7 @@ be reviewed on its own. Each pass includes unit tests for the code it adds to
 | 1 | The project skeleton, the `--bin-dir` option, the run wrapper and run record for `osm3s_query`, a base database from a docstring, the XML parser and strict comparison, and one feature to show that it all works |
 | 2 | Time and output limits, the outcome steps, and reports of what differs |
 | 3 | Change steps, meta and attic databases, and the handling of `osm_base` |
-| 4 | Reading the standard error of `osm3s_query`, so that a runtime error that does not stop the query is not taken for a completed query. The design is settled with the user first |
+| 4 | Reading the standard error of `osm3s_query` by line prefix, so that a runtime error that does not stop the query is not taken for a completed query |
 | 5 | `diff` and `adiff` output: `action` elements with their type, `old` and `new` children, and deleted elements written with `visible="false"` and without coordinates |
 | 6 | Geometry output: the `bounds` element of a global `[bbox:]`, and `out bb`, `out center` and `out geom` |
 | 7 | The interpreter: the dispatcher, request headers and defaults, the split of CGI headers from the body, and the headers step |
@@ -733,10 +745,6 @@ then use the install directory through `--bin-dir`.
 
 - Learn how the interpreter reports failures: its `Status:` header, where the
   error indication appears in each format, and its exit status.
-- How the suite reads the standard error of `osm3s_query` to tell its outcomes
-  apart.
-- How to tell a CSV query with empty output from a static failure without
-  reading standard error. This must be decided before the CSV pass.
 - Which `areas` value `osm3s_query --db-dir --rules` writes, since it builds
   areas without a dispatcher.
 - The wording of the step that builds areas.
