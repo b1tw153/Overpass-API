@@ -106,14 +106,6 @@ Design work starts as a discussion. Do not change files until the user asks.
 - This environment has a hook that requires changes to be committed and pushed.
   Commit and push each plan update.
 
-### Low-priority topics
-
-- `osm_base` handling is low priority. The legacy tests compare it, but the
-  value is whatever the test passes to `update_database` with `--version`, not
-  something Overpass computes. So most questions about it come from the
-  suite's own assumptions. Decide them without asking the user, and mention the
-  decision only in a pass summary.
-
 ### Keep separate plans separate
 
 - Some work belongs to other plans. Do not mix it into the current one. If the
