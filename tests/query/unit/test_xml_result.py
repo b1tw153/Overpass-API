@@ -12,7 +12,7 @@ from lib.xml_result import (
 OUTPUT = """<?xml version="1.0" encoding="UTF-8"?>
 <osm version="0.6" generator="Overpass API 1.0 abcd1234">
 <note>Some note.</note>
-<meta osm_base="2020-01-01T00:00:00Z"/>
+<meta osm_base="2012-09-12T06:55:00Z"/>
 
   <node id="1" lat="51.0000000" lon="7.0000000">
     <tag k="amenity" v="cafe"/>
@@ -46,7 +46,7 @@ def test_parses_header_fields() -> None:
     assert header.version == "0.6"
     assert header.generator == "Overpass API 1.0 abcd1234"
     assert header.note == "Some note."
-    assert header.meta == {"osm_base": "2020-01-01T00:00:00Z"}
+    assert header.meta == {"osm_base": "2012-09-12T06:55:00Z"}
 
 
 def test_parses_elements_in_order() -> None:
