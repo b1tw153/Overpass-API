@@ -1,0 +1,44 @@
+"""Builds Overpass databases from OSM XML."""
+
+from pathlib import Path
+
+from lib.runner import run_binary
+
+DEFAULT_OSM_BASE = "2020-01-01T00:00:00Z"
+"""The `osm_base` value of a database when a scenario sets none."""
+
+
+class DatabaseBuildError(Exception):
+    """The import of OSM XML into a database failed."""
+
+
+def build_base_database(
+    bin_dir: Path, db_dir: Path, osm_xml: str, osm_base: str = DEFAULT_OSM_BASE
+) -> None:
+    """Create `db_dir` and import `osm_xml` into a new base database there.
+
+    A base database holds the current elements only, without metadata.
+
+    Args:
+        bin_dir: The directory that holds `bin/update_database`.
+        db_dir: The database directory. It must not exist yet.
+        osm_xml: The elements to import, in OSM XML.
+        osm_base: The timestamp that the database reports as `osm_base`.
+
+    Raises:
+        DatabaseBuildError: If `update_database` fails. The message holds how
+            it ended, its standard error and the input.
+    """
+    db_dir.mkdir(parents=True)
+    record = run_binary(
+        [
+            str(bin_dir / "bin" / "update_database"),
+            f"--db-dir={db_dir}/",
+            f"--version={osm_base}",
+        ],
+        osm_xml.strip(),
+    )
+    if record.exit_status != 0:
+        raise DatabaseBuildError(
+            f"update_database failed.\n{record.diagnosis()}\nInput:\n{osm_xml}"
+        )
