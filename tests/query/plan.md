@@ -552,7 +552,9 @@ in one of these ways:
   Given the osm_base value of later imports and changes is "2013-07-01T09:00:00Z"
   ```
 
-  Few cases need it. The expected result writes the value literally.
+  Few cases need it. The expected result writes the value literally. A change
+  whose timestamps are all older than the current value moves `osm_base` back.
+  Replication would not do this, but no test depends on it.
 - **`areas`** is written when areas are built. In dispatcher mode it is the
   `osm_base` value at that time. The expected result writes the value literally.
 - **`generator`** holds the version and source hash of the build, as in
@@ -735,8 +737,6 @@ then use the install directory through `--bin-dir`.
   apart.
 - How to tell a CSV query with empty output from a static failure without
   reading standard error. This must be decided before the CSV pass.
-- Whether `osm_base` may move back when a change holds only older timestamps.
-  It does now, by the rule above. Replication never moves it back.
 - Which `areas` value `osm3s_query --db-dir --rules` writes, since it builds
   areas without a dispatcher.
 - The wording of the step that builds areas.
