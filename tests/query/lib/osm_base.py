@@ -43,7 +43,7 @@ def newest_timestamp(text: str) -> str | None:
     return newest[1] if newest else None
 
 
-def parse_timestamp(text: str, where: str = "The value") -> datetime:
+def parse_timestamp(text: str, where: str) -> datetime:
     """Parse a timestamp of the form `YYYY-MM-DDTHH:MM:SSZ`.
 
     Args:
@@ -57,13 +57,17 @@ def parse_timestamp(text: str, where: str = "The value") -> datetime:
         TimestampError: If `text` is not of that form or not a valid date and
             time.
     """
-    error = TimestampError(
-        f"{where} has the timestamp {text!r}, "
-        "which is not of the form YYYY-MM-DDTHH:MM:SSZ."
-    )
     if _TIMESTAMP_SHAPE.fullmatch(text) is None:
-        raise error
+        raise _invalid(text, where)
     try:
         return datetime.strptime(text, _TIMESTAMP_FORMAT).replace(tzinfo=UTC)
     except ValueError:
-        raise error from None
+        raise _invalid(text, where) from None
+
+
+def _invalid(text: str, where: str) -> TimestampError:
+    """Return the error for the invalid timestamp `text` of `where`."""
+    return TimestampError(
+        f"{where} has the timestamp {text!r}, "
+        "which is not of the form YYYY-MM-DDTHH:MM:SSZ."
+    )

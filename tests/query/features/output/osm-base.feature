@@ -124,7 +124,7 @@ Feature: A change updates osm_base in the header
       | meta     |
       | attic    |
 
-  Scenario: An explicit osm_base value before the database overrides the starting data
+  Scenario: An osm_base value set before the database applies to the starting data
     Given the osm_base value of later imports and changes is "2013-08-01T00:00:00Z"
     And a meta database with
       """

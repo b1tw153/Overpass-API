@@ -76,7 +76,7 @@ def test_rejects_text_that_is_not_xml() -> None:
 
 
 def test_parse_timestamp_returns_the_time_in_utc() -> None:
-    assert parse_timestamp("2013-07-01T09:30:15Z") == datetime(
+    assert parse_timestamp("2013-07-01T09:30:15Z", "The value") == datetime(
         2013, 7, 1, 9, 30, 15, tzinfo=UTC
     )
 
