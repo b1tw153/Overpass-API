@@ -81,6 +81,45 @@ The tests use Overpass binaries that are already built. The option `--bin-dir`
 names the directory that holds them. In CI, this is the install directory of the
 existing build step.
 
+### Feature files
+
+The feature files are grouped in directories by feature of the query language.
+Each directory holds one feature file per topic. For example:
+
+```
+features/
+  output/       modes.feature, formats-json.feature, formats-csv.feature, count.feature
+  filters/      tags.feature, bbox.feature, ids.feature, users.feature
+  recursion/    members.feature, way-links.feature
+  sets/         union.feature, difference.feature
+  areas/        area-filter.feature, is-in.feature
+  history/      date.feature, diff.feature, adiff.feature
+  derived/      make.feature, convert.feature
+  limits/       timeout.feature, nesting.feature
+```
+
+These names are examples. The directories will settle as the old runners
+migrate.
+
+This grouping lets a maintainer who changes a feature find its tests in one
+place. The old suite is grouped by runner instead. One runner mixes many
+features, and one feature appears in several runners. The migration is also
+temporary, so the grouping should not follow it.
+
+There are no directories for the binary or the database type. The same feature
+can be tested with both binaries and with all three database types. The steps
+of each scenario already name them. A split by binary or database type would
+scatter the tests of one feature.
+
+Tags on each scenario carry the rest:
+
+- Each migrated scenario has a tag that names its case in the old suite, such
+  as `@old-osm3s_query-22`. This keeps the link to the old suite. It also lets
+  `-m` select all migrated cases of one runner, which helps decide when that
+  runner can be retired.
+- Each scenario has a stable ID, which the known-failure list uses. The ID is
+  also a tag. Its scheme is not yet decided.
+
 ## Test data
 
 Each scenario builds its own database in a temporary directory. Scenarios do not
@@ -528,5 +567,5 @@ runner's cases.
 - The default value of `osm_base`, and the wording of the step that sets it.
 - Which `areas` value `osm3s_query --db-dir --rules` writes, since it builds
   areas without a dispatcher.
-- How to organize the feature files.
+- The scheme for stable scenario IDs.
 - The wording of the step that builds areas.
