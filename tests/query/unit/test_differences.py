@@ -6,7 +6,7 @@ from lib.xml_result import parse_xml_result
 ACTUAL = """<?xml version="1.0" encoding="UTF-8"?>
 <osm version="0.6" generator="Overpass API 1.0 abcd1234">
 <note>Note.</note>
-<meta osm_base="2020-01-01T00:00:00Z"/>
+<meta osm_base="2012-09-12T06:55:00Z"/>
 
   <node id="1" lat="51.0000000" lon="7.0000000">
     <tag k="a" v="1"/>
@@ -38,7 +38,7 @@ def test_equal_results_have_no_report() -> None:
 def test_whitespace_and_attribute_order_do_not_matter() -> None:
     expected = (
         '<osm generator="Overpass API 1.0 abcd1234" version="0.6">'
-        '<note>Note.</note><meta osm_base="2020-01-01T00:00:00Z"/>'
+        '<note>Note.</note><meta osm_base="2012-09-12T06:55:00Z"/>'
         '<node lon="7.0" lat="51.0" id="1"><tag k="a" v="1"/><tag k="b" v="2"/>'
         '</node><node id="2" lon="7.1" lat="51.0"/></osm>'
     )
@@ -192,7 +192,7 @@ def test_header_fields_are_listed() -> None:
 
 
 def test_header_meta_difference() -> None:
-    report = _report(ACTUAL.replace("2020-01-01", "2021-01-01"))
+    report = _report(ACTUAL.replace("2012-09-12", "2013-09-12"))
     assert report is not None
     assert "Header field meta" in report
 

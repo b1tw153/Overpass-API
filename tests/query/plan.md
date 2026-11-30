@@ -518,8 +518,8 @@ in one of these ways:
 - **Fixed text** is written literally in the expected result. Examples are
   `version="0.6"` and the copyright note.
 - **`osm_base`** is set by the suite. The import step and each change step pass
-  `--version=<value>` to `update_database`. A scenario that does not care gets a
-  fixed default value. A scenario can set its own value with a step, for example
+  `--version=<value>` to `update_database`. A scenario that does not care gets the
+  default value `2012-09-12T06:55:00Z`. A scenario can set its own value with a step, for example
   to check that a change updates `osm_base`. The expected result writes the
   value literally.
 - **`areas`** is written when areas are built. In dispatcher mode it is the
@@ -683,7 +683,7 @@ then use the install directory through `--bin-dir`.
 - The size limit for output.
 - The name of the outcome when a run reaches the output size limit.
 - The exact wording of the step that raises the time limit.
-- The default value of `osm_base`, and the wording of the step that sets it.
+- The wording of the step that sets `osm_base`.
 - Which `areas` value `osm3s_query --db-dir --rules` writes, since it builds
   areas without a dispatcher.
 - The wording of the step that builds areas.

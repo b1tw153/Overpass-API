@@ -5,8 +5,7 @@ from pathlib import Path
 from lib.run_record import Outcome
 from lib.runner import RunLimits, run_binary
 
-# TODO: Replace this provisional value once the default is decided.
-DEFAULT_OSM_BASE = "2020-01-01T00:00:00Z"
+DEFAULT_OSM_BASE = "2012-09-12T06:55:00Z"
 """The `osm_base` value of a database when a scenario sets none."""
 
 

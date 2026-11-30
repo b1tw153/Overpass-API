@@ -11,7 +11,7 @@ BUILD = "1.0 abcd1234"
 ACTUAL = """<?xml version="1.0" encoding="UTF-8"?>
 <osm version="0.6" generator="Overpass API 1.0 abcd1234">
 <note>Note.</note>
-<meta osm_base="2020-01-01T00:00:00Z"/>
+<meta osm_base="2012-09-12T06:55:00Z"/>
 
   <node id="1" lat="51.0000000" lon="7.0000000">
     <tag k="a" v="1"/>
