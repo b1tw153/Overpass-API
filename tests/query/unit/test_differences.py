@@ -410,3 +410,229 @@ def test_actions_and_elements_differ_in_one_report() -> None:
     assert lines[0].endswith("Actions missing: 1, extra: 0, changed: 0.")
     assert "Extra: node 3." in lines
     assert "Missing action: create node 3." in lines
+
+
+def _way(*children: str) -> str:
+    return _osm(f'<way id="1">{"".join(children)}</way>')
+
+
+def _bounds(max_lat: str = "51.2") -> str:
+    return f'<bounds minlat="51.0" minlon="7.0" maxlat="{max_lat}" maxlon="7.2"/>'
+
+
+def _nd(ref: int, position: str = "") -> str:
+    return f'<nd ref="{ref}"{position}/>'
+
+
+def _at(lat: str, lon: str) -> str:
+    return f' lat="{lat}" lon="{lon}"'
+
+
+def _relation(*members: str) -> str:
+    return _osm(f'<relation id="1">{"".join(members)}</relation>')
+
+
+def _way_member(*nds: str) -> str:
+    return f'<member type="way" ref="5" role="r">{"".join(nds)}</member>'
+
+
+def test_equal_geometry_has_no_report() -> None:
+    way = _way(_bounds(), _nd(1, _at("51.0", "7.0")), _nd(2))
+    assert _report(way, way.replace("51.0", "51.0000000")) is None
+
+
+def test_a_changed_bounds_of_a_way_is_named() -> None:
+    report = _report(_way(_bounds()), _way(_bounds("51.3")))
+    assert report is not None
+    assert report.splitlines()[1:] == [
+        "Changed: way 1: bounds: expected minlat=51.0000000 minlon=7.0000000 "
+        "maxlat=51.2000000 maxlon=7.2000000, got minlat=51.0000000 "
+        "minlon=7.0000000 maxlat=51.3000000 maxlon=7.2000000."
+    ]
+
+
+def test_bounds_that_are_absent_on_one_side_are_named() -> None:
+    report = _report(_way(_bounds()), _way())
+    assert report is not None
+    assert "got none." in report
+    report = _report(_way(), _way(_bounds()))
+    assert report is not None
+    assert "bounds: expected none, got minlat" in report
+
+
+def test_a_changed_center_is_named_with_both_positions() -> None:
+    expected = _way('<center lat="51.1" lon="7.1"/>')
+    actual = _way('<center lat="51.1" lon="7.1000001"/>')
+    report = _report(expected, actual)
+    assert report is not None
+    assert report.splitlines()[1:] == [
+        "Changed: way 1: center: expected lat=51.1000000 lon=7.1000000, "
+        "got lat=51.1000000 lon=7.1000001."
+    ]
+
+
+def test_a_center_where_a_bounds_is_expected_is_two_differences() -> None:
+    report = _report(_way(_bounds()), _way('<center lat="51.1" lon="7.1"/>'))
+    assert report is not None
+    assert "bounds: expected minlat" in report
+    assert "got none." in report
+    assert "center: expected none, got lat=51.1000000 lon=7.1000000." in report
+
+
+def test_a_changed_position_on_an_nd_is_named_by_its_number() -> None:
+    expected = _way(_nd(1, _at("51", "7")), _nd(2, _at("51", "7.2")), _nd(3))
+    actual = _way(_nd(1, _at("51", "7")), _nd(2, _at("51", "7.3")), _nd(3))
+    report = _report(expected, actual)
+    assert report is not None
+    assert report.splitlines()[1:] == [
+        "Changed: way 1: position of nd 2: expected lat=51.0000000 lon=7.2000000, "
+        "got lat=51.0000000 lon=7.3000000."
+    ]
+
+
+def test_a_missing_position_on_an_nd_is_named() -> None:
+    report = _report(_way(_nd(1, _at("51", "7"))), _way(_nd(1)))
+    assert report is not None
+    assert (
+        "position of nd 1: expected lat=51.0000000 lon=7.0000000, got none." in report
+    )
+
+
+def test_at_most_three_positions_of_an_element_are_named() -> None:
+    expected = _way(*(_nd(n, _at("51", "7")) for n in range(1, 6)))
+    actual = _way(*(_nd(n, _at("52", "7")) for n in range(1, 6)))
+    report = _report(expected, actual)
+    assert report is not None
+    assert "position of nd 3:" in report
+    assert "position of nd 4:" not in report
+    assert "2 more positions differ." in report
+
+
+def test_positions_are_not_compared_for_different_references() -> None:
+    report = _report(
+        _way(_nd(1, _at("51", "7")), _nd(2, _at("51", "7"))),
+        _way(_nd(1, _at("51", "7")), _nd(3, _at("52", "8"))),
+    )
+    assert report is not None
+    assert "node_refs" in report
+    assert "position of nd" not in report
+
+
+def test_a_changed_position_of_a_node_member_is_named() -> None:
+    expected = _relation('<member type="node" ref="4" role="s" lat="51" lon="7"/>')
+    actual = _relation('<member type="node" ref="4" role="s" lat="51" lon="7.5"/>')
+    report = _report(expected, actual)
+    assert report is not None
+    assert report.splitlines()[1:] == [
+        "Changed: relation 1: position of member 1: "
+        "expected lat=51.0000000 lon=7.0000000, got lat=51.0000000 lon=7.5000000."
+    ]
+
+
+def test_a_changed_nd_of_a_way_member_is_named_with_both_numbers() -> None:
+    expected = _relation(
+        '<member type="node" ref="4" role="s"/>',
+        _way_member('<nd lat="51" lon="7"/>', "<nd/>"),
+    )
+    actual = _relation(
+        '<member type="node" ref="4" role="s"/>',
+        _way_member('<nd lat="51" lon="7"/>', '<nd lat="52" lon="8"/>'),
+    )
+    report = _report(expected, actual)
+    assert report is not None
+    assert report.splitlines()[1:] == [
+        "Changed: relation 1: position of nd 2 of member 2: expected none, "
+        "got lat=52.0000000 lon=8.0000000."
+    ]
+
+
+def test_a_different_number_of_nd_positions_of_a_member_is_named() -> None:
+    expected = _relation(_way_member('<nd lat="51" lon="7"/>', "<nd/>"))
+    actual = _relation(_way_member('<nd lat="51" lon="7"/>'))
+    report = _report(expected, actual)
+    assert report is not None
+    assert "number of nd positions of member 1: expected 2, got 1." in report
+
+
+def test_member_geometry_is_not_compared_for_different_members() -> None:
+    expected = _relation('<member type="node" ref="4" role="s" lat="51" lon="7"/>')
+    actual = _relation('<member type="node" ref="5" role="s" lat="52" lon="8"/>')
+    report = _report(expected, actual)
+    assert report is not None
+    assert "members:" in report
+    assert "position of member" not in report
+
+
+def test_a_member_is_named_without_its_geometry_in_the_member_list() -> None:
+    expected = _relation('<member type="node" ref="4" role="a" lat="51" lon="7"/>')
+    actual = _relation('<member type="node" ref="4" role="b" lat="51" lon="7"/>')
+    report = _report(expected, actual)
+    assert report is not None
+    assert "expected [Member(type='node', ref=4, role='a')]" in report
+    assert "lat=" not in report
+
+
+def test_geometry_of_the_old_and_new_element_of_an_action_is_reported() -> None:
+    def modify(center: str) -> str:
+        return _osm(
+            '<action type="modify">'
+            f'<old><way id="1">{center}<nd ref="1"/></way></old>'
+            f'<new><way id="1">{center}<nd ref="1"/></way></new>'
+            "</action>"
+        )
+
+    expected = modify('<center lat="51" lon="7"/>')
+    actual = expected.replace('lon="7"', 'lon="8"', 2)
+    report = _report(expected, actual)
+    assert report is not None
+    assert "Changed action: way 1: old: center: expected lat=51.0000000" in report
+
+
+def test_bounds_of_the_result_are_compared() -> None:
+    bounds = '<bounds minlat="50.9" minlon="6.9" maxlat="51.1" maxlon="7.1"/>'
+    assert _report(_osm(bounds), _osm(bounds)) is None
+    report = _report(_osm(bounds), _osm(bounds.replace("51.1", "51.2")))
+    assert report is not None
+    assert report.splitlines() == [
+        "Header fields that differ: 0. Elements missing: 0, extra: 0, changed: 0. "
+        "Result bounds differ: yes.",
+        "Result bounds: expected minlat=50.9000000 minlon=6.9000000 "
+        "maxlat=51.1000000 maxlon=7.1000000, got minlat=50.9000000 "
+        "minlon=6.9000000 maxlat=51.2000000 maxlon=7.1000000.",
+    ]
+
+
+def test_missing_and_extra_bounds_of_the_result_are_reported() -> None:
+    bounds = '<bounds minlat="1" minlon="2" maxlat="3" maxlon="4"/>'
+    missing = _report(_osm(bounds), _osm(""))
+    assert missing is not None
+    assert "Result bounds: expected minlat=1.0000000" in missing
+    assert "got none." in missing
+    extra = _report(_osm(""), _osm(bounds))
+    assert extra is not None
+    assert "Result bounds: expected none, got minlat=1.0000000" in extra
+
+
+def test_the_report_counts_the_bounds_only_if_there_are_some() -> None:
+    plain = _report(_osm(PLAIN_NODE_1), _osm(""))
+    assert plain is not None
+    assert "Result bounds" not in plain
+    bounds = '<bounds minlat="1" minlon="2" maxlat="3" maxlon="4"/>'
+    report = _report(_osm(bounds + PLAIN_NODE_1), _osm(bounds))
+    assert report is not None
+    assert report.splitlines()[0].endswith("Result bounds differ: no.")
+
+
+def test_the_bounds_line_follows_the_header_lines_and_counts_in_the_limit() -> None:
+    bounds = '<bounds minlat="1" minlon="2" maxlat="3" maxlon="4"/>'
+    other = _osm("").replace('generator="g"', 'generator="h"')
+    report = _report(_osm(bounds), other)
+    assert report is not None
+    lines = report.splitlines()
+    assert lines[1].startswith("Header field generator")
+    assert lines[2].startswith("Result bounds")
+    limited = describe_differences(
+        parse_xml_result(_osm(bounds)), parse_xml_result(other), 1
+    )
+    assert limited is not None
+    assert limited.splitlines()[-1] == "... and 1 more differences."

@@ -105,6 +105,43 @@ Feature: Augmented diff queries
       </osm>
       """
 
+  Scenario: A modified way holds the geometry of its old and its new version
+    When I run the query with osm3s_query
+      """
+      [adiff:"2013-07-01T12:00:00Z"];
+      way(10);
+      out geom;
+      """
+    Then the query completes
+    And the XML result is
+      """
+      <?xml version="1.0" encoding="UTF-8"?>
+      <osm version="0.6" generator="Overpass API {build}">
+      <note>The data included in this document is from www.openstreetmap.org. The data is made available under ODbL.</note>
+      <meta osm_base="2013-07-02T09:00:00Z"/>
+
+      <action type="modify">
+      <old>
+        <way id="10">
+          <bounds minlat="51.0" minlon="7.0" maxlat="51.0" maxlon="7.1"/>
+          <nd ref="1" lat="51.0" lon="7.0"/>
+          <nd ref="2" lat="51.0" lon="7.1"/>
+          <tag k="highway" v="path"/>
+        </way>
+      </old>
+      <new>
+        <way id="10">
+          <bounds minlat="51.0" minlon="7.0" maxlat="51.1" maxlon="7.0"/>
+          <nd ref="1" lat="51.0" lon="7.0"/>
+          <nd ref="4" lat="51.1" lon="7.0"/>
+          <tag k="highway" v="path"/>
+        </way>
+      </new>
+      </action>
+
+      </osm>
+      """
+
   Scenario: A deleted node holds its last version and a deleted element
     When I run the query with osm3s_query
       """
