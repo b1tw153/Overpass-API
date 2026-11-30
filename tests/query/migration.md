@@ -56,6 +56,7 @@ migrated now.
 | `no-db` | A run of `osm3s_query` without `--db-dir` and without a dispatcher |
 | `disp` | A run of `osm3s_query` through a dispatcher, without `--db-dir` |
 | `opt` | Command-line options of `osm3s_query`: `--verbose`, `--concise`, `--quiet` or `--clone` |
+| `discard` | A step that discards standard output, as the old runner does for some cases |
 | `stderr` | The check of standard error, as `plan.md` describes under "Standard error". The old suite compares standard error in almost every case, so this code is listed per runner, not per case |
 | `interp` | The interpreter with a dispatcher, and the check of the CGI response headers |
 | `json` | The JSON parser and its steps |
@@ -183,12 +184,12 @@ the error that standard error must show after remarks are removed.
 | 55 | Nested `foreach` with `recurse relation-backwards`, `timeout="1"` | Runtime error: timeout | | `limits/` |
 | 56 | Relation 1, `recurse relation-backwards`, `element-limit="280"` | Runtime error: out of memory | | `limits/` |
 | 57 | Relation 1, `recurse relation-backwards`, `print ids_only` | Completes | | `recursion/` |
-| 58 to 60 | A bbox query, then `print` in four nested `foreach`, modes body, `skeleton`, `ids_only`, `timeout="1"` | Standard output not compared. No error | | `limits/` |
+| 58 to 60 | A bbox query, then `print` in four nested `foreach`, modes body, `skeleton`, `ids_only`, `timeout="1"` | Standard output not compared. No error | `discard` | `limits/` |
 | 61 | The same bbox query, `print ids_only` | Completes | | `filters/` |
-| 62 to 64 | Ways with `way_key=way_few`, then `print` in four nested `foreach`, the same three modes, `timeout="1"` | Standard output not compared. Runtime error: timeout | | `limits/` |
+| 62 to 64 | Ways with `way_key=way_few`, then `print` in four nested `foreach`, the same three modes, `timeout="1"` | Standard output not compared. Runtime error: timeout | `discard` | `limits/` |
 | 65 | Ways with `way_key=way_few`, `print ids_only` | Completes, 106 lines | `file-exp` | `filters/` |
 | 66, 67 | Relations 9, 20, 31, `recurse relation-relation`, `print` in four nested `foreach`, modes body and `skeleton`, `timeout="1"` | Skipped by the runner. Not migrated | | |
-| 68 | As 66, mode `ids_only` | Standard output not compared. No error | | `limits/` |
+| 68 | As 66, mode `ids_only` | Standard output not compared. No error | `discard` | `limits/` |
 | 69 | Relations 9, 20, 31, `recurse relation-relation`, `print ids_only` | Completes | | `recursion/` |
 
 Notes:
@@ -199,9 +200,10 @@ Notes:
 - Cases 40, 43, 46, 49, 52, 55 and 62 to 64 expect a timeout after one second,
   and the runner does run them. They depend on the speed of the machine in the
   same way, only less often. The new suite runs them as the old one does.
-- For 58 to 60, 62 to 64 and 68, the new scenario checks the outcome and the
-  XML result. This is stricter than the old case, which ignored standard
-  output.
+- For 58 to 60, 62 to 64 and 68, the old runner throws standard output away.
+  Cases 63 and 64 write up to 229 MB before their timeout. The new scenarios
+  discard standard output too, with the step `plan.md` describes under "Time
+  and output limits", and check the outcome and standard error.
 - Cases 2 to 17 differ from each other only in their command-line options. The
   options change only the remarks on standard error, and the old suite removes
   remarks before it compares. Each case still becomes its own scenario with its
