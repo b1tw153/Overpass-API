@@ -926,6 +926,15 @@ list decides the order.
 A migrated case keeps a tag that names its old runner and case, so that a
 maintainer can trace it back.
 
+Each query keeps the language of its old case. The old `osm3s_query` cases are
+written in the XML query language, which few users write today. So they test the
+compact QL syntax less than they could. They are still migrated as they are,
+because the migration must be faithful to the old suite. A translation would
+change what some cases test: the build's own `osm3s_query --dump-compact-ql`
+turns case 15 into `node();`, which gives a parse error instead of the old static
+error, and case 11 has no QL form at all. Whether to translate cases to QL is
+for later, after the migration.
+
 The old suite stays as it is. This work does not change, move or remove any of
 its runners, inputs or expected results. The maintainers decide whether the new
 suite replaces it. Until then, a migrated case uses its own copy of any file it
