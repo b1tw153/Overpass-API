@@ -80,6 +80,7 @@ The suite lives in the fork at `tests/query/`.
 | `generators/` | Python programs that generate test data |
 | `lib/` | Support code: the query runner, the database builder, the output parsers and the comparison. It holds no Gherkin |
 | `known-failures/` | Lists of test cases that are known to fail |
+| `briefs/` | The brief of each migration step, kept as a record of what each implementer was asked to do |
 
 The tests use Overpass binaries that are already built. The option `--bin-dir`
 names the directory that holds them. In CI, this is the install directory of the
@@ -1063,6 +1064,8 @@ What the previous session found, so you do not repeat the work:
 1. The main session writes a brief for the step. The brief names the sections of
    this plan that apply, the acceptance criteria, the files in scope and what is
    out of scope.
+   A copy of each brief is kept in `briefs/`, numbered in the order of the
+   steps.
 2. An implementer subagent migrates the cases, writes any framework code they
    need, and runs them. If it
    meets a design question that this plan does not answer, it stops and reports
