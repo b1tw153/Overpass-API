@@ -1,6 +1,8 @@
 # Query Results Test Suite: Plan
 
-Status: planning. Nothing is built yet.
+Status: the framework runs XML queries with `osm3s_query` on base, meta and
+attic databases. No case of the old suite has been migrated yet. See "Change of
+direction" under "Implementation".
 
 ## Purpose
 
@@ -78,7 +80,6 @@ The suite lives in the fork at `tests/query/`.
 | `generators/` | Python programs that generate test data |
 | `lib/` | Support code: the query runner, the database builder, the output parsers and the comparison. It holds no Gherkin |
 | `known-failures/` | Lists of test cases that are known to fail |
-| `unit/` | Unit tests for the code in `lib/`. They do not run Overpass |
 
 The tests use Overpass binaries that are already built. The option `--bin-dir`
 names the directory that holds them. In CI, this is the install directory of the
@@ -747,8 +748,18 @@ The other runners test other parts of the system, such as storage, the
 dispatcher, the updaters and the XAPI translator. They stay in the old suite.
 The CGI cases from `interpreter` and `regressions` also stay.
 
-We will migrate one runner at a time. Each migration starts with a list of the
-runner's cases.
+We migrate the simplest cases first, across all runners. A case is simple when
+the framework can already run it, or nearly so: for example, an XML query with
+`osm3s_query` on a small database. Cases that need a new part of the framework,
+such as the interpreter, a generator or areas, come later. That part is built
+when the first case that needs it is migrated.
+
+Each migration starts with a list of the cases, with what each one needs. The
+list decides the order.
+
+A migrated case keeps a tag that names its old runner and case, so that a
+maintainer can trace it back. Once every case of a runner is migrated, the
+runner is removed from the old suite.
 
 ## Implementation
 
@@ -756,32 +767,45 @@ Subagents write the code. A subagent is a separate Claude instance that a main
 session starts for one task. The main session plans the work and checks the
 result. Implementers and reviewers are Sonnet subagents.
 
-### Passes
+### Change of direction
 
-The work is split into small passes. Each pass ends with code that runs and can
-be reviewed on its own. Each pass includes unit tests for the code it adds to
-`lib/`.
+The first six passes built the framework one feature at a time: outcomes, limits,
+change steps, standard error, `diff` and `adiff`, and geometry. Each pass added
+its own hand-written scenarios and unit tests to show that the feature worked.
+After six passes the suite had about 400 tests, and none of them was a migrated
+case. That was a mistake. The goal is to replace the old suite. A branch that
+adds hundreds of new tests that the old suite does not have would not be
+accepted as a replacement.
 
-| Pass | Delivers |
-| - | - |
-| 1 | The project skeleton, the `--bin-dir` option, the run wrapper and run record for `osm3s_query`, a base database from a docstring, the XML parser and strict comparison, and one feature to show that it all works |
-| 2 | Time and output limits, the outcome steps, and reports of what differs |
-| 3 | Change steps, meta and attic databases, and the handling of `osm_base` |
-| 4 | Reading the standard error of `osm3s_query` by line prefix, so that a runtime error that does not stop the query is not taken for a completed query |
-| 5 | `diff` and `adiff` output: `action` elements with their type, `old` and `new` children, and deleted elements written with `visible="false"` and without coordinates |
-| 6 | Geometry output: the `bounds` element of a global `[bbox:]`, and `out bb`, `out center` and `out geom` |
-| 7 | The interpreter: the dispatcher, request headers and defaults, the split of CGI headers from the body, and the headers step |
-| 8 | JSON, then CSV, then popup. Each format is its own pass |
-| 9 | Generators, and expected results from files and generators |
-| 10 | Areas |
-| 11 | Tags, scenario IDs, automatic markers and the known-failure list |
+The correction:
+
+- The hand-written scenarios and the unit tests are removed. They remain in the
+  commit history.
+- The migrated cases are the suite's tests. They also prove that the framework
+  works, so the framework has no unit tests of its own.
+- The framework code stays for now. Code that no migrated case uses is removed
+  once the migration is complete.
+- From now on, the work is driven by the cases. Each step migrates a group of
+  cases, simplest first, and builds only what those cases need.
+
+### Order of work
+
+1. List the cases of the old runners, with what each one needs.
+2. Migrate the cases that the framework can already run.
+3. For the next group of cases, build the part of the framework they need, then
+   migrate them. Repeat until every runner is migrated.
+
+The parts still to build include the interpreter, JSON, CSV and popup output,
+generators, data and expected results from files, areas, scenario IDs,
+automatic markers and the known-failure list.
 
 ### Roles in each pass
 
-1. The main session writes a brief for the pass. The brief names the sections of
+1. The main session writes a brief for the step. The brief names the sections of
    this plan that apply, the acceptance criteria, the files in scope and what is
    out of scope.
-2. An implementer subagent writes the code and its tests and runs them. If it
+2. An implementer subagent migrates the cases, writes any framework code they
+   need, and runs them. If it
    meets a design question that this plan does not answer, it stops and reports
    the question. It does not decide design on its own.
 3. A reviewer subagent reviews the change. It starts with no context from the
@@ -796,7 +820,7 @@ The main session commits and pushes after each step: the implementation, each
 round of fixes and the final check. The user squashes the commits later.
 
 Design questions go to the user. The main session reports to the user after each
-pass. Step wordings that are still open are settled in the pass that needs them.
+step. Step wordings that are still open are settled in the step that needs them.
 The implementer proposes a wording, and the user decides.
 
 ### Overpass binaries
