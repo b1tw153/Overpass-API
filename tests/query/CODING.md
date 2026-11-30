@@ -13,17 +13,15 @@ Every change passes three checks, run in this order:
 ```
 uv run ruff check
 uv run mypy
-uv run ruff format --check
+uv run ruff format
 ```
 
 - `ruff check` is the linter. A linter finds likely bugs and style problems
   without running the code.
 - `mypy` checks the type hints. A type hint states the type of a variable, a
   parameter or a return value, as in `def parse(text: str) -> Result:`.
-- `ruff format` is the formatter. It rewrites code into one fixed layout. With
-  `--check` it only reports files that it would change.
-
-To fix the layout, run `uv run ruff format` without `--check`.
+- `ruff format` is the formatter. It rewrites the code into one fixed layout.
+  Commit the formatted code.
 
 The configuration of all three tools lives in `pyproject.toml`. Do not turn off
 a check in the code, for example with `# noqa` or `# type: ignore`, unless the
@@ -119,8 +117,16 @@ Some lines matter most for this suite:
 
 - Every module, public class and public function has a docstring. A docstring
   is the string at the start of a module, class or function that describes it.
+- A docstring states the contract: what the code takes, what it returns or
+  does, what it raises, and any condition the caller must meet. It does not
+  describe how the code works inside, and it does not tell the story of how the
+  code came to be.
 - The first line of a docstring says what the code does, in one sentence.
-- Comments explain why. The code shows what.
+- Comments explain why the code is the way it is, where the code alone does not
+  show it. The code shows what.
+- Comments never contain development narrative. Examples are what an earlier
+  version did, what was tried, what changed in a pass, or who asked for a
+  change. That history belongs in commit messages.
 - Docstrings, comments and error messages follow the writing guidelines in
   `tests/CLAUDE.md`: simple, direct prose in complete sentences.
 
