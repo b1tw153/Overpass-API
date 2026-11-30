@@ -612,6 +612,57 @@ The CGI cases from `interpreter` and `regressions` also stay.
 We will migrate one runner at a time. Each migration starts with a list of the
 runner's cases.
 
+## Implementation
+
+Subagents write the code. A subagent is a separate Claude instance that a main
+session starts for one task. The main session plans the work and checks the
+result. Implementers and reviewers are Sonnet subagents.
+
+### Passes
+
+The work is split into small passes. Each pass ends with code that runs and can
+be reviewed on its own. Each pass includes unit tests for the code it adds to
+`lib/`.
+
+| Pass | Delivers |
+| - | - |
+| 1 | The project skeleton, the `--bin-dir` option, the run wrapper and run record for `osm3s_query`, a base database from a docstring, the XML parser and strict comparison, and one feature to show that it all works |
+| 2 | Time and output limits, the outcome steps, and reports of what differs |
+| 3 | Change steps, meta and attic databases, and the handling of `osm_base` |
+| 4 | The interpreter: the dispatcher, request headers and defaults, the split of CGI headers from the body, and the headers step |
+| 5 | JSON, then CSV, then popup. Each format is its own pass |
+| 6 | Generators, and expected results from files and generators |
+| 7 | Areas |
+| 8 | Tags, scenario IDs, automatic markers and the known-failure list |
+
+### Roles in each pass
+
+1. The main session writes a brief for the pass. The brief names the sections of
+   this plan that apply, the acceptance criteria, the files in scope and what is
+   out of scope.
+2. An implementer subagent writes the code and its tests and runs them. If it
+   meets a design question that this plan does not answer, it stops and reports
+   the question. It does not decide design on its own.
+3. A reviewer subagent reviews the change. It starts with no context from the
+   implementation, so it reads the code as a new maintainer would. It reviews
+   against this plan and against `CODING.md`, for style, maintainability and
+   readability.
+4. The implementer fixes the findings. The reviewer checks the fixes once.
+5. The main session runs the checks and the tests and compares the change with
+   this plan. It then commits and pushes the change.
+
+Design questions go to the user. The main session reports to the user after each
+pass. Step wordings that are still open are settled in the pass that needs them.
+The implementer proposes a wording, and the user decides.
+
+### Overpass binaries
+
+The tests need built Overpass binaries. A development session builds them once
+with the same steps as CI: `osm-3s_testing/turn_testing_on.sh`, `autoreconf`,
+`configure` and `make install`. The build runs in a copy of the source outside
+the working tree, because `turn_testing_on.sh` edits tracked files. The tests
+then use the install directory through `--bin-dir`.
+
 ## Open questions
 
 - Confirm on a build what `osm3s_query` reports for each kind of failure. The
