@@ -56,7 +56,8 @@ migrated now.
 | `no-db` | A run of `osm3s_query` without `--db-dir` and without a dispatcher |
 | `disp` | A run of `osm3s_query` through a dispatcher, without `--db-dir` |
 | `opt` | Command-line options of `osm3s_query`: `--verbose`, `--concise`, `--quiet` or `--clone` |
-| `interp` | The interpreter with a dispatcher, and the CGI response headers |
+| `stderr` | The check of standard error, as `plan.md` describes under "Standard error". The old suite compares standard error in almost every case, so this code is listed per runner, not per case |
+| `interp` | The interpreter with a dispatcher, and the check of the CGI response headers |
 | `json` | The JSON parser and its steps |
 | `csv` | The CSV parser and its steps |
 | `html-error` | The HTML page that the interpreter writes for a static error |
@@ -73,9 +74,9 @@ change:
   its files say `generator="Overpass API"`. The copy says
   `generator="Overpass API {build}"`, which the new suite checks.
 - The old runners import with `--version=mock-up-init`, or with no version,
-  which gives an empty `osm_base`. The new suite derives `osm_base` from the
-  timestamps in the data, as `plan.md` describes. The copy carries the value
-  that the new suite writes.
+  which gives an empty `osm_base`. The new suite always passes
+  `--version=mock-up-init`, as `plan.md` describes. A copy whose old value is
+  empty says `mock-up-init`.
 
 Small results go into a docstring. Results of more than about 100 lines go
 into a file beside the feature file (`file-exp`).
@@ -107,8 +108,7 @@ the order would be:
 2. Cases that need only files: `implicit_areas`, `regressions-ql_nesting_limit`,
    then `vlt` and `attic`, which also need `derived-geom`.
 3. Cases that need generated data: `osm3s_query`, then `meta`, then
-   `statements`, which also need generated expected results and the
-   interpreter.
+   `statements`, which also need generated expected results.
 4. Cases that need the interpreter: `interpreter`, `output_csv`.
 5. Cases that need areas: `areas`.
 
@@ -130,7 +130,8 @@ The cases 70 to 137 in `osm-3s_testing/input/` belong to the `map_ql` runner.
 They test the translation between query languages, which stays in the old
 suite.
 
-Every case needs `gen-data`.
+Every case needs `gen-data` and `stderr`. The column "Old expectation" names
+the error that standard error must show after remarks are removed.
 
 | Case | Query | Old expectation | Needs | Directory |
 | - | - | - | - | - |
@@ -202,8 +203,9 @@ Notes:
   XML result. This is stricter than the old case, which ignored standard
   output.
 - Cases 2 to 17 differ from each other only in their command-line options. The
-  options change only the remarks on standard error. See the first open
-  question.
+  options change only the remarks on standard error, and the old suite removes
+  remarks before it compares. Each case still becomes its own scenario with its
+  own option, and checks what the old case checks.
 
 ## `interpreter`
 
@@ -220,7 +222,10 @@ The `[out:custom]` cases and the JSONP case are not migrated. `plan.md`
 excludes the custom format, and JSONP callbacks belong to the separate CGI test
 group. Neither changes the old suite.
 
-Every migrated case needs `gen-data`, `gen-exp` and `interp`.
+Every migrated case needs `gen-data`, `gen-exp`, `interp` and `stderr`. The
+expected output includes the CGI headers, such as `Status: 400` for cases 3 to
+10, so every scenario checks them. For cases 3 to 10 the check covers the text
+of each error message and its line number, as the old case does.
 
 | Case | Query | Old expectation | Further needs | Directory |
 | - | - | - | - | - |
@@ -265,8 +270,9 @@ expected output, with its `Content-type` header, is a fixed file in
 
 All 30 cases query the same 12 elements: nodes 1, 2, 7 and 14, ways 1, 2, 7
 and 14, relations 1, 2, 42 and 161. They differ in the CSV columns, the header
-flag, the separator and the output mode. Every case needs `gen-data`, `interp`
-and `csv`. All go to `output/`.
+flag, the separator and the output mode. Every case needs `gen-data`, `interp`,
+`csv` and `stderr`. The expected output starts with the header
+`Content-type: text/csv`, which every scenario checks. All go to `output/`.
 
 | Case | CSV settings | Output mode |
 | - | - | - |
@@ -309,8 +315,9 @@ arguments. Then it applies `generate_test_file_meta 40 diff` as a change and
 runs the queries again.
 
 Each comparison becomes a scenario. Every scenario needs `gen-data`, `gen-exp`
-and `opt` for `--concise`. The ones after the change also need the change from
-a generator, which is `gen-data` used for a change.
+and `opt` for `--concise`. This runner does not compare standard error, so the
+scenarios do not need `stderr`. The ones after the change also need the change
+from a generator, which is `gen-data` used for a change.
 
 | Comparison | Query | Expected from `generate_test_file_meta 40` with | Directory |
 | - | - | - | - |
@@ -352,7 +359,8 @@ The runner prints only differences. It never prints "FAILED" or "succeeded".
 The query files are long: `query.ql` has 1020 lines, `timeline.ql` 224 and
 `diff_0902.ql` 142. The data files are long too: `init.osm` has 2952 lines and
 `diff_2.osc` 2120. Most expected outputs have 5000 to 14000 lines. Every
-scenario needs `file-data`, `file-query`, `file-exp` and `opt` for `--concise`.
+scenario needs `file-data`, `file-query`, `file-exp`, `stderr` and `opt` for
+`--concise`.
 The outputs contain derived elements, such as markers from `make` and
 elements of type `geometry` with geometry children, so the scenarios also need `derived-geom`.
 
@@ -397,8 +405,8 @@ matches, so the expected directory has no file for it. Last, it runs
 
 The `local` statement turns elements into derived elements such as `vertex`,
 `link`, `trigraph`, `equal_geom` and `equal_tags`, with `point`, `linestring`
-and `group` children. Every scenario needs `file-data`, `opt` for `--concise`
-and `derived-geom`. The expected outputs have 386 to 1115 lines, so they need
+and `group` children. Every scenario needs `file-data`, `stderr`, `opt` for
+`--concise` and `derived-geom`. The expected outputs have 386 to 1115 lines, so they need
 `file-exp`.
 
 | Case | Statement after `now.ql` | Expected | Directory |
@@ -436,6 +444,8 @@ After that it runs `make_area 1` to `make_area 4` and compares their output.
 | `make_area_3` | The same with other grids | Fixed file, 50 lines | as 1 | `areas/` |
 | `make_area_4` | `area-query` with `ref="2400000121"`, then `print` | `generate_test_file_areas 40 result` | `gen-data`, `areas`, `gen-exp` | `areas/` |
 
+Every case also needs `stderr`, which must be empty.
+
 The grid of counts in cases 1 to 3 is written by the C++ program, not by
 Overpass. See the open questions.
 
@@ -457,8 +467,7 @@ at most 43 lines.
 
 The queries use areas that Overpass derives from closed ways at query time,
 without an area database: `area(bbox)`, `area[tag]`, `is_in`, `pivot` and the
-`area` filter. Every case needs
-`file-data`. All go to `areas/`.
+`area` filter. Every case needs `file-data` and `stderr`. All go to `areas/`.
 
 | Case | Query |
 | - | - |
@@ -509,8 +518,8 @@ suite.
 
 | Case | What it tests | Old expectation | Needs | Directory |
 | - | - | - | - | - |
-| `ql_nesting_limit` | A query of 3081 bytes, mostly opening parentheses. Issue #807 | Empty output, parse errors including the nesting limit of 1023 | `file-query` | `syntax/` |
-| `user_touched_relations` | `rel(1); nwr._(uid_touched:…); out count;` twice, on an attic database from a 12-line file | Two `count` elements | | `filters/` |
+| `ql_nesting_limit` | A query of 3081 bytes, mostly opening parentheses. Issue #807 | Empty output, parse errors including the nesting limit of 1023 | `file-query`, `stderr` | `syntax/` |
+| `user_touched_relations` | `rel(1); nwr._(uid_touched:…); out count;` twice, on an attic database from a 12-line file | Two `count` elements. Standard error is not compared | | `filters/` |
 | `cgi_bbox_not_numeric` | CGI | Not migrated | | |
 | `cgi_custom_url_line_break` | CGI | Not migrated | | |
 | `cgi_truncated_percent` | CGI | Not migrated | | |
@@ -530,10 +539,11 @@ program builds statement objects directly, executes them and prints the
 result. The expected output comes from
 `generate_test_file 40 query_17 10000000000`. Standard error must be empty.
 
-`plan.md` decides that each case becomes a QL query that runs through the
-interpreter. So every case needs `gen-data`, `gen-exp` and `interp`. The
-translation from C++ to QL is part of each migration step. It must produce the
-same elements in the same order.
+`plan.md` decides that each case becomes a QL query that runs with
+`osm3s_query --db-dir`, which reads the database directly as the old programs
+do. So every case needs `gen-data`, `gen-exp` and `stderr`. The translation
+from C++ to QL is part of each migration step. It must produce the same
+elements in the same order.
 
 Some programs do more than run statements:
 
@@ -1074,29 +1084,19 @@ them as examples. Two are new:
 
 ## Open questions
 
-1. **Options that only change standard error.** `osm3s_query` cases 2 to 17
-   differ only in `--verbose`, `--concise` and `--quiet`. These options change
-   which remarks appear on standard error. `plan.md` says that no step checks
-   the text of standard error. So each group of four would become four
-   identical scenarios, and the new suite would no longer test the options. I
-   recommend a step that checks which kinds of line appear on standard error,
-   such as "standard error has no remarks". It reads only the prefixes that
-   `plan.md` already uses to classify the outcome. The alternative is to
-   migrate one case per group and list the others as not migrated.
-2. **Generated results without header fields.** `generate_test_file` writes
-   the elements inside a bare `<osm>` element, with no header fields. The
-   interpreter writes the full header. `plan.md` compares every header field.
-   I recommend that the step that reads a generated result adds the header that
-   the scenario's database and build give, and says so in its definition. This
-   affects all 427 `statements` cases.
-3. **The area grid.** `make_area_1` to `make_area_3` compare a grid of area
+1. **Generated results without header fields.** `generate_test_file` writes
+   the elements inside a bare `<osm>` element, with no header fields.
+   `osm3s_query` writes the full header. `plan.md` compares every header field.
+   I recommend that the step that reads a generated result adds the standard
+   header, with `osm_base` `mock-up-init` and the `{build}` generator, and says
+   so in its definition. This affects all 427 `statements` cases.
+2. **The area grid.** `make_area_1` to `make_area_3` compare a grid of area
    counts that the C++ program prints. No query writes this format. I
    recommend one QL query per grid with `is_in(lat,lon); out count;` for each
    point, and an expected result with one `count` element per point, taken
    from the old grid. The alternative is to leave these three cases in the old
    suite.
-4. **Area building.** `make_area create` builds areas with `make-area`
-   statements in C++. The same statements can run as a rules file with
-   `osm3s_query --db-dir --rules`, which `plan.md` already plans as the area
-   step. This needs a check that both give the same areas. It is unconfirmed
-   until it runs.
+3. **Area building.** `make_area create` builds areas with `make-area`
+   statements in C++. The same statements could run as a rules file with
+   `osm3s_query --db-dir --rules`. Whether that works without a dispatcher is
+   an open question in `plan.md` that needs a run on the current build.

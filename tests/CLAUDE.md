@@ -108,9 +108,11 @@ Design work starts as a discussion. Do not change files until the user asks.
 
 ### Low-priority topics
 
-- `osm_base` handling is low priority. The legacy tests did not check it, so
-  most questions about it come from the suite's own assumptions. Decide them
-  without asking the user, and mention the decision only in a pass summary.
+- `osm_base` handling is low priority. The legacy tests compare it, but the
+  value is whatever the test passes to `update_database` with `--version`, not
+  something Overpass computes. So most questions about it come from the
+  suite's own assumptions. Decide them without asking the user, and mention the
+  decision only in a pass summary.
 
 ### Keep separate plans separate
 
