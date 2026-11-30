@@ -23,7 +23,7 @@ Feature: User filters
       <?xml version="1.0" encoding="UTF-8"?>
       <osm version="0.6" generator="Overpass API {build}">
       <note>The data included in this document is from www.openstreetmap.org. The data is made available under ODbL.</note>
-      <meta osm_base="2012-09-12T06:55:00Z"/>
+      <meta osm_base="2013-07-01T09:00:00Z"/>
 
         <node id="2" lat="51.0" lon="7.1"/>
 
@@ -51,7 +51,7 @@ Feature: User filters
       <?xml version="1.0" encoding="UTF-8"?>
       <osm version="0.6" generator="Overpass API {build}">
       <note>The data included in this document is from www.openstreetmap.org. The data is made available under ODbL.</note>
-      <meta osm_base="2012-09-12T06:55:00Z"/>
+      <meta osm_base="2013-07-02T09:00:00Z"/>
 
         <node id="1" lat="51.0" lon="7.0"/>
         <node id="2" lat="51.0" lon="7.1"/>
@@ -81,7 +81,7 @@ Feature: User filters
       <?xml version="1.0" encoding="UTF-8"?>
       <osm version="0.6" generator="Overpass API {build}">
       <note>The data included in this document is from www.openstreetmap.org. The data is made available under ODbL.</note>
-      <meta osm_base="2012-09-12T06:55:00Z"/>
+      <meta osm_base="2013-07-02T09:00:00Z"/>
 
 
 
@@ -100,7 +100,7 @@ Feature: User filters
       <?xml version="1.0" encoding="UTF-8"?>
       <osm version="0.6" generator="Overpass API {build}">
       <note>The data included in this document is from www.openstreetmap.org. The data is made available under ODbL.</note>
-      <meta osm_base="2012-09-12T06:55:00Z"/>
+      <meta osm_base="2013-07-01T09:00:00Z"/>
 
         <node id="1" lat="51.0" lon="7.0"/>
 

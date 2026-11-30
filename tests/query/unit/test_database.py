@@ -5,13 +5,16 @@ from pathlib import Path
 import pytest
 
 from lib.database import (
+    DEFAULT_OSM_BASE,
     Database,
     DatabaseBuildError,
     DatabaseType,
+    OsmBaseSetting,
     apply_change,
     build_database,
 )
 from lib.osm3s import BuildIdError, read_build_id
+from lib.osm_base import TimestampError
 from lib.runner import RunLimits
 
 
@@ -128,14 +131,115 @@ def test_import_and_change_use_the_flag_of_the_database_type(
     ] * 2
 
 
-def test_import_and_change_pass_their_own_osm_base_as_version(tmp_path: Path) -> None:
+def _versions(bin_dir: Path) -> list[str]:
+    return [line.rsplit(" ", 1)[1] for line in _arguments(bin_dir)]
+
+
+def _node(timestamp: str | None) -> str:
+    attribute = f' timestamp="{timestamp}"' if timestamp else ""
+    return f'<node id="1" lat="1" lon="1"{attribute}/>'
+
+
+def test_an_override_replaces_the_derived_value_of_import_and_change(
+    tmp_path: Path,
+) -> None:
     _recording_update_database(tmp_path)
-    database = build_database(tmp_path, tmp_path / "db", DatabaseType.META, "", "t1")
-    apply_change(tmp_path, database, "", "t2")
-    assert [line.rsplit(" ", 1)[1] for line in _arguments(tmp_path)] == [
-        "--version=t1",
-        "--version=t2",
-    ]
+    xml = f"<osm>{_node('2013-07-01T09:00:00Z')}</osm>"
+    database = build_database(tmp_path, tmp_path / "db", DatabaseType.META, xml, "t1")
+    apply_change(
+        tmp_path, database, f"<osmChange><create>{xml}</create></osmChange>", "t2"
+    )
+    assert _versions(tmp_path) == ["--version=t1", "--version=t2"]
+    assert database.osm_base == "t2"
+
+
+def test_the_import_derives_osm_base_from_the_newest_timestamp(
+    tmp_path: Path,
+) -> None:
+    _recording_update_database(tmp_path)
+    xml = f"<osm>{_node('2013-07-01T09:00:00Z')}{_node('2013-07-03T09:00:00Z')}</osm>"
+    database = build_database(tmp_path, tmp_path / "db", DatabaseType.ATTIC, xml)
+    assert _versions(tmp_path) == ["--version=2013-07-03T09:00:00Z"]
+    assert database.osm_base == "2013-07-03T09:00:00Z"
+
+
+def test_an_import_without_timestamps_uses_the_default(tmp_path: Path) -> None:
+    _recording_update_database(tmp_path)
+    database = build_database(
+        tmp_path, tmp_path / "db", DatabaseType.BASE, f"<osm>{_node(None)}</osm>"
+    )
+    assert _versions(tmp_path) == [f"--version={DEFAULT_OSM_BASE}"]
+    assert database.osm_base == DEFAULT_OSM_BASE
+
+
+def test_a_change_derives_osm_base_including_deleted_elements(tmp_path: Path) -> None:
+    _recording_update_database(tmp_path)
+    database = build_database(
+        tmp_path,
+        tmp_path / "db",
+        DatabaseType.META,
+        f"<osm>{_node('2013-07-01T09:00:00Z')}</osm>",
+    )
+    osc = (
+        "<osmChange>"
+        f"<modify>{_node('2013-07-02T09:00:00Z')}</modify>"
+        f"<delete>{_node('2013-07-04T09:00:00Z')}</delete>"
+        "</osmChange>"
+    )
+    apply_change(tmp_path, database, osc)
+    assert _versions(tmp_path)[1] == "--version=2013-07-04T09:00:00Z"
+    assert database.osm_base == "2013-07-04T09:00:00Z"
+
+
+def test_a_change_without_timestamps_keeps_the_previous_osm_base(
+    tmp_path: Path,
+) -> None:
+    _recording_update_database(tmp_path)
+    database = build_database(
+        tmp_path,
+        tmp_path / "db",
+        DatabaseType.META,
+        f"<osm>{_node('2013-07-01T09:00:00Z')}</osm>",
+    )
+    apply_change(
+        tmp_path, database, f"<osmChange><create>{_node(None)}</create></osmChange>"
+    )
+    assert _versions(tmp_path) == ["--version=2013-07-01T09:00:00Z"] * 2
+    assert database.osm_base == "2013-07-01T09:00:00Z"
+
+
+def test_a_change_may_move_osm_base_back_if_its_data_is_older(tmp_path: Path) -> None:
+    _recording_update_database(tmp_path)
+    database = build_database(
+        tmp_path,
+        tmp_path / "db",
+        DatabaseType.META,
+        f"<osm>{_node('2013-07-05T09:00:00Z')}</osm>",
+    )
+    apply_change(
+        tmp_path,
+        database,
+        f"<osmChange><create>{_node('2013-07-02T09:00:00Z')}</create></osmChange>",
+    )
+    assert database.osm_base == "2013-07-02T09:00:00Z"
+
+
+def test_an_invalid_timestamp_fails_before_update_database_runs(
+    tmp_path: Path,
+) -> None:
+    _recording_update_database(tmp_path)
+    with pytest.raises(TimestampError, match="2013-07-01"):
+        build_database(
+            tmp_path,
+            tmp_path / "db",
+            DatabaseType.BASE,
+            f"<osm>{_node('2013-07-01')}</osm>",
+        )
+    assert not (tmp_path / "bin" / "calls.log").exists()
+
+
+def test_osm_base_setting_has_no_override_at_first() -> None:
+    assert OsmBaseSetting().override is None
 
 
 def test_build_database_returns_the_new_database(tmp_path: Path) -> None:

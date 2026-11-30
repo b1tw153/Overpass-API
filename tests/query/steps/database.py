@@ -33,7 +33,7 @@ def a_database(
         tmp_path / "db",
         DatabaseType[kind.upper()],
         docstring,
-        osm_base.value,
+        osm_base.override,
         run_settings.start_run(),
     )
 
@@ -47,10 +47,12 @@ def the_change(
     osm_base: OsmBaseSetting,
     docstring: str,
 ) -> None:
-    apply_change(bin_dir, database, docstring, osm_base.value, run_settings.start_run())
+    apply_change(
+        bin_dir, database, docstring, osm_base.override, run_settings.start_run()
+    )
 
 
 @given(parsers.parse(_OSM_BASE_STEP))
 @when(parsers.parse(_OSM_BASE_STEP))
 def the_osm_base_value_is(osm_base: OsmBaseSetting, value: str) -> None:
-    osm_base.value = value
+    osm_base.override = value
