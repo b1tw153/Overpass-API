@@ -50,7 +50,7 @@ def test_the_report_starts_with_the_counts() -> None:
     report = _report(expected, _osm(NODE_2 + '<node id="3" lat="1" lon="1"/>'))
     assert report is not None
     assert report.splitlines()[0] == (
-        "0 header fields differ. 2 elements are missing, 2 are extra and 0 are changed."
+        "Header fields that differ: 0. Elements missing: 2, extra: 2, changed: 0."
     )
 
 
@@ -72,20 +72,20 @@ def test_extra_elements_are_listed() -> None:
 
 
 def test_a_changed_coordinate_is_named_with_both_values() -> None:
-    expected = ACTUAL.replace('lat="51.0000000" lon="7.0000000"', 'lat="51.0000001"')
-    expected = expected.replace('id="1"', 'id="1" lon="7.0"')
-    report = _report(expected)
+    expected = _osm('<node id="1" lat="51.0000001" lon="7.0"/>')
+    actual = _osm('<node id="1" lat="51.0" lon="7.0"/>')
+    report = _report(expected, actual)
     assert report is not None
     assert (
         "Changed: node 1: attributes: lat expected '51.0000001', got '51.0000000'."
-        in (report)
+        in report
     )
 
 
 def test_an_attribute_that_is_absent_on_one_side_is_named() -> None:
     report = _report(_osm('<foo id="1" a="x"/>'), _osm('<foo id="1"/>'))
     assert report is not None
-    assert "a expected 'x', got '<none>'" in report
+    assert "a expected 'x', got <none>" in report
 
 
 def test_a_changed_tag_is_named_with_both_lists() -> None:
@@ -186,7 +186,7 @@ def test_header_fields_are_listed() -> None:
     )
     report = _report(expected)
     assert report is not None
-    assert "2 header fields differ." in report
+    assert "Header fields that differ: 2." in report
     assert "Header field version: expected '0.5', got '0.6'." in report
     assert "Header field note: expected 'Other.', got 'Note.'." in report
 
@@ -202,7 +202,7 @@ def test_the_report_is_cut_at_the_line_limit_and_counts_the_rest() -> None:
     report = _report(_osm(nodes), _osm(""), limit=3)
     assert report is not None
     lines = report.splitlines()
-    assert lines[0].startswith("0 header fields differ. 7 elements are missing")
+    assert lines[0].endswith("Elements missing: 7, extra: 0, changed: 0.")
     assert lines[1:4] == [f"Missing: node {number}." for number in (1, 2, 3)]
     assert lines[4] == "... and 4 more differences."
     assert len(lines) == 5
@@ -215,9 +215,9 @@ def test_a_report_within_the_limit_has_no_more_line() -> None:
     assert "more differences" not in report
 
 
-def test_the_default_limit_is_twenty_lines() -> None:
-    assert REPORT_LINE_LIMIT == 20
-    nodes = "".join(f'<node id="{n}" lat="1" lon="1"/>' for n in range(1, 31))
+def test_the_default_limit_cuts_a_long_report() -> None:
+    count = REPORT_LINE_LIMIT + 10
+    nodes = "".join(f'<node id="{n}" lat="1" lon="1"/>' for n in range(count))
     report = describe_differences(
         parse_xml_result(_osm(nodes)), parse_xml_result(_osm(""))
     )

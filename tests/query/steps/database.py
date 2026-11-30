@@ -18,6 +18,6 @@ def a_base_database(
         db_dir,
         docstring,
         DEFAULT_OSM_BASE,
-        run_settings.limits_for_run(),
+        run_settings.start_run(),
     )
     return db_dir

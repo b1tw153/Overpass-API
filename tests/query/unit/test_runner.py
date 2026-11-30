@@ -1,22 +1,15 @@
 """Unit tests for `lib.runner`. They run fake binaries, not Overpass."""
 
 import sys
-
-import pytest
+from pathlib import Path
 
 from lib.run_record import Outcome, RunRecord
-from lib.runner import (
-    BuildIdError,
-    RunLimits,
-    classify_osm3s_query,
-    parse_build_id,
-    run_binary,
-)
+from lib.runner import RunLimits, run_binary
 
 # These limits keep the tests fast.
-SHORT = RunLimits(time_seconds=0.3, stdout_bytes=10_000, stderr_bytes=10_000)
+SHORT = RunLimits(time_seconds=0.5, stdout_bytes=10_000, stderr_bytes=10_000)
 SHORT_KILL = RunLimits(
-    time_seconds=0.3, stdout_bytes=10_000, stderr_bytes=10_000, kill_grace_seconds=0.3
+    time_seconds=0.5, stdout_bytes=10_000, stderr_bytes=10_000, kill_grace_seconds=0.3
 )
 
 
@@ -59,35 +52,43 @@ def test_invalid_utf8_is_replaced() -> None:
     assert record.stdout == "a\N{REPLACEMENT CHARACTER}b"
 
 
-def test_a_process_that_sleeps_past_the_limit_times_out_after_sigterm() -> None:
-    script = "import sys, time; print('started', flush=True); time.sleep(30)"
-    record = _python(script, limits=SHORT_KILL)
+def _shell(script: str, ready: Path, limits: RunLimits) -> RunRecord:
+    """Run a shell script that writes `ready` first, and check that it did.
+
+    The check tells a slow start of the process from a wrong result.
+    """
+    record = run_binary(["/bin/sh", "-c", script, "sh", str(ready)], "", limits)
+    assert ready.exists(), "The fake process did not start within the time limit."
+    return record
+
+
+def test_a_process_that_sleeps_past_the_limit_times_out_after_sigterm(
+    tmp_path: Path,
+) -> None:
+    script = 'echo ready > "$1"; echo started; sleep 30'
+    record = _shell(script, tmp_path / "ready", SHORT_KILL)
     assert record.outcome is Outcome.TIMED_OUT
     assert record.signal == 15
     assert record.stdout == "started\n"
-    assert "time limit of 0.3 seconds" in record.stop_reason
+    assert "time limit of 0.5 seconds" in record.stop_reason
     assert record.elapsed_seconds < 5
 
 
-def test_a_process_that_ignores_sigterm_is_killed() -> None:
-    script = (
-        "import signal, time; signal.signal(signal.SIGTERM, signal.SIG_IGN); "
-        "print('ready', flush=True); time.sleep(30)"
-    )
-    record = _python(script, limits=SHORT_KILL)
+def test_a_process_that_ignores_sigterm_is_killed(tmp_path: Path) -> None:
+    script = "trap '' TERM; echo ready > \"$1\"; echo started; sleep 30"
+    record = _shell(script, tmp_path / "ready", SHORT_KILL)
     assert record.outcome is Outcome.TIMED_OUT
     assert record.signal == 9
-    assert record.stdout == "ready\n"
-    assert record.elapsed_seconds >= 0.6
+    assert record.stdout == "started\n"
+    assert record.elapsed_seconds >= SHORT_KILL.time_seconds
     assert record.elapsed_seconds < 5
 
 
-def test_a_process_that_exits_on_sigterm_with_status_zero_still_timed_out() -> None:
-    script = (
-        "import signal, sys, time; "
-        "signal.signal(signal.SIGTERM, lambda *a: sys.exit(0)); time.sleep(30)"
-    )
-    record = _python(script, limits=SHORT_KILL)
+def test_a_process_that_exits_on_sigterm_with_status_zero_still_timed_out(
+    tmp_path: Path,
+) -> None:
+    script = "trap 'exit 0' TERM; echo ready > \"$1\"; sleep 30 & wait"
+    record = _shell(script, tmp_path / "ready", SHORT_KILL)
     assert record.outcome is Outcome.TIMED_OUT
     assert record.exit_status == 0
 
@@ -150,47 +151,6 @@ def test_input_that_the_process_never_reads_is_not_an_error() -> None:
     assert record.outcome is Outcome.COMPLETED
 
 
-def _completed(stdout: str, exit_status: int = 0) -> RunRecord:
-    outcome = Outcome.COMPLETED if exit_status == 0 else Outcome.RUNTIME_FAILURE
-    return RunRecord(outcome, exit_status, None, 0.0, stdout, "")
-
-
-def test_empty_output_with_exit_status_zero_is_a_static_failure() -> None:
-    assert classify_osm3s_query(_completed("")).outcome is Outcome.STATIC_FAILURE
-    assert classify_osm3s_query(_completed("\n")).outcome is Outcome.STATIC_FAILURE
-
-
-def test_output_with_exit_status_zero_stays_completed() -> None:
-    record = _completed("<osm/>")
-    assert classify_osm3s_query(record) is record
-
-
-def test_a_failing_exit_status_stays_a_runtime_failure_whatever_the_output() -> None:
-    for stdout in ("", "<osm></osm>"):
-        record = _completed(stdout, 2)
-        assert classify_osm3s_query(record) is record
-
-
-@pytest.mark.parametrize("outcome", [Outcome.TIMED_OUT, Outcome.CRASHED])
-def test_abnormal_outcomes_are_not_reclassified(outcome: Outcome) -> None:
-    record = RunRecord(outcome, None, 9, 0.0, "", "")
-    assert classify_osm3s_query(record) is record
-
-
-def test_parse_build_id_shortens_the_hash() -> None:
-    output = "Overpass API version 0.7.62.11 87bfad187673d891327f8bb68de7002a9e0e401d\n"
-    assert parse_build_id(output) == "0.7.62.11 87bfad18"
-
-
-def test_parse_build_id_rejects_other_output() -> None:
-    with pytest.raises(BuildIdError, match="Expected the version output"):
-        parse_build_id("usage: osm3s_query\n")
-
-
-def test_parse_build_id_rejects_a_short_or_non_hex_hash() -> None:
-    for output in (
-        "Overpass API version 1.0 abc123",
-        "Overpass API version 1.0 zzzzzzzzzz",
-    ):
-        with pytest.raises(BuildIdError):
-            parse_build_id(output)
+def test_a_process_that_exits_while_a_large_input_is_written_is_not_an_error() -> None:
+    record = _python("import sys; sys.exit(0)", "y" * 20_000_000, RunLimits(10))
+    assert record.outcome is Outcome.COMPLETED

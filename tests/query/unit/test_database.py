@@ -5,7 +5,8 @@ from pathlib import Path
 import pytest
 
 from lib.database import DatabaseBuildError, build_base_database
-from lib.runner import BuildIdError, RunLimits, read_build_id
+from lib.osm3s import BuildIdError, read_build_id
+from lib.runner import RunLimits
 
 
 def _fake_binary(bin_dir: Path, name: str, script: str) -> None:
