@@ -345,6 +345,20 @@ order, Overpass does not define the order of elements within each type. The chec
 their order. The order of the types is still checked. With the `asc` sort order,
 the full order is checked.
 
+The CGI headers have two exceptions. Header names are compared without regard to
+case, and the order of the headers is not compared. HTTP gives no meaning to
+either.
+
+XML and JSON share one model of elements, because they carry the same content.
+Each has its own parser, because they differ in a few ways, such as where
+the error indication appears.
+CSV has its own model of a header and rows. Popup has its own model of
+categories and entries.
+
+A failed check reports which elements are missing, which are extra and which
+parts changed. This is necessary for large results, where a text diff would be
+unreadable.
+
 ### Derived elements
 
 A derived element is an element that a query creates instead of reading it from
@@ -367,16 +381,6 @@ define the order of derived elements that share an ID, so the comparison does
 not check their order among themselves. This is a second exception to the order
 check. These assumptions about duplicate IDs will be tested during the
 implementation.
-
-The CGI headers have two exceptions. Header names are compared without regard to
-case, and the order of the headers is not compared. HTTP gives no meaning to
-either.
-
-XML and JSON share one model of elements, because they carry the same content.
-Each has its own parser, because they differ in a few ways, such as where
-the error indication appears.
-CSV has its own model of a header and rows. Popup has its own model of
-categories and entries.
 
 ### Header fields
 
@@ -409,10 +413,6 @@ The old suite removes the version and hash from its output with `sed` before
 comparing. The new suite checks them instead.
 
 `{build}` is the only placeholder for now.
-
-A failed check reports which elements are missing, which are extra and which
-parts changed. This is necessary for large results, where a text diff would be
-unreadable.
 
 ### Failure indications
 
