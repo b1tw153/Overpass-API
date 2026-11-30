@@ -1,0 +1,75 @@
+"""Runs a generator binary of the old suite and returns the OSM XML it writes."""
+
+from pathlib import Path
+
+from lib.run_record import Outcome
+from lib.runner import RunLimits, run_binary
+
+SIZE_PARAMETER = "size"
+"""The only parameter that a generator takes so far. It is the first argument."""
+
+
+class GeneratorError(Exception):
+    """A generator step is not valid, or the generator did not complete."""
+
+
+def run_generator(
+    bin_dir: Path,
+    name: str,
+    parameters: list[list[str]],
+    limits: RunLimits | None = None,
+) -> str:
+    """Run the generator `test-bin/<name>` and return its standard output.
+
+    Args:
+        bin_dir: The directory that holds `test-bin/`.
+        name: The file name of the generator in `test-bin/`.
+        parameters: The rows of the table of the step, each with a name and a
+            value. The only name allowed is `size`, and the table must have
+            exactly one such row. Its value is the argument of the generator.
+        limits: The time and output limits of the run. The defaults apply if
+            None.
+
+    Returns:
+        The standard output of the generator, which is OSM XML.
+
+    Raises:
+        GeneratorError: If the name or the table is not valid, or if the
+            generator does not complete, including when it reaches a limit. The
+            message holds the diagnosis of the run.
+    """
+    size = _read_size(parameters)
+    program = bin_dir / "test-bin" / name
+    if Path(name).name != name or not program.is_file():
+        raise GeneratorError(
+            f"The generator {name!r} does not exist in {bin_dir / 'test-bin'}."
+        )
+    record = run_binary([str(program), size], "", limits)
+    if record.outcome is not Outcome.COMPLETED:
+        raise GeneratorError(
+            f"The generator {name} {size} did not complete.\n{record.diagnosis()}"
+        )
+    return record.stdout
+
+
+def _read_size(parameters: list[list[str]]) -> str:
+    """Return the value of the `size` row, or raise if the table is not valid."""
+    values: dict[str, str] = {}
+    for row in parameters:
+        if len(row) != 2:
+            raise GeneratorError(
+                f"Each row of the generator table needs a name and a value, "
+                f"but got {row!r}."
+            )
+        key, value = row
+        if key != SIZE_PARAMETER:
+            raise GeneratorError(
+                f"The generator table has the parameter {key!r}. "
+                f"Only {SIZE_PARAMETER!r} is supported."
+            )
+        if key in values:
+            raise GeneratorError(f"The generator table has {key!r} twice.")
+        values[key] = value
+    if SIZE_PARAMETER not in values:
+        raise GeneratorError(f"The generator table needs a row for {SIZE_PARAMETER!r}.")
+    return values[SIZE_PARAMETER]
