@@ -75,6 +75,7 @@ Feature: User filters
       out;
       """
     Then the query completes
+    # The result holds no elements.
     And the XML result is
       """
       <?xml version="1.0" encoding="UTF-8"?>
