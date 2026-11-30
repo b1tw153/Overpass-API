@@ -4,7 +4,7 @@ import enum
 from dataclasses import dataclass
 from pathlib import Path
 
-from lib.osm_base import TimestampError, newest_timestamp
+from lib.osm_base import TimestampError, newest_timestamp, parse_timestamp
 from lib.run_record import Outcome
 from lib.runner import RunLimits, run_binary
 
@@ -122,6 +122,8 @@ def apply_change(
     The database then reports the newest timestamp of the elements in `osc`,
     including those in `delete`, as `osm_base`. If no element has a timestamp,
     the value stays as it was.
+    Without an override, the newest timestamp must not be older than the
+    current `osm_base`.
 
     Args:
         bin_dir: The directory that holds `bin/update_database`.
@@ -143,7 +145,11 @@ def apply_change(
     """
     number = database.changes_applied + 1
     osm_base = _choose_osm_base(
-        osm_base_override, osc, f"Change {number}", database.osm_base
+        osm_base_override,
+        osc,
+        f"Change {number}",
+        database.osm_base,
+        check_not_older=True,
     )
     _run_update(
         bin_dir,
@@ -157,15 +163,23 @@ def apply_change(
     database.osm_base = osm_base
 
 
-def _choose_osm_base(override: str | None, text: str, where: str, fallback: str) -> str:
+def _choose_osm_base(
+    override: str | None,
+    text: str,
+    where: str,
+    fallback: str,
+    check_not_older: bool = False,
+) -> str:
     """Return the `osm_base` value for an import or a change with data `text`.
 
     An explicit `override`, even an empty one, wins over the newest timestamp
     in `text`. Without either, the value is `fallback`.
 
     Raises:
-        DatabaseBuildError: If a timestamp in `text` is not valid. `where`
-            names the data in the message.
+        DatabaseBuildError: If a timestamp in `text` is not valid, or if
+            `check_not_older` is true, there is no override and the newest
+            timestamp is older than `fallback`. `where` names the data in the
+            message.
     """
     if override is not None:
         return override
@@ -173,7 +187,25 @@ def _choose_osm_base(override: str | None, text: str, where: str, fallback: str)
         derived = newest_timestamp(text)
     except TimestampError as error:
         raise DatabaseBuildError(f"{where}: {error}\nInput:\n{text}") from error
-    return derived if derived is not None else fallback
+    if derived is None:
+        return fallback
+    if check_not_older and _is_older(derived, fallback, where, text):
+        raise DatabaseBuildError(
+            f"{where} has newest timestamp {derived}, which is older than the "
+            f"current osm_base {fallback}. The timestamps of a change must not "
+            f"go back in time.\nInput:\n{text}"
+        )
+    return derived
+
+
+def _is_older(timestamp: str, reference: str, where: str, text: str) -> bool:
+    """Tell whether `timestamp` is earlier than `reference`, compared as times."""
+    try:
+        return parse_timestamp(timestamp, where) < parse_timestamp(
+            reference, "The current osm_base"
+        )
+    except TimestampError as error:
+        raise DatabaseBuildError(f"{where}: {error}\nInput:\n{text}") from error
 
 
 def _run_update(

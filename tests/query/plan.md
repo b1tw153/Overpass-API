@@ -553,8 +553,8 @@ in one of these ways:
   ```
 
   Few cases need it. The expected result writes the value literally. A change
-  whose timestamps are all older than the current value moves `osm_base` back.
-  Replication would not do this, but no test depends on it.
+  whose newest timestamp is older than the current value is an error in the
+  test data.
 - **`areas`** is written when areas are built. In dispatcher mode it is the
   `osm_base` value at that time. The expected result writes the value literally.
 - **`generator`** holds the version and source hash of the build, as in
