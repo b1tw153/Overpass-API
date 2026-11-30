@@ -288,6 +288,14 @@ def test_text_that_is_not_xml_names_the_data(tmp_path: Path) -> None:
         build_database(tmp_path, tmp_path / "db", DatabaseType.BASE, "<osm>")
 
 
+def test_a_change_that_is_not_xml_names_the_change(tmp_path: Path) -> None:
+    _recording_update_database(tmp_path)
+    database = build_database(tmp_path, tmp_path / "db", DatabaseType.BASE, "<osm/>")
+    with pytest.raises(DatabaseBuildError, match="Change 1: .*not well-formed"):
+        apply_change(tmp_path, database, "<osmChange>")
+    assert database.changes_applied == 0
+
+
 def test_an_empty_override_is_used_and_not_ignored(tmp_path: Path) -> None:
     _recording_update_database(tmp_path)
     xml = f"<osm>{_node('2013-07-01T09:00:00Z')}</osm>"

@@ -228,6 +228,13 @@ sets the flags for `update_database`: none, `--meta` or `--keep-attic`. One step
 definition covers the three types, because only the flag differs. The database
 keeps its type, so later changes use the same flag.
 
+The test data lists nodes first, then ways, then relations, as real data does.
+In an OSM change file the order holds across its `create`, `modify` and
+`delete` blocks. `update_database` silently drops a node that comes after a way
+in a change, so the suite rejects test data in any other order before it runs
+`update_database`. The error names the starting data or the number of the
+change, and the element that is out of order.
+
 After the starting data, a scenario can apply changes. Each change is a
 docstring in OSC format, the OSM change format. Changes apply in order. This is
 how a scenario builds the history of an attic database. It also lets a scenario
@@ -508,6 +515,27 @@ order of elements first differs. Elements are matched by type and ID. The report
 starts with a line that counts each kind of difference. It is cut at 20 lines,
 and each value at 200 characters, with a count of what was left out. This is necessary for large results, where a text diff would be
 unreadable.
+
+### Actions
+
+A `[diff:…]` or `[adiff:…]` query writes actions instead of elements. Each
+`action` element has a type:
+
+- `create` holds the new element directly.
+- `modify` holds `old` and `new`, each with one element of the same type and
+  ID.
+- `delete` holds `old` with the last version of the element. With `adiff` it
+  also holds `new` with a deleted element: `visible="false"`, no coordinates,
+  no tags or members, and metadata only under `out meta`.
+
+The output modes `ids`, `skel`, `tags`, `body` and `meta` change only the
+elements inside the actions. A query with no change in its time range writes no
+actions. Output with both actions and plain elements is an error.
+
+An action is identified by the type and ID of its element. Actions are compared
+in order, like elements. The report names missing, extra and changed actions,
+and the part of a changed action that differs. Its first line counts the
+actions only when either result has actions.
 
 ### Derived elements
 
