@@ -224,7 +224,9 @@ code, and they depend on almost none of the code under test. We will not write
 new generators in C++.
 
 The word `base`, `meta` or `attic` in the step selects the database type. It
-sets the flags for `update_database`: none, `--meta` or `--keep-attic`.
+sets the flags for `update_database`: none, `--meta` or `--keep-attic`. One step
+definition covers the three types, because only the flag differs. The database
+keeps its type, so later changes use the same flag.
 
 After the starting data, a scenario can apply changes. Each change is a
 docstring in OSC format, the OSM change format. Changes apply in order. This is
@@ -237,6 +239,10 @@ And the change
   <osmChange> … </osmChange>
   """
 ```
+
+The change step works as a `Given` or a `When`, so a scenario can run a query,
+apply a change and run the query again. A step that needs a database fails with
+a clear message when no database step came before it.
 
 Area queries need an area database. A further step will build it from a rules
 file. The step runs `osm3s_query --db-dir --rules`, which writes the area
@@ -533,11 +539,20 @@ in one of these ways:
 
 - **Fixed text** is written literally in the expected result. Examples are
   `version="0.6"` and the copyright note.
-- **`osm_base`** is set by the suite. The import step and each change step pass
-  `--version=<value>` to `update_database`. A scenario that does not care gets the
-  default value `2012-09-12T06:55:00Z`. A scenario can set its own value with a step, for example
-  to check that a change updates `osm_base`. The expected result writes the
-  value literally.
+- **`osm_base`** comes from the data. For each import and each change, it is
+  the newest `timestamp` of the nodes, ways and relations in that file,
+  including elements inside `delete`. The suite passes it to `update_database`
+  as `--version=<value>`. Timestamps are compared as times, and a timestamp that
+  is not of the form `YYYY-MM-DDTHH:MM:SSZ` is an error. When no element has a
+  timestamp, the starting data gets the default `2012-09-12T06:55:00Z`, and a
+  change keeps the previous value, as an empty replication diff would. A step
+  overrides the value from the data for all later imports and changes:
+
+  ```gherkin
+  Given the osm_base value of later imports and changes is "2013-07-01T09:00:00Z"
+  ```
+
+  Few cases need it. The expected result writes the value literally.
 - **`areas`** is written when areas are built. In dispatcher mode it is the
   `osm_base` value at that time. The expected result writes the value literally.
 - **`generator`** holds the version and source hash of the build, as in
@@ -577,9 +592,13 @@ error. Runs of the build v0.7.62.11 show the following:
 A missing database directory also gives exit status 1, with only the header and
 the footer.
 
-The code suggests that a query that runs out of memory exits with status 0. A
-run that does not stop the query was not caused on small data. Neither has been
-seen on the build.
+The code suggests that a query that runs out of memory exits with status 0.
+This has not been seen on the build.
+
+`out meta` on a base database is a runtime error that does not stop the query.
+`osm3s_query` writes `runtime error: open64: … user_data.bin` to standard error,
+writes output and exits with status 0. By the rule below it counts as completed.
+Pass 4 deals with this.
 
 The suite classifies the outcome of `osm3s_query` from the exit status, the
 signal and whether standard output is empty. It does not read standard error:
@@ -668,11 +687,14 @@ be reviewed on its own. Each pass includes unit tests for the code it adds to
 | 1 | The project skeleton, the `--bin-dir` option, the run wrapper and run record for `osm3s_query`, a base database from a docstring, the XML parser and strict comparison, and one feature to show that it all works |
 | 2 | Time and output limits, the outcome steps, and reports of what differs |
 | 3 | Change steps, meta and attic databases, and the handling of `osm_base` |
-| 4 | The interpreter: the dispatcher, request headers and defaults, the split of CGI headers from the body, and the headers step |
-| 5 | JSON, then CSV, then popup. Each format is its own pass |
-| 6 | Generators, and expected results from files and generators |
-| 7 | Areas |
-| 8 | Tags, scenario IDs, automatic markers and the known-failure list |
+| 4 | Reading the standard error of `osm3s_query`, so that a runtime error that does not stop the query is not taken for a completed query. The design is settled with the user first |
+| 5 | `diff` and `adiff` output: `action` elements with their type, `old` and `new` children, and deleted elements written with `visible="false"` and without coordinates |
+| 6 | Geometry output: the `bounds` element of a global `[bbox:]`, and `out bb`, `out center` and `out geom` |
+| 7 | The interpreter: the dispatcher, request headers and defaults, the split of CGI headers from the body, and the headers step |
+| 8 | JSON, then CSV, then popup. Each format is its own pass |
+| 9 | Generators, and expected results from files and generators |
+| 10 | Areas |
+| 11 | Tags, scenario IDs, automatic markers and the known-failure list |
 
 ### Roles in each pass
 
@@ -713,7 +735,8 @@ then use the install directory through `--bin-dir`.
   apart.
 - How to tell a CSV query with empty output from a static failure without
   reading standard error. This must be decided before the CSV pass.
-- The wording of the step that sets `osm_base`.
+- Whether `osm_base` may move back when a change holds only older timestamps.
+  It does now, by the rule above. Replication never moves it back.
 - Which `areas` value `osm3s_query --db-dir --rules` writes, since it builds
   areas without a dispatcher.
 - The wording of the step that builds areas.
