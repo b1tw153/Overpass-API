@@ -1,19 +1,22 @@
 """pytest configuration: the `--bin-dir` option and shared fixtures."""
 
 import math
+from collections.abc import Callable
 from pathlib import Path
 
 import pytest
 
-from lib.database import Database, OsmBaseSetting
+from lib.database import Database
 from lib.osm3s import read_build_id
 from lib.run_settings import RunSettings
 from lib.runner import DEFAULT_TIME_LIMIT_SECONDS, RunLimits
+from lib.scenario_tags import apply_tag, check_scenario_tags, tags_of
 
 pytest_plugins = [
     "steps.database",
     "steps.limits",
     "steps.query",
+    "steps.standard_error",
     "steps.xml_result",
 ]
 
@@ -113,13 +116,25 @@ def database() -> Database:
     )
 
 
-@pytest.fixture
-def osm_base() -> OsmBaseSetting:
-    """The explicit `osm_base` value of the current scenario, if it sets one."""
-    return OsmBaseSetting()
-
-
 @pytest.fixture(scope="session")
 def build_id(bin_dir: Path, default_limits: RunLimits) -> str:
     """The version and source hash prefix of the build, read once."""
     return read_build_id(bin_dir, default_limits)
+
+
+def pytest_bdd_apply_tag(tag: str, function: Callable[..., object]) -> bool:
+    """Read the tags of a scenario as data instead of as pytest markers."""
+    apply_tag(tag, function)
+    return True
+
+
+@pytest.hookimpl(tryfirst=True)
+def pytest_collection_modifyitems(items: list[pytest.Item]) -> None:
+    """Fail collection if a scenario has no ID, a repeated ID or an unknown tag."""
+    problems = check_scenario_tags(
+        (item.obj.__doc__ or item.name, tags_of(item.obj))
+        for item in items
+        if isinstance(item, pytest.Function)
+    )
+    if problems:
+        raise pytest.UsageError("Invalid scenario tags:\n" + "\n".join(problems))

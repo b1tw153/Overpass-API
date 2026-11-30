@@ -17,11 +17,11 @@ DEFAULT_TIME_LIMIT_SECONDS = 60.0
 KILL_GRACE_SECONDS = 5.0
 """The time between SIGTERM and SIGKILL when a run is stopped."""
 
-STDOUT_LIMIT_BYTES = 64 * 1024 * 1024
-"""The size limit of standard output. The largest expected result is about 1 MB."""
+STDOUT_LIMIT_BYTES = 10 * 1024 * 1024
+"""The size limit of standard output, as in the old `regressions` runner."""
 
-STDERR_LIMIT_BYTES = 8 * 1024 * 1024
-"""The size limit of standard error. Normal runs write a few lines."""
+STDERR_LIMIT_BYTES = 10 * 1024 * 1024
+"""The size limit of standard error, the same as for standard output."""
 
 _READ_CHUNK_BYTES = 64 * 1024
 
