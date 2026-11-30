@@ -1,5 +1,7 @@
-"""Builds Overpass databases from OSM XML."""
+"""Builds Overpass databases from OSM XML and applies changes to them."""
 
+import enum
+from dataclasses import dataclass
 from pathlib import Path
 
 from lib.run_record import Outcome
@@ -10,27 +12,70 @@ DEFAULT_OSM_BASE = "2012-09-12T06:55:00Z"
 
 
 class DatabaseBuildError(Exception):
-    """The import of OSM XML into a database failed."""
+    """The import of OSM XML or the application of a change failed."""
 
 
-def build_base_database(
+class DatabaseType(enum.Enum):
+    """The kind of data a database holds.
+
+    The value is the flag that `update_database` needs for the type. A base
+    database holds the current elements only and needs no flag. A meta
+    database also holds metadata such as version, timestamp and user. An attic
+    database also holds earlier versions of elements, and it holds metadata
+    too.
+    """
+
+    BASE = ""
+    META = "--meta"
+    ATTIC = "--keep-attic"
+
+    @property
+    def flags(self) -> list[str]:
+        """The `update_database` arguments for this type."""
+        return [self.value] if self.value else []
+
+
+@dataclass(frozen=True)
+class Database:
+    """A database directory and the type that all its updates use."""
+
+    path: Path
+    type: DatabaseType
+
+
+class OsmBaseSetting:
+    """The `osm_base` value for the next imports and changes of a scenario.
+
+    A scenario starts with `DEFAULT_OSM_BASE`. Setting a value affects the
+    imports and changes that come after it.
+    """
+
+    def __init__(self) -> None:
+        """Start with the default value."""
+        self.value = DEFAULT_OSM_BASE
+
+
+def build_database(
     bin_dir: Path,
     db_dir: Path,
+    db_type: DatabaseType,
     osm_xml: str,
     osm_base: str = DEFAULT_OSM_BASE,
     limits: RunLimits | None = None,
-) -> None:
-    """Create `db_dir` and import `osm_xml` into a new base database there.
-
-    A base database holds the current elements only, without metadata.
+) -> Database:
+    """Create `db_dir` and import `osm_xml` into a new database of `db_type`.
 
     Args:
         bin_dir: The directory that holds `bin/update_database`.
         db_dir: The database directory. It must not exist yet.
+        db_type: The type of the database. Later changes use the same type.
         osm_xml: The elements to import, in OSM XML.
         osm_base: The timestamp that the database reports as `osm_base`.
         limits: The time and output limits of the import. The defaults apply
             if None.
+
+    Returns:
+        The new database.
 
     Raises:
         DatabaseBuildError: If `update_database` does not complete, including
@@ -38,16 +83,58 @@ def build_base_database(
             run and the input.
     """
     db_dir.mkdir(parents=True)
+    database = Database(db_dir, db_type)
+    _run_update(bin_dir, database, osm_xml, osm_base, limits, "The import")
+    return database
+
+
+def apply_change(
+    bin_dir: Path,
+    database: Database,
+    osc: str,
+    osm_base: str = DEFAULT_OSM_BASE,
+    limits: RunLimits | None = None,
+) -> None:
+    """Apply a change in OSC format to `database`.
+
+    Args:
+        bin_dir: The directory that holds `bin/update_database`.
+        database: The database to change. The change uses its type.
+        osc: The change, in OSC format, which is an `osmChange` element with
+            `create`, `modify` and `delete` parts.
+        osm_base: The timestamp that the database reports as `osm_base` after
+            the change.
+        limits: The time and output limits of the change. The defaults apply
+            if None.
+
+    Raises:
+        DatabaseBuildError: If `update_database` does not complete, including
+            when it reaches a limit. The message holds the diagnosis of the
+            run and the input.
+    """
+    _run_update(bin_dir, database, osc, osm_base, limits, "The change")
+
+
+def _run_update(
+    bin_dir: Path,
+    database: Database,
+    text: str,
+    osm_base: str,
+    limits: RunLimits | None,
+    what: str,
+) -> None:
+    """Run `update_database` on `database` with `text` on standard input."""
     record = run_binary(
         [
             str(bin_dir / "bin" / "update_database"),
-            f"--db-dir={db_dir}/",
+            f"--db-dir={database.path}/",
+            *database.type.flags,
             f"--version={osm_base}",
         ],
-        osm_xml.strip(),
+        text.strip(),
         limits,
     )
     if record.outcome is not Outcome.COMPLETED:
         raise DatabaseBuildError(
-            f"update_database failed.\n{record.diagnosis()}\nInput:\n{osm_xml}"
+            f"{what} with update_database failed.\n{record.diagnosis()}\nInput:\n{text}"
         )

@@ -14,12 +14,15 @@ DECIMAL_PLACES = 7
 UNITS_PER_DEGREE = 10**DECIMAL_PLACES
 """The number of whole units of 0.0000001 degrees in one degree."""
 
+META_ATTRIBUTES = frozenset({"version", "timestamp", "changeset", "uid", "user"})
+"""The metadata attributes that `out meta` adds to nodes, ways and relations."""
+
 ALLOWED_ATTRIBUTES = {
     "osm": frozenset({"version", "generator"}),
     "note": frozenset(),
-    "node": frozenset({"id", "lat", "lon"}),
-    "way": frozenset({"id"}),
-    "relation": frozenset({"id"}),
+    "node": frozenset({"id", "lat", "lon"}) | META_ATTRIBUTES,
+    "way": frozenset({"id"}) | META_ATTRIBUTES,
+    "relation": frozenset({"id"}) | META_ATTRIBUTES,
     "tag": frozenset({"k", "v"}),
     "nd": frozenset({"ref"}),
     "member": frozenset({"type", "ref", "role"}),

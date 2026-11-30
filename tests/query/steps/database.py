@@ -1,23 +1,56 @@
-"""Steps that set up the starting data."""
+"""Steps that set up the starting data, apply changes and set `osm_base`."""
 
 from pathlib import Path
 
-from pytest_bdd import given
+from pytest_bdd import given, parsers, when
 
-from lib.database import DEFAULT_OSM_BASE, build_base_database
+from lib.database import (
+    Database,
+    DatabaseType,
+    OsmBaseSetting,
+    apply_change,
+    build_database,
+)
 from lib.run_settings import RunSettings
 
+_OSM_BASE_STEP = 'the osm_base value of later imports and changes is "{value}"'
 
-@given("a base database with", target_fixture="db_dir")
-def a_base_database(
-    bin_dir: Path, tmp_path: Path, run_settings: RunSettings, docstring: str
-) -> Path:
-    db_dir = tmp_path / "db"
-    build_base_database(
+
+@given(
+    parsers.re(r"(?P<kind>a base|a meta|an attic) database with"),
+    target_fixture="database",
+)
+def a_database(
+    kind: str,
+    bin_dir: Path,
+    tmp_path: Path,
+    run_settings: RunSettings,
+    osm_base: OsmBaseSetting,
+    docstring: str,
+) -> Database:
+    return build_database(
         bin_dir,
-        db_dir,
+        tmp_path / "db",
+        DatabaseType[kind.split()[1].upper()],
         docstring,
-        DEFAULT_OSM_BASE,
+        osm_base.value,
         run_settings.start_run(),
     )
-    return db_dir
+
+
+@given("the change")
+@when("the change")
+def the_change(
+    bin_dir: Path,
+    database: Database,
+    run_settings: RunSettings,
+    osm_base: OsmBaseSetting,
+    docstring: str,
+) -> None:
+    apply_change(bin_dir, database, docstring, osm_base.value, run_settings.start_run())
+
+
+@given(parsers.parse(_OSM_BASE_STEP))
+@when(parsers.parse(_OSM_BASE_STEP))
+def the_osm_base_value_is(osm_base: OsmBaseSetting, value: str) -> None:
+    osm_base.value = value
