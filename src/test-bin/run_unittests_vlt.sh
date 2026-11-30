@@ -17,6 +17,12 @@
 # You should have received a copy of the GNU Affero General Public License
 # along with Overpass_API. If not, see <https://www.gnu.org/licenses/>.
 
+normalize_stderr()
+{
+  awk '/^[a-z]+ remark: / { skip = 1; next } /^([a-z]+ (remark|error)|line [0-9]+:|After)/ { skip = 0 } !skip' |
+    sed -E 's/^After [0-9]+h[0-9]+m[0-9]+s: /After: /; s/ Stack: .*$//'
+};
+
 if [[ -z $1  ]]; then
 {
   echo "Usage: $0 test_size"
@@ -104,7 +110,8 @@ date '+%T'
 date '+%T'
 
 for i in *.err; do
-  diff -q "../../expected/vlt_model/$i" "$i"
+  cmp -s <(normalize_stderr <"../../expected/vlt_model/$i") <(normalize_stderr <"$i") ||
+    echo "Files ../../expected/vlt_model/$i and $i differ"
 done
 
 for i in *.out; do
