@@ -20,9 +20,12 @@ META_ATTRIBUTES = frozenset({"version", "timestamp", "changeset", "uid", "user"}
 ALLOWED_ATTRIBUTES = {
     "osm": frozenset({"version", "generator"}),
     "note": frozenset(),
-    "node": frozenset({"id", "lat", "lon"}) | META_ATTRIBUTES,
-    "way": frozenset({"id"}) | META_ATTRIBUTES,
-    "relation": frozenset({"id"}) | META_ATTRIBUTES,
+    "action": frozenset({"type"}),
+    "old": frozenset(),
+    "new": frozenset(),
+    "node": frozenset({"id", "lat", "lon", "visible"}) | META_ATTRIBUTES,
+    "way": frozenset({"id", "visible"}) | META_ATTRIBUTES,
+    "relation": frozenset({"id", "visible"}) | META_ATTRIBUTES,
     "tag": frozenset({"k", "v"}),
     "nd": frozenset({"ref"}),
     "member": frozenset({"type", "ref", "role"}),
@@ -30,12 +33,23 @@ ALLOWED_ATTRIBUTES = {
 """The attributes that the model carries. Any other attribute is an error.
 
 Nodes, ways and relations also allow the attributes in `META_ATTRIBUTES`.
+They list `visible` too, but the parser accepts it only on the `new` element of
+a `delete` action.
 Derived elements and `meta` are not listed. Derived elements keep all their
 attributes, and so does `meta`.
 """
 
 UNSUPPORTED_CHILDREN = frozenset({"remark", "bounds"})
 """Children of `osm` that the parser does not support yet."""
+
+ACTION_TYPES = frozenset({"create", "modify", "delete"})
+"""The values of the `type` attribute of an `action` element."""
+
+_WRAPPERS = {
+    "modify": [["old", "new"]],
+    "delete": [["old"], ["old", "new"]],
+}
+"""The children that a `modify` or `delete` action may hold, in order."""
 
 _PLAIN_DECIMAL = re.compile(r"[+-]?\d+(\.\d+)?")
 
@@ -71,6 +85,29 @@ class Element:
 
 
 @dataclass(frozen=True)
+class Action:
+    """One `action` element of a `diff` or `adiff` result.
+
+    `create` has only `new`, the new element. `modify` has `old` and `new`.
+    `delete` has `old`, the last version, and with `adiff` also `new`, a
+    deleted element: it has `visible="false"` and no coordinates, tags, node
+    references or members.
+    """
+
+    type: str
+    old: Element | None = None
+    new: Element | None = None
+
+    @property
+    def subject(self) -> Element:
+        """The element that the action concerns: `old` if present, else `new`."""
+        element = self.old if self.old is not None else self.new
+        if element is None:
+            raise ValueError("An action needs an old or a new element.")
+        return element
+
+
+@dataclass(frozen=True)
 class Header:
     """The header fields of a result.
 
@@ -86,10 +123,15 @@ class Header:
 
 @dataclass(frozen=True)
 class XmlResult:
-    """A parsed result: the header and the elements in output order."""
+    """A parsed result: the header and the body in output order.
+
+    The body of a `diff` or `adiff` result is a list of actions. The body of
+    any other result is a list of elements. A result never has both.
+    """
 
     header: Header
     elements: list[Element]
+    actions: list[Action] = field(default_factory=list)
 
 
 def parse_xml_result(text: str) -> XmlResult:
@@ -102,8 +144,15 @@ def parse_xml_result(text: str) -> XmlResult:
         XmlResultError: If the text is not well-formed XML, if the root element
             is not `osm` with the attributes `version` and `generator`, if
             `note` or `meta` appears twice, if a child of `osm` is not
-            supported, or if an element has an attribute or a child that the
-            model does not carry.
+            supported, if an element has an attribute or a child that the
+            model does not carry, if the body mixes elements and actions, or if
+            an action is malformed. An action is malformed if its type is not
+            `create`, `modify` or `delete`, if it lacks the `old` or `new`
+            element that its type needs or has one that its type does not
+            allow, if `old` and `new` are not the same element, or if
+            `visible` appears anywhere but on the `new` element of a `delete`
+            action. That element must have `visible="false"` and no
+            coordinates and no children.
     """
     try:
         root = ET.fromstring(text.strip())
@@ -117,6 +166,7 @@ def parse_xml_result(text: str) -> XmlResult:
     note: str | None = None
     meta: dict[str, str] | None = None
     elements: list[Element] = []
+    actions: list[Action] = []
     for child in root:
         if child.tag == "note":
             if note is not None:
@@ -133,15 +183,22 @@ def parse_xml_result(text: str) -> XmlResult:
             raise XmlResultError(
                 f"The element <{child.tag}> in <osm> is not supported."
             )
+        elif child.tag == "action":
+            actions.append(_parse_action(child))
         else:
             elements.append(_parse_element(child))
+    if elements and actions:
+        raise XmlResultError(
+            "The body has both <action> elements and other elements, "
+            "which Overpass never writes."
+        )
     header = Header(
         version=root.attrib["version"],
         generator=root.attrib["generator"],
         note=note,
         meta=meta if meta is not None else {},
     )
-    return XmlResult(header, elements)
+    return XmlResult(header, elements, actions)
 
 
 def _check_plain_text(node: ET.Element, allow_text: bool) -> None:
@@ -181,9 +238,80 @@ def _check_attributes(node: ET.Element, required: set[str] | None = None) -> Non
             raise XmlResultError(f"The element <{node.tag}> has no {name} attribute.")
 
 
-def _parse_element(node: ET.Element) -> Element:
-    """Parse a node, way, relation or derived element."""
+def _parse_action(node: ET.Element) -> Action:
+    """Parse an `action` element and check that it is well formed."""
+    _check_attributes(node, required={"type"})
+    _check_container(node)
+    action_type = node.attrib["type"]
+    if action_type not in ACTION_TYPES:
+        raise XmlResultError(
+            f"The type of <action> is {action_type!r}, "
+            "but it must be create, modify or delete."
+        )
+    if action_type == "create":
+        if len(node) != 1 or node[0].tag in ("old", "new"):
+            raise XmlResultError(
+                'An <action type="create"> must hold exactly one element '
+                "directly, without <old> or <new>."
+            )
+        return Action("create", new=_parse_element(node[0]))
+    wrappers = [child.tag for child in node]
+    allowed = _WRAPPERS[action_type]
+    if wrappers not in allowed:
+        wanted = " or ".join(
+            " and ".join(f"<{tag}>" for tag in names) for names in allowed
+        )
+        found = ", ".join(f"<{tag}>" for tag in wrappers) or "nothing"
+        raise XmlResultError(
+            f'An <action type="{action_type}"> must hold {wanted}, '
+            f"but it holds {found}."
+        )
+    for wrapper in node:
+        _check_container(wrapper)
+    old = _parse_wrapped_element(node[0], deleted=False)
+    new = None
+    if len(node) == 2:
+        new = _parse_wrapped_element(node[1], deleted=action_type == "delete")
+        if (old.type, old.id) != (new.type, new.id):
+            raise XmlResultError(
+                f"The <old> element is {old.type} {old.id}, "
+                f"but the <new> element is {new.type} {new.id}."
+            )
+    return Action(action_type, old, new)
+
+
+def _parse_wrapped_element(wrapper: ET.Element, deleted: bool) -> Element:
+    """Parse the one element inside `<old>` or `<new>`.
+
+    `deleted` says that the element is the deleted element of a `delete`
+    action.
+    """
+    if len(wrapper) != 1:
+        raise XmlResultError(
+            f"The element <{wrapper.tag}> must hold exactly one element, "
+            f"but it holds {len(wrapper)}."
+        )
+    return _parse_element(wrapper[0], deleted=deleted)
+
+
+def _check_container(node: ET.Element) -> None:
+    """Fail if `node`, a wrapper such as `<action>`, has text or a tail."""
+    _check_attributes(node)
+    if (node.text or "").strip():
+        raise XmlResultError(f"The element <{node.tag}> contains text.")
+    tail = (node.tail or "").strip()
+    if tail:
+        raise XmlResultError(f"The text {tail!r} after <{node.tag}> is not supported.")
+
+
+def _parse_element(node: ET.Element, deleted: bool = False) -> Element:
+    """Parse a node, way, relation or derived element.
+
+    A deleted element needs `visible="false"` and has no coordinates and no
+    children. Any other element must not have `visible`.
+    """
     _check_attributes(node, required={"id"})
+    _check_visibility(node, deleted)
     element_id = _parse_integer(node.attrib["id"], f"the id of <{node.tag}>")
     attributes = {
         name: normalize_coordinate(value) if name in COORDINATE_ATTRIBUTES else value
@@ -213,6 +341,25 @@ def _parse_element(node: ET.Element) -> Element:
                 f"<{child.tag}>, which the parser does not support."
             )
     return Element(node.tag, element_id, attributes, tags, node_refs, members)
+
+
+def _check_visibility(node: ET.Element, deleted: bool) -> None:
+    """Fail if `node` has `visible` where it must not or lacks it where it must."""
+    name = f'<{node.tag} id="{node.get("id")}">'
+    if not deleted:
+        if "visible" in node.attrib:
+            raise XmlResultError(
+                f"The element {name} has the attribute visible, "
+                "which only a deleted element has."
+            )
+        return
+    if node.get("visible") != "false":
+        raise XmlResultError(f'The deleted element {name} must have visible="false".')
+    if COORDINATE_ATTRIBUTES & node.attrib.keys() or len(node) > 0:
+        raise XmlResultError(
+            f"The deleted element {name} must have no coordinates "
+            "and no tags, node references or members."
+        )
 
 
 def _required(node: ET.Element, name: str) -> str:

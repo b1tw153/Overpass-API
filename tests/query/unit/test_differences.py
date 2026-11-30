@@ -241,3 +241,151 @@ def test_a_long_value_is_cut() -> None:
     assert report is not None
     assert "v" * 500 not in report
     assert "more characters" in report
+
+
+N1 = '<node id="1" lat="51.0" lon="7.0" version="1"/>'
+N1_NEW = '<node id="1" lat="51.0" lon="7.0" version="2"><tag k="a" v="b"/></node>'
+N2 = '<node id="2" lat="51.0" lon="7.1" version="1"/>'
+N2_GONE = '<node id="2" visible="false" version="2"/>'
+N3 = '<node id="3" lat="51.1" lon="7.1" version="1"/>'
+
+CREATE_3 = f'<action type="create">{N3}</action>'
+MODIFY_1 = f'<action type="modify"><old>{N1}</old><new>{N1_NEW}</new></action>'
+DELETE_2 = f'<action type="delete"><old>{N2}</old></action>'
+ADIFF_DELETE_2 = f'<action type="delete"><old>{N2}</old><new>{N2_GONE}</new></action>'
+ALL_ACTIONS = _osm(MODIFY_1 + ADIFF_DELETE_2 + CREATE_3)
+
+
+def test_equal_actions_have_no_report() -> None:
+    assert _report(ALL_ACTIONS, ALL_ACTIONS) is None
+
+
+def test_equal_empty_bodies_have_no_report() -> None:
+    assert _report(_osm(""), _osm("")) is None
+
+
+def test_the_report_counts_actions_only_if_there_are_some() -> None:
+    report = _report(_osm(CREATE_3), _osm(""))
+    assert report is not None
+    assert report.splitlines()[0] == (
+        "Header fields that differ: 0. Elements missing: 0, extra: 0, changed: 0. "
+        "Actions missing: 1, extra: 0, changed: 0."
+    )
+    plain = _report(_osm(NODE_1), _osm(""))
+    assert plain is not None
+    assert "Actions" not in plain
+
+
+def test_a_missing_action_is_listed_with_its_type() -> None:
+    report = _report(ALL_ACTIONS, _osm(MODIFY_1 + CREATE_3))
+    assert report is not None
+    assert report.splitlines()[1:] == ["Missing action: delete node 2."]
+
+
+def test_an_extra_action_is_listed_with_its_type() -> None:
+    report = _report(_osm(MODIFY_1 + CREATE_3), ALL_ACTIONS)
+    assert report is not None
+    assert report.splitlines()[1:] == ["Extra action: delete node 2."]
+
+
+def test_a_changed_action_type_is_reported() -> None:
+    expected = _osm(f'<action type="create">{N1}</action>')
+    actual = _osm(f'<action type="delete"><old>{N1}</old></action>')
+    report = _report(expected, actual)
+    assert report is not None
+    assert report.splitlines()[1:] == [
+        "Changed action: node 1: type: expected 'create', got 'delete'. "
+        "old: expected no element, got node 1. "
+        "new: expected node 1, got no element."
+    ]
+
+
+def test_a_changed_old_element_is_reported() -> None:
+    changed = MODIFY_1.replace('version="1"', 'version="7"')
+    report = _report(_osm(MODIFY_1), _osm(changed))
+    assert report is not None
+    assert report.splitlines()[1:] == [
+        "Changed action: node 1: old: attributes: version expected '1', got '7'."
+    ]
+
+
+def test_a_changed_new_element_is_reported() -> None:
+    changed = MODIFY_1.replace('<tag k="a" v="b"/>', '<tag k="a" v="c"/>')
+    report = _report(_osm(MODIFY_1), _osm(changed))
+    assert report is not None
+    assert report.splitlines()[1:] == [
+        "Changed action: node 1: new: tags: expected [('a', 'b')], got [('a', 'c')]."
+    ]
+
+
+def test_a_missing_deleted_element_is_reported() -> None:
+    report = _report(_osm(ADIFF_DELETE_2), _osm(DELETE_2))
+    assert report is not None
+    assert report.splitlines()[1:] == [
+        "Changed action: node 2: new: expected node 2, got no element."
+    ]
+
+
+def test_a_changed_deleted_element_is_reported() -> None:
+    changed = ADIFF_DELETE_2.replace('version="2"', 'version="3"')
+    report = _report(_osm(ADIFF_DELETE_2), _osm(changed))
+    assert report is not None
+    assert report.splitlines()[1:] == [
+        "Changed action: node 2: new: attributes: version expected '2', got '3'."
+    ]
+
+
+def test_several_parts_of_one_action_are_reported_on_one_line() -> None:
+    changed = f'<action type="modify"><old>{N2}</old><new>{N1_NEW}</new></action>'
+    expected = _osm(MODIFY_1)
+    report = _report(expected, _osm(changed.replace('id="2"', 'id="1"', 1)))
+    assert report is not None
+    assert len(report.splitlines()) == 2
+    assert "old: attributes: lon expected '7.0000000', got '7.1000000'" in report
+
+
+def test_the_order_of_actions_is_reported() -> None:
+    report = _report(_osm(MODIFY_1 + CREATE_3), _osm(CREATE_3 + MODIFY_1))
+    assert report is not None
+    assert report.splitlines()[1:] == [
+        "The order differs. Among the actions that both results hold, "
+        "action 1 should be node 1, but is node 3."
+    ]
+
+
+def test_actions_on_the_same_element_are_matched_in_order() -> None:
+    create = f'<action type="create">{N1}</action>'
+    delete = f'<action type="delete"><old>{N1}</old></action>'
+    assert _report(_osm(create + delete), _osm(create + delete)) is None
+    report = _report(_osm(create + delete), _osm(create))
+    assert report is not None
+    assert report.splitlines()[1:] == ["Missing action: delete node 1 (occurrence 2)."]
+
+
+def test_header_differences_are_reported_beside_actions() -> None:
+    other = ALL_ACTIONS.replace('generator="g"', 'generator="h"')
+    report = _report(ALL_ACTIONS, other)
+    assert report is not None
+    assert report.splitlines()[1:] == ["Header field generator: expected 'g', got 'h'."]
+
+
+def test_the_report_of_actions_is_cut_at_the_line_limit() -> None:
+    many = "".join(
+        f'<action type="create"><node id="{i}" lat="1" lon="1"/></action>'
+        for i in range(1, 31)
+    )
+    report = _report(_osm(many), _osm(""))
+    assert report is not None
+    lines = report.splitlines()
+    assert len(lines) == 1 + REPORT_LINE_LIMIT + 1
+    assert lines[0].endswith("Actions missing: 30, extra: 0, changed: 0.")
+    assert lines[-1] == "... and 10 more differences."
+
+
+def test_actions_and_elements_differ_in_one_report() -> None:
+    report = _report(_osm(CREATE_3), _osm(N3))
+    assert report is not None
+    lines = report.splitlines()
+    assert lines[0].endswith("Actions missing: 1, extra: 0, changed: 0.")
+    assert "Extra: node 3." in lines
+    assert "Missing action: create node 3." in lines

@@ -3,6 +3,7 @@
 import pytest
 
 from lib.xml_result import (
+    Action,
     Member,
     XmlResultError,
     normalize_coordinate,
@@ -110,7 +111,6 @@ def test_unsupported_child_is_rejected() -> None:
     [
         '<way id="1"><nd ref="1" lat="5" lon="6"/></way>',
         '<relation id="1"><member type="node" ref="1" role="" extra="x"/></relation>',
-        '<node id="1" lat="1" lon="1" visible="false"/>',
         '<way id="1" version="3" access="x"/>',
         '<relation id="1" user="a" display_name="b"/>',
         '<node id="1" lat="1" lon="1"><tag k="a" v="b" x="c"/></node>',
@@ -216,3 +216,177 @@ def test_meta_attributes_are_kept_on_elements(tag: str) -> None:
 def test_meta_attributes_are_not_allowed_on_other_elements() -> None:
     with pytest.raises(XmlResultError, match="has the attribute uid"):
         parse_xml_result(_osm('<way id="1"><nd ref="1" uid="3"/></way>'))
+
+
+NODE_1 = '<node id="1" lat="51.0" lon="7.0" version="1"/>'
+NODE_1_NEW = '<node id="1" lat="51.0" lon="7.0" version="2"><tag k="a" v="b"/></node>'
+DELETED_1 = '<node id="1" visible="false" version="2"/>'
+
+
+def _actions(body: str) -> list[Action]:
+    return parse_xml_result(_osm(body)).actions
+
+
+def test_a_create_action_holds_the_new_element() -> None:
+    [action] = _actions(f'<action type="create">{NODE_1}</action>')
+    assert action.type == "create"
+    assert action.old is None
+    assert action.new is not None
+    assert action.new.id == 1
+    assert action.new.attributes["lat"] == "51.0000000"
+
+
+def test_a_modify_action_holds_the_old_and_new_elements() -> None:
+    [action] = _actions(
+        f'<action type="modify"><old>{NODE_1}</old><new>{NODE_1_NEW}</new></action>'
+    )
+    assert action.type == "modify"
+    assert action.old is not None
+    assert action.new is not None
+    assert action.old.attributes["version"] == "1"
+    assert action.new.attributes["version"] == "2"
+    assert action.new.tags == [("a", "b")]
+
+
+def test_a_delete_action_of_a_diff_holds_only_the_old_element() -> None:
+    [action] = _actions(f'<action type="delete"><old>{NODE_1}</old></action>')
+    assert action.type == "delete"
+    assert action.old is not None
+    assert action.new is None
+
+
+def test_a_delete_action_of_an_adiff_holds_a_deleted_element() -> None:
+    [action] = _actions(
+        f'<action type="delete"><old>{NODE_1}</old><new>{DELETED_1}</new></action>'
+    )
+    assert action.new is not None
+    assert action.new.attributes == {"visible": "false", "version": "2"}
+
+
+def test_deleted_ways_and_relations_are_read() -> None:
+    actions = _actions(
+        '<action type="delete"><old><way id="2"><nd ref="1"/></way></old>'
+        '<new><way id="2" visible="false"/></new></action>'
+        '<action type="delete"><old><relation id="3"/></old>'
+        '<new><relation id="3" visible="false"/></new></action>'
+    )
+    assert [(a.subject.type, a.subject.id) for a in actions] == [
+        ("way", 2),
+        ("relation", 3),
+    ]
+
+
+def test_actions_keep_their_order() -> None:
+    result = parse_xml_result(
+        _osm(
+            '<action type="create"><node id="3"/></action>'
+            '<action type="create"><node id="1"/></action>'
+        )
+    )
+    assert [action.subject.id for action in result.actions] == [3, 1]
+    assert result.elements == []
+
+
+def test_an_empty_body_has_no_actions() -> None:
+    result = parse_xml_result(_osm(""))
+    assert result.actions == []
+    assert result.elements == []
+
+
+def test_whitespace_between_action_parts_does_not_matter() -> None:
+    [action] = _actions(
+        f'<action type="modify">\n<old>\n  {NODE_1}\n</old>\n'
+        f"<new>\n  {NODE_1_NEW}\n</new>\n</action>\n"
+    )
+    assert action.old is not None
+    assert action.new is not None
+
+
+@pytest.mark.parametrize(
+    ("body", "message"),
+    [
+        (f"<action>{NODE_1}</action>", "no type attribute"),
+        (f'<action type="remove">{NODE_1}</action>', "must be create, modify"),
+        ('<action type="create"/>', "exactly one element"),
+        (f'<action type="create"><new>{NODE_1}</new></action>', "exactly one"),
+        (f'<action type="create">{NODE_1}{NODE_1}</action>', "exactly one"),
+        (f'<action type="modify"><old>{NODE_1}</old></action>', "must hold <old> and"),
+        (
+            f'<action type="modify"><new>{NODE_1}</new><old>{NODE_1}</old></action>',
+            "must hold <old> and <new>",
+        ),
+        (f'<action type="modify">{NODE_1}</action>', "but it holds <node>"),
+        ('<action type="delete"/>', "but it holds nothing"),
+        (f'<action type="delete"><new>{DELETED_1}</new></action>', "must hold <old>"),
+        (f'<action type="modify"><old/><new>{NODE_1}</new></action>', "exactly one"),
+        (
+            f'<action type="modify"><old>{NODE_1}{NODE_1}</old>'
+            f"<new>{NODE_1}</new></action>",
+            "exactly one",
+        ),
+        (
+            f'<action type="modify"><old>{NODE_1}</old>'
+            '<new><node id="2" lat="1" lon="1"/></new></action>',
+            "but the <new> element is node 2",
+        ),
+        (
+            f'<action type="modify"><old>{NODE_1}</old>'
+            '<new><way id="1"/></new></action>',
+            "but the <new> element is way 1",
+        ),
+        (f'<action type="create" extra="x">{NODE_1}</action>', "attribute extra"),
+        (f'<action type="modify"><old x="1">{NODE_1}</old><new/></action>', "x"),
+        (f'<action type="create">text{NODE_1}</action>', "contains text"),
+    ],
+)
+def test_a_malformed_action_is_rejected(body: str, message: str) -> None:
+    with pytest.raises(XmlResultError, match=message):
+        parse_xml_result(_osm(body))
+
+
+def test_a_mixed_body_is_rejected() -> None:
+    with pytest.raises(XmlResultError, match="both <action> elements and other"):
+        parse_xml_result(_osm(f'<action type="create">{NODE_1}</action>{NODE_1}'))
+
+
+@pytest.mark.parametrize(
+    "body",
+    [
+        '<node id="1" lat="1" lon="1" visible="false"/>',
+        '<node id="1" visible="true"/>',
+        '<action type="create"><node id="1" visible="false"/></action>',
+        '<action type="delete"><old><node id="1" visible="false"/></old></action>',
+        f'<action type="modify"><old>{NODE_1}</old>'
+        '<new><node id="1" visible="false"/></new></action>',
+    ],
+)
+def test_visible_is_rejected_outside_a_deleted_element(body: str) -> None:
+    with pytest.raises(XmlResultError, match="attribute visible"):
+        parse_xml_result(_osm(body))
+
+
+@pytest.mark.parametrize(
+    ("deleted", "message"),
+    [
+        ('<node id="1"/>', 'must have visible="false"'),
+        ('<node id="1" visible="true"/>', 'must have visible="false"'),
+        ('<node id="1" visible="false" lat="1.0"/>', "no coordinates"),
+        ('<node id="1" visible="false" lon="1.0"/>', "no coordinates"),
+        ('<node id="1" visible="false"><tag k="a" v="b"/></node>', "no coordinates"),
+    ],
+)
+def test_a_deleted_element_must_be_a_bare_deleted_element(
+    deleted: str, message: str
+) -> None:
+    body = f'<action type="delete"><old>{NODE_1}</old><new>{deleted}</new></action>'
+    with pytest.raises(XmlResultError, match=message):
+        parse_xml_result(_osm(body))
+
+
+def test_a_deleted_way_must_have_no_node_references() -> None:
+    body = (
+        '<action type="delete"><old><way id="1"/></old>'
+        '<new><way id="1" visible="false"><nd ref="1"/></way></new></action>'
+    )
+    with pytest.raises(XmlResultError, match="no coordinates"):
+        parse_xml_result(_osm(body))
