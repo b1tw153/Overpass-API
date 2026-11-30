@@ -261,9 +261,15 @@ decided.
 
 The suite runs queries with two binaries:
 
-- `osm3s_query` with `--db-dir`. In this mode it reads the database files
-  directly. No dispatcher runs. The dispatcher is the Overpass process that
-  manages access to the database for concurrent readers and writers.
+- `osm3s_query`. The dispatcher is the Overpass process that manages access to
+  the database for concurrent readers and writers. The old suite runs
+  `osm3s_query` in three ways, and the suite supports each of them:
+  - With `--db-dir`. It reads the database files directly. No dispatcher runs.
+    Almost all old cases use this way.
+  - Without `--db-dir`, through a running dispatcher. The old case
+    `osm3s_query_18` does this.
+  - Without `--db-dir` and without a dispatcher. The query then fails because
+    the dispatcher is turned off. The old case `osm3s_query_1` tests this.
 - `interpreter`, the CGI program that serves queries on a web server. It needs a
   running dispatcher.
 
@@ -282,7 +288,9 @@ step definition. The steps that check results read only the run record, so they
 do not depend on the binary.
 
 No test builds C++ statement objects directly. The cases of the old
-`statements` runner become interpreter scenarios.
+`statements` runner become QL queries that run with `osm3s_query --db-dir`. The
+old test programs read the database files directly, without a dispatcher and
+without CGI, and this is the way of running a query that comes closest to them.
 
 ### The dispatcher
 
@@ -290,9 +298,9 @@ A scenario that runs the interpreter starts a dispatcher on its own database. It
 stops the dispatcher at the end. An area query through the interpreter also
 needs the area dispatcher, which serves the area database.
 
-An area query with `osm3s_query` reads the area database directly and needs no
-dispatcher. The suite does not run `osm3s_query` through a dispatcher. The
-interpreter already covers that path. We can add it later if a case needs it.
+An area query with `osm3s_query --db-dir` reads the area database directly
+and needs no dispatcher. A scenario that runs `osm3s_query` through a
+dispatcher starts and stops it in the same way as for the interpreter.
 
 ### Interpreter requests
 
@@ -346,9 +354,9 @@ records each run in a run record. The run record holds:
 A static failure means that the query fails before any statement runs. A
 runtime failure means that the query fails while it runs.
 
-The suite keeps standard error for diagnosis. The classification of the outcome
-reads the prefixes of its lines, as "Failure indications" describes. No step
-checks the text of standard error.
+The classification of the outcome reads the prefixes of the lines on standard
+error, as "Failure indications" describes. The text of standard error is also
+checked, as "Standard error" under "Checking results" describes.
 
 A scenario can mix steps. For example, it can run a query, check the result,
 apply a change, run the query again and check again.
@@ -433,6 +441,40 @@ always fails the test, whichever `Then` step follows. No scenario expects one of
 these. `Then the query completes` fails on a query that completed with a runtime
 error.
 
+### Standard error
+
+The old suite compares standard error in every case that has an expected
+standard error, which is almost every case. Before it compares, it removes:
+
+- every remark, that is a line that starts with a word and ` remark: `, such as
+  `encoding remark: ` or `runtime remark: `, and the lines that continue it;
+- the elapsed time in lines such as `After 0h0m2s: in "query", part 5, on line
+  8.`, which becomes `After: in "query", part 5, on line 8.`;
+- the text from ` Stack: ` to the end of such a line.
+
+Everything else on standard error must match exactly. This includes the text of
+every parse error, static error and runtime error, with its line number.
+
+The suite checks standard error in the same way, with this step:
+
+```gherkin
+Then standard error is
+  """
+  line 3: static error: For the attribute "ref" of the element "id-query" the only allowed values are positive integers.
+  """
+```
+
+The step removes remarks, elapsed times and stacks from the actual standard
+error as the old suite does, and compares the remaining lines in order. The
+expected text in the step holds only the remaining lines. An empty docstring, or
+the form `Then standard error is empty`, expects no remaining lines.
+
+Remarks are removed because they are not part of the result. Options such as
+`--quiet` and `--concise` change only the remarks. The old suite does not check
+them either.
+
+Every migrated scenario checks standard error where its old case did.
+
 ### Output
 
 These steps check the output. Each step names the output format. Each format has
@@ -446,10 +488,10 @@ format would be harder to read and to change.
 - `Then the XML header is` and `Then the JSON header is`. These check the header
   fields only.
 - `Then the CGI headers are`. This checks the response headers of the
-  interpreter. It is a strict check. A missing header, an extra header or a
-  different value fails it. A scenario uses this step only when the headers are
-  relevant to the case. Many interpreter scenarios test only the query result
-  and leave the headers out.
+  interpreter, such as `Status:` and `Content-type:`. It is a strict check. A
+  missing header, an extra header or a different value fails it. The old suite
+  compares the headers in every interpreter case, because they are part of the
+  output it compares. So every interpreter scenario has this step.
 
 The expected result comes from one of three sources:
 
@@ -604,22 +646,15 @@ in one of these ways:
 
 - **Fixed text** is written literally in the expected result. Examples are
   `version="0.6"` and the copyright note.
-- **`osm_base`** comes from the data. For each import and each change, it is
-  the newest `timestamp` of the nodes, ways and relations in that file,
-  including elements inside `delete`. The suite passes it to `update_database`
-  as `--version=<value>`. Timestamps are compared as times, and a timestamp that
-  is not of the form `YYYY-MM-DDTHH:MM:SSZ` is an error. When no element has a
-  timestamp, the starting data gets the default `2012-09-12T06:55:00Z`, and a
-  change keeps the previous value, as an empty replication diff would. A step
-  overrides the value from the data for all later imports and changes:
-
-  ```gherkin
-  Given the osm_base value of later imports and changes is "2013-07-01T09:00:00Z"
-  ```
-
-  Few cases need it. The expected result writes the value literally. A change
-  whose newest timestamp is older than the current value is an error in the
-  test data.
+- **`osm_base`** is the database timestamp. Overpass does not compute it. It
+  writes the value that `update_database` received with `--version`. The old
+  runners pass `--version=mock-up-init` to every import and change, or no
+  `--version` at all, which gives an empty value. The generators that write
+  expected results, such as `generate_test_file_interpreter` and
+  `generate_test_file_meta`, write `mock-up-init`. The suite passes
+  `--version=mock-up-init` to every import and change, so that these generated
+  results apply unchanged. The expected result writes the value literally. In a
+  copied expected file whose old value is empty, the copy says `mock-up-init`.
 - **`areas`** is written when areas are built. In dispatcher mode it is the
   `osm_base` value at that time. The expected result writes the value literally.
 - **`generator`** holds the version and source hash of the build, as in
@@ -641,9 +676,11 @@ comparing. The new suite checks them instead.
 The two binaries report failures in different ways.
 
 The interpreter writes an indication of the error into its output. For a runtime
-failure, XML and JSON output includes this indication. The check looks for the
-indication and its position. It never checks the text. CSV and popup output has
-no such indication.
+failure, XML and JSON output includes this indication. For a parse error or a
+static error, it writes an HTML page with status 400 and one paragraph for each
+error. The old suite compares these pages in full, so the check covers the text
+of each error, with its line number, and the order of the errors. CSV and popup
+output has no such indication.
 
 `osm3s_query` writes no indication into its output. It writes errors to standard
 error. Runs of the build v0.7.62.11 show the following:
@@ -734,8 +771,8 @@ These runners from the old suite will move to the new suite:
 | `statements` | 13 statement types. See below |
 
 The `statements` runner builds C++ statement objects directly and skips the
-query parser. Each of its cases will become a QL query that runs through the
-interpreter. Its expected results come from `generate_test_file`.
+query parser. Each of its cases will become a QL query that runs with
+`osm3s_query --db-dir`. Its expected results come from `generate_test_file`.
 
 The other runners test other parts of the system, such as storage, the
 dispatcher, the updaters and the XAPI translator. They stay in the old suite.
@@ -842,6 +879,12 @@ What the previous session found, so you do not repeat the work:
   docstrings, applies changes, and checks the outcome and the XML result,
   including `diff`, `adiff` and geometry. It cannot yet read data, queries or
   expected results from files.
+- The framework derives `osm_base` from the timestamps in the data, in
+  `lib/osm_base.py`. The plan no longer asks for this. The suite passes
+  `--version=mock-up-init` instead, as "Header fields" describes. Change it when
+  the first migrated case needs it.
+- The framework does not check standard error yet. See "Standard error" under
+  "Checking results".
 
 ### Roles in each pass
 
@@ -879,6 +922,14 @@ then use the install directory through `--bin-dir`.
 
 - Learn how the interpreter reports failures: its `Status:` header, where the
   error indication appears in each format, and its exit status.
-- Which `areas` value `osm3s_query --db-dir --rules` writes, since it builds
-  areas without a dispatcher.
+- Whether `osm3s_query --db-dir --rules` builds areas without a dispatcher, as
+  "Test data" assumes, and which `areas` value it writes. Nothing in the old
+  suite runs it this way. The old `areas` runner builds areas with a C++ test
+  program, and its `--rules` run uses both dispatchers and checks nothing. This
+  needs a run on the current build.
+- What `osm3s_query` writes to standard output for a runtime failure that stops
+  the query. The table under "Failure indications" says the header, a line of
+  text about the failure and the footer. The old expected files, such as
+  `osm3s_query_26` and `osm3s_query_35`, hold only the header and the footer.
+  This needs a run on the current build.
 - The wording of the step that builds areas.
