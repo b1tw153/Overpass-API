@@ -345,6 +345,29 @@ order, Overpass does not define the order of elements within each type. The chec
 their order. The order of the types is still checked. With the `asc` sort order,
 the full order is checked.
 
+### Derived elements
+
+A derived element is an element that a query creates instead of reading it from
+the database. The `make` statement creates them, and so does `out count`.
+
+Every element is identified by its type and its ID. For a derived element, the
+type is the name that the query gives it, such as `count` or the type in a
+`make` statement. Derived elements have synthetic IDs:
+
+- `make` takes the next number from a counter. The counter starts at 1 for each
+  query. A query can set the ID instead with `::id`. Either way, a scenario can
+  write the expected IDs literally.
+- `out count` is an output modifier. It adds one derived element of type
+  `count`, with ID 0, to the output. Its tags hold the counts: `nodes`, `ways`,
+  `relations`, `areas` and `total`.
+
+Two derived elements can share a type and an ID. An example is a query with two
+`out count` statements. The comparison keeps such duplicates. Overpass does not
+define the order of derived elements that share an ID, so the comparison does
+not check their order among themselves. This is a second exception to the order
+check. These assumptions about duplicate IDs will be tested during the
+implementation.
+
 The CGI headers have two exceptions. Header names are compared without regard to
 case, and the order of the headers is not compared. HTTP gives no meaning to
 either.
@@ -487,8 +510,8 @@ runner's cases.
 - The default value of `osm_base`, and the wording of the step that sets it.
 - Which `areas` value `osm3s_query --db-dir --rules` writes, since it builds
   areas without a dispatcher.
-- How to identify derived elements, such as the output of `make` and
-  `out count`. These have no real OSM ID.
+- Confirm how Overpass handles duplicate IDs of derived elements, and that the
+  comparison handles them correctly.
 - The precision for comparing coordinates.
 - How to organize the feature files.
 - The wording of the step that builds areas.
