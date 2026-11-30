@@ -432,10 +432,12 @@ end. The largest expected result in the old suite is about 1 MB, so both limits
 are far above any expected output. The outcome in the run record is then
 "output limit reached", and the test fails.
 
-Some old cases conflict with this limit. `osm3s_query_58` to `_60`, `_62` to
-`_64` and `_68` print inside four nested `foreach` loops with `[timeout:1]`.
-The old runner throws their standard output away. Runs on the build, with
-`osm3s_query --db-dir`, gave these sizes:
+The limit was not taken from the old suite. The old `regressions` runner
+limits each output file to 10 MB, and the other runners have no limit. Some old
+cases conflict with the limit. `osm3s_query_58` to `_60`, `_62` to `_64` and
+`_68` print inside four nested `foreach` loops with `[timeout:1]`. The old
+runner throws their standard output away and compares only standard error.
+Runs on the build, with `osm3s_query --db-dir`, gave these sizes:
 
 | Case | Standard output | Time | Outcome |
 | - | - | - | - |
@@ -446,7 +448,20 @@ The old runner throws their standard output away. Runs on the build, with
 | 68 | 41 MB | 0.5 s | Completed |
 
 So 63 and 64 would reach the limit, and the size of 62 and 68 depends on the
-speed of the machine. See the open questions.
+speed of the machine.
+
+A scenario can therefore discard standard output, as the old runner does. Like
+the time limit, this is a step before the runs it applies to:
+
+```gherkin
+Given the standard output of each run is discarded
+```
+
+The wrapper then reads standard output and throws it away, keeping only the
+count of bytes. The output limit does not apply to it. The time limit still
+does, and the limit on standard error too. A step that checks the output fails
+the scenario, because there is no output to check. These cases check their
+outcome and their standard error, which is what the old cases check.
 
 The dispatchers are not under test in this suite, but they must not stall it.
 Starting and stopping a dispatcher have fixed time limits in the suite's code. No
@@ -780,6 +795,33 @@ Any other line is ignored. The rules, in order:
   runtime error line. The run record then names the evidence: the exit status,
   whether the output is empty and which kinds of error line appeared.
 
+When a run discards its standard output, as "Time and output limits"
+describes, "empty output" in these rules means that the run wrote no byte to
+standard output. The wrapper counts the bytes it throws away.
+
+The suite classifies the outcome of the interpreter from its `Status` header
+and its remarks, because its exit status is always 0. The rules, in order:
+
+- A signal, a stop by the suite, or output without a block of CGI headers
+  count as for `osm3s_query`: crashed, timed out, output limit reached or
+  unclassified.
+- `Status: 504` means that the dispatcher was not reachable. This is a broken
+  test environment, not a result. pytest reports it as an error in the setup of
+  the scenario, like a dispatcher that does not start.
+- `Status: 400` means a static failure.
+- No `Status` header and a remark in the body mean that the query completed
+  with a runtime error. A remark is a `remark` element in XML or a `"remark"`
+  key in JSON.
+- No `Status` header and no remark mean that the query completed.
+- Any other `Status` header is unclassified.
+
+The interpreter never gives the outcome "runtime failure". Its output does not
+show whether a runtime error stopped the query, so a stopped query and one that
+went on both count as completed with a runtime error. CSV output has no
+remarks, so a CSV query with a runtime error counts as completed. No old case
+of the interpreter has a runtime error, so neither limit loses a check of the
+old suite.
+
 ## Known failures
 
 A known failure is a test case that fails for a reason we accept for now. A case
@@ -1011,8 +1053,4 @@ then use the install directory through `--bin-dir`.
 
 ## Open questions
 
-- How to migrate `osm3s_query_62` to `_64` and `_68`, whose output reaches or
-  nears the output limit. See "Time and output limits".
-- How the suite classifies the outcome of the interpreter. The output does not
-  show whether a runtime error stopped the query. See "Failure indications".
 - The wording of the step that builds areas.
