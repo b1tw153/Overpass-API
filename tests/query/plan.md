@@ -253,9 +253,13 @@ apply a change and run the query again. A step that needs a database fails with
 a clear message when no database step came before it.
 
 Area queries need an area database. A further step will build it from a rules
-file. The step runs `osm3s_query --db-dir --rules`, which writes the area
-database directly, without a dispatcher. The wording of the step is not yet
-decided.
+file, with `osm3s_query --rules`, as `src/bin/rules_loop.sh` does on a server.
+The suite does not build areas with a C++ test program, as the old `areas`
+runner does with `make_area create`. A C++ generator for area fixtures would
+be new C++ test code, and `plan.md` writes no new generators in C++.
+`rules_loop.sh` runs `osm3s_query --rules` without `--db-dir`, so through the
+dispatchers. Whether the step can use `--db-dir` instead is open. The wording
+of the step is not yet decided.
 
 ## Running queries
 
@@ -823,6 +827,32 @@ The correction:
 - From now on, the work is driven by the cases. Each step migrates a group of
   cases, simplest first, and builds only what those cases need.
 
+The plan itself also went wrong. Much of its design came from assumptions
+about the old suite, not from reading it. A later session checked it against
+the old runners and expected files and found:
+
+- It said that no step checks standard error, that the text of an interpreter
+  error is never checked, and that CGI headers are checked only when relevant.
+  The old suite compares all three in almost every case.
+- It derived `osm_base` from the timestamps in the data, with format checks
+  and an override step. The old runners simply pass `mock-up-init`. The
+  mechanism solved a problem that the old suite does not have, and
+  `tests/CLAUDE.md` excused it with the false claim that the old suite does not
+  check `osm_base`.
+- It decided, without a reason, that the `statements` cases run through the
+  interpreter.
+- It said that the suite runs `osm3s_query` only with `--db-dir`. Two old cases
+  run it otherwise.
+- It planned parts that no old case needs: the popup format, header-only
+  checks, GET requests and CGI request headers. They stay until the sweep for
+  unused code at the end.
+- It never listed the old cases. So it missed cases that the old runners skip,
+  a check that is commented out, and cases that check less than they seem to.
+
+These points are corrected in this plan. The lesson for the next session is the
+same as above: read the old suite before writing about it, and label anything
+not checked against it or against a run as unconfirmed.
+
 ### Order of work
 
 1. List the cases of the old runners, with what each one needs.
@@ -922,11 +952,14 @@ then use the install directory through `--bin-dir`.
 
 - Learn how the interpreter reports failures: its `Status:` header, where the
   error indication appears in each format, and its exit status.
-- Whether `osm3s_query --db-dir --rules` builds areas without a dispatcher, as
-  "Test data" assumes, and which `areas` value it writes. Nothing in the old
-  suite runs it this way. The old `areas` runner builds areas with a C++ test
-  program, and its `--rules` run uses both dispatchers and checks nothing. This
-  needs a run on the current build.
+- Whether `osm3s_query --rules` can build areas with `--db-dir`, without the
+  dispatchers that `src/bin/rules_loop.sh` uses, and which `areas` value it
+  writes. This needs a run on the current build.
+- Whether building areas with `osm3s_query --rules` changes the old `areas`
+  cases. Their areas come from `make_area create`, a C++ test program with
+  `make-area` statements. A rules file with the same statements may build the
+  same areas, with the same IDs such as `2400000121`, or it may not. This needs
+  a run on the current build.
 - What `osm3s_query` writes to standard output for a runtime failure that stops
   the query. The table under "Failure indications" says the header, a line of
   text about the failure and the footer. The old expected files, such as
