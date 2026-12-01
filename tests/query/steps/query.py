@@ -1,34 +1,28 @@
 """Steps that run queries and check how they ended."""
 
+import re
 from pathlib import Path
 
 from pytest_bdd import parsers, then, when
 
 from lib.database import Database
-from lib.osm3s import run_osm3s_query
+from lib.osm3s import VERBOSITY_OPTIONS, run_osm3s_query
 from lib.run_record import Outcome, RunRecord, require_outcome
 from lib.run_settings import RunSettings
 
-
-@when("I run the query with osm3s_query", target_fixture="run_record")
-def run_query_with_osm3s_query(
-    bin_dir: Path, database: Database, run_settings: RunSettings, docstring: str
-) -> RunRecord:
-    return run_osm3s_query(bin_dir, database.path, docstring, run_settings.start_run())
+_OPTION_PATTERN = "|".join(re.escape(option) for option in VERBOSITY_OPTIONS)
 
 
 @when(
-    parsers.re(
-        r"I run the query with osm3s_query (?P<option>--verbose|--concise|--quiet)"
-    ),
+    parsers.re(rf"I run the query with osm3s_query(?: (?P<option>{_OPTION_PATTERN}))?"),
     target_fixture="run_record",
 )
-def run_query_with_osm3s_query_option(
+def run_query_with_osm3s_query(
     bin_dir: Path,
     database: Database,
     run_settings: RunSettings,
     docstring: str,
-    option: str,
+    option: str | None = None,
 ) -> RunRecord:
     return run_osm3s_query(
         bin_dir, database.path, docstring, run_settings.start_run(), option

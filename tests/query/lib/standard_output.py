@@ -16,5 +16,5 @@ def check_standard_output_empty(record: RunRecord) -> None:
     if record.stdout:
         raise AssertionError(
             f"Standard output was expected to be empty, but the run wrote "
-            f"{len(record.stdout)} characters.\n{record.diagnosis()}"
+            f"{len(record.stdout.encode())} bytes.\n{record.diagnosis()}"
         )
