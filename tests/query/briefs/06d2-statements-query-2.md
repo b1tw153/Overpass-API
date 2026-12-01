@@ -14,7 +14,7 @@ cases. The program is `src/overpass_api/statements/query.test.cc`.
 its comment and call.
 
 Unconfirmed, from a script over `main`: all 40 cases call
-`perform_query_with_recurse`, lines 891 to 999. Check each case by reading it.
+`perform_query_with_recurse`, lines 891 to 997. Check each case by reading it.
 The helper chooses its input statements by the recurse type, and some cases
 pass a flag for a second input set. Translate the branch that each case runs.
 
