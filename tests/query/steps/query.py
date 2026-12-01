@@ -2,7 +2,7 @@
 
 from pathlib import Path
 
-from pytest_bdd import then, when
+from pytest_bdd import parsers, then, when
 
 from lib.database import Database
 from lib.osm3s import run_osm3s_query
@@ -15,6 +15,24 @@ def run_query_with_osm3s_query(
     bin_dir: Path, database: Database, run_settings: RunSettings, docstring: str
 ) -> RunRecord:
     return run_osm3s_query(bin_dir, database.path, docstring, run_settings.start_run())
+
+
+@when(
+    parsers.re(
+        r"I run the query with osm3s_query (?P<option>--verbose|--concise|--quiet)"
+    ),
+    target_fixture="run_record",
+)
+def run_query_with_osm3s_query_option(
+    bin_dir: Path,
+    database: Database,
+    run_settings: RunSettings,
+    docstring: str,
+    option: str,
+) -> RunRecord:
+    return run_osm3s_query(
+        bin_dir, database.path, docstring, run_settings.start_run(), option
+    )
 
 
 @then("the query completes")

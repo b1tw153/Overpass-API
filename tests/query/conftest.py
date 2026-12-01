@@ -25,6 +25,7 @@ pytest_plugins = [
     "steps.limits",
     "steps.query",
     "steps.standard_error",
+    "steps.standard_output",
     "steps.xml_result",
 ]
 
