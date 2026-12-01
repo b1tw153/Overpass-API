@@ -41,6 +41,9 @@ Design work starts as a discussion. Do not change files until the user asks.
   a summary, not only the headlines.
 - Explain each proposal in full. For each part, give the mechanism, the values
   and the reason. A compressed list of options is not a proposal.
+- Ask design questions in the reply, with the evidence and the recommendation
+  beside them. Do not use a question dialog for them. A dialog shows only the
+  question, without the context needed to answer it.
 
 ### Keep the scope
 
