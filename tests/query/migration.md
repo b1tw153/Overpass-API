@@ -727,6 +727,14 @@ the brief `briefs/06c-statements-spatial.md`. Findings:
 
 The runner skips `query_42` without a stated reason. It is not migrated.
 
+Cases 1 to 50 are migrated as Q0212 to Q0260, with the brief
+`briefs/06d1-statements-query-1.md`. The set comparisons of the helpers
+translate as `plan.md` "Running queries" says. The radii of the around cases
+are written with an `ostringstream`, so with 6 significant digits, such as
+32826.9. Identical expected results: 5, 9, 16, 24 and 27 (all empty); 1, 8,
+32 and 33; 7 and 11; 17 and 36; 18 and 19; 25, 34 and 35; 30 and 40; 45 and
+48; 46 and 49; 47 and 50.
+
 | Case | Old test |
 | - | - |
 | 1 | Test a key and value which appears only locally. `perform_query("node", "node_key_11", "node_value_2");` |
