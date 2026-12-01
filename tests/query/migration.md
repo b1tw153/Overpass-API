@@ -753,6 +753,28 @@ like 26; 132 like 30 and 40; 129, 130 and 131 like 37, 38 and 39; 107 and 110
 like 61 and 65; 104 like 82, 84, 87, 88 and 89; 105 like 86 and 90. New
 groups: 113 and 116; 118, 120 and 121; 119 and 124; 122 and 123; 125 and 126.
 
+Cases 133 to 178 are migrated as Q0343 to Q0388, with the brief
+`briefs/06d4-statements-query-4.md`. This completes `query`. Findings:
+
+- Cases 171 to 174 pass the query's type, `nwr`, `nw`, `wr` or `nr`, to the
+  inner id-query too. The statement records a static error and gets type 0, as
+  without the attribute, and the program never checks static errors.
+  `osm3s_query` rejects the query, so the scenarios leave the attribute out.
+  The QL parser builds the same statement for these types. The user decided
+  this.
+- Case 170 sets limits on the resource manager. The scenario gives them as the
+  attributes `timeout` and `element-limit` of `osm-script`, which set the same
+  limits there. `osm3s_query` also sets process limits from them, and it uses
+  default limits for every scenario, while the old programs set none. At size
+  40 every scenario completes within them.
+- `perform_filter_from_previous_element`, cases 157 to 159, compares sets and
+  has the difference check.
+- `perform_recurse_cnt_link` writes two bounding box values with
+  `std::to_string` of a double, so with 6 decimals, such as `51.550000`.
+- The cases join earlier groups of identical results: 157 like 1; 170 like 4;
+  158 like 12; 136 and 159 like 20; 152 like 28; 153 like 30; 137 like 81. New
+  groups: 161 and 164; 162 and 166; 175 and 176.
+
 | Case | Old test |
 | - | - |
 | 1 | Test a key and value which appears only locally. `perform_query("node", "node_key_11", "node_value_2");` |
