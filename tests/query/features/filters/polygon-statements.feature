@@ -11,7 +11,7 @@ Feature: Polygon statements
   the result carry the offset that the database has, 10000000000.
 
   The program computes the corners of the polygons from the size and writes
-  every number with 7 decimals. In the cases 1 and 3, each latitude is 30 +
+  every number with 7 decimals, except an integer, as in case 2. In the cases 1 and 3, each latitude is 30 +
   a*(20/2/size) and each longitude is -120 + b*(60/2/size), with a different
   factor a or b for each corner, such as 11 and 14.9 for the first corner.
   In the cases 4 and 5, the corners are (-10, 45), (-10, 75), (-10 +
