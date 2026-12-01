@@ -129,7 +129,8 @@ groups find them in place.
 9. `areas`. It needs `areas`.
 
 Group 1 is migrated, as scenarios Q0001 to Q0004. Its brief is
-`briefs/01-osm3s-query-group-1.md`.
+`briefs/01-osm3s-query-group-1.md`. Group 2 is migrated, as scenarios Q0005 to
+Q0020. Its brief is `briefs/02-osm3s-query-group-2.md`.
 
 A run on the build v0.7.62.11 confirmed groups 1 and 2 against the old suite.
 Each case, run as the old runner runs it, gave the old expected standard output,
