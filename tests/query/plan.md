@@ -1062,8 +1062,9 @@ The state of the framework:
 - It runs `osm3s_query --db-dir` on base, meta and attic databases built from
   docstrings, and on base databases built from the output of a generator in
   `test-bin/`. It applies changes, and checks the outcome, standard error and
-  the XML result, including `diff`, `adiff` and geometry. It cannot yet read
-  data, queries or expected results from files.
+  the XML result, including `diff`, `adiff` and geometry. It can read an
+  expected XML result from a file beside the feature file. It cannot yet read
+  data or queries from files.
 - Every import and change passes `--version=mock-up-init`.
 - It checks the tags of each scenario at collection, and a failed step names
   its scenario and the step.
