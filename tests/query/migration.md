@@ -75,9 +75,9 @@ change:
   its files say `generator="Overpass API"`. The copy says
   `generator="Overpass API {build}"`, which the new suite checks.
 - The old runners import with `--version=mock-up-init`, or with no version,
-  which gives an empty `osm_base`. The new suite always passes
-  `--version=mock-up-init`, as `plan.md` describes. A copy whose old value is
-  empty says `mock-up-init`.
+  which gives an empty `osm_base`. The new suite passes the version as the old
+  runner did, as `plan.md` "Header fields" describes, so the copy keeps the
+  old value.
 
 Small results go into a docstring. Results of more than about 100 lines go
 into a file beside the feature file (`file-exp`).

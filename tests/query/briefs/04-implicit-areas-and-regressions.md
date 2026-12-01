@@ -197,3 +197,32 @@ Stop and report instead of deciding if:
 - a step wording here does not work in pytest-bdd as written.
 
 Do not commit. The main session commits. You cannot ask the user anything.
+
+## Change after the first run
+
+The first run showed that 30 `implicit_areas` scenarios wrote an `areas`
+attribute that the old expected files do not have. The cause was the suite,
+not the build: the suite passed `--version=mock-up-init` where the old runner
+passes no version. The user decided that the version follows the old runner.
+`plan.md` "Header fields" now says so.
+
+1. Add the step `Given the imports have no database timestamp`. It comes before
+   the database step, like the time-limit step, and a placement after a
+   database step fails the scenario. Every later import and change in the
+   scenario runs without `--version`. Without the step, the suite passes
+   `--version=mock-up-init` as before.
+2. Every `implicit_areas` scenario starts with this step. Its expected results
+   are copies of the old files with only the `{build}` change, so `osm_base=""`
+   stays. `user_touched_relations` keeps `mock-up-init`, because its old runner
+   passes it. `ql_nesting_limit` imports nothing.
+3. Add a short note to the feature descriptions of `area-query.feature`,
+   `is-in.feature` and `area-filter.feature`. It says that the scenarios import
+   without a database timestamp, as the old cases do, and that with a timestamp
+   the build would also write `areas` with the value of `osm_base`, because of
+   the line `area_timestamp = de_escape(timestamp);` in
+   `src/overpass_api/dispatch/dispatcher_stub.cc`, line 336, which should read
+   `area_timestamp`.
+4. Regenerate the scenarios, rerun the proof steps that the change affects,
+   including the script that compares each copy with its old file, and show
+   that all 99 scenarios pass. Show that the step placed after the database
+   step fails with a clear message.
