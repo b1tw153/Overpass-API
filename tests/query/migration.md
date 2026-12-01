@@ -122,7 +122,7 @@ groups find them in place.
    `regressions-user_touched_relations`. They need `file-data` or
    `file-query`.
 5. `meta`. It needs `gen-exp` and a change from a generator.
-6. `statements`. It needs `gen-exp` and an answer to the first open question.
+6. `statements`. It needs `gen-exp` and the step that compares elements only, as `plan.md` "Comparison by meaning" describes.
 7. `vlt` and `attic`. They need `file-exp`, `file-query` and `derived-geom`.
 8. `interpreter` and `output_csv`. They need `interp`, `json`, `csv` and
    `html-error`.
@@ -1127,13 +1127,7 @@ them as examples. Two are new:
 
 ## Open questions
 
-1. **Generated results without header fields.** `generate_test_file` writes
-   the elements inside a bare `<osm>` element, with no header fields.
-   `osm3s_query` writes the full header. `plan.md` compares every header field.
-   I recommend that the step that reads a generated result adds the standard
-   header, with `osm_base` `mock-up-init` and the `{build}` generator, and says
-   so in its definition. This affects all 427 `statements` cases.
-2. **The area grid.** `make_area_1` to `make_area_3` compare a grid of area
+1. **The area grid.** `make_area_1` to `make_area_3` compare a grid of area
    counts that the C++ program prints. No query writes this format. I
    recommend one QL query per grid with `is_in(lat,lon); out count;` for each
    point, and an expected result with one `count` element per point, taken
