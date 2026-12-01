@@ -741,6 +741,18 @@ Cases 51 to 90 are migrated as Q0261 to Q0300, with the brief
 results: 61 and 65; 69 and 79; 78 and 80; 81, 83 and 85; 82, 84, 87, 88 and
 89; 86 and 90.
 
+Cases 91 to 132 are migrated as Q0301 to Q0342, with the brief
+`briefs/06d3-statements-query-3.md`. Cases 106 to 117 call
+`perform_query_with_recurse` and are in `query-recurse-statements.feature`.
+The others call `perform_query_with_id_query`,
+`perform_multi_query_with_bbox` and the second overload of
+`perform_query_with_around`, and are in `query-statements.feature`. None of
+these helpers compares sets. The cases join earlier groups of identical
+results: 108, 112, 115 and 128 are empty, like 5, 9, 16, 24 and 27; 127 is
+like 26; 132 like 30 and 40; 129, 130 and 131 like 37, 38 and 39; 107 and 110
+like 61 and 65; 104 like 82, 84, 87, 88 and 89; 105 like 86 and 90. New
+groups: 113 and 116; 118, 120 and 121; 119 and 124; 122 and 123; 125 and 126.
+
 | Case | Old test |
 | - | - |
 | 1 | Test a key and value which appears only locally. `perform_query("node", "node_key_11", "node_value_2");` |

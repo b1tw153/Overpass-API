@@ -15,20 +15,22 @@ Feature: Query statements
   perform_query_with_around, its first overload, uses it for the node IDs that
   it computes from the size, and so does the helper perform_query_with_id_query
   of the cases 91 to 105 for the nodes. The XML queries give those IDs with the
-  offset. The nodes
-  of the result carry the same offset, because the database has it.
+  offset. The nodes of the result carry the same offset, because the database
+  has it.
 
   Where the program passes a number computed from the size to a statement, the
-  XML gives the text exactly as the program passes it. The program writes
-  numbers with an ostringstream, which gives 6 significant digits, so the
-  radius of case 37 is passed as 32826.9. The comment above the scenario says
-  how each value is computed for size 40. Cases 26 and 27 use the fixed radius
-  200.1. Cases 41 and 43 compute theirs without the cosine, and case 44 uses
-  the fixed radius 1. The
-  helper perform_query_with_around has a second overload with a latitude and a
-  longitude, which no case from 1 to 50 calls. The cases 127 to 132 call it.
+  XML gives the text exactly as the program passes it. The helper
+  perform_query_with_around writes the radius with an ostringstream, which
+  gives 6 significant digits, so the radius of case 37 is passed as 32826.9.
+  The comment above the scenario says how each value is computed for size 40.
+  Cases 26 and 27 use the fixed radius 200.1. Cases 41 and 43 compute theirs
+  without the cosine, and case 44 uses the fixed radius 1. The helper has a
+  second overload with a latitude and a longitude, which the cases 127 to 132
+  call. It writes the radius in the same way, and the latitude and the
+  longitude with the to_string of src/overpass_api/data/utils.h, which gives 14
+  significant digits.
 
-  The helpers perform_query, perform_query_with_bbox and
+  The helpers perform_query, perform_query_with_bbox and the first overload of
   perform_query_with_around build the same set a second way into the named sets
   a, b, c and d, and compare the set _ with one of them in C++ code. If the sets
   differ, the program prints the second set after a line that says so, and the
@@ -73,7 +75,8 @@ Feature: Query statements
   cases 1, 8, 32 and 33 write the same node. The other groups are 7 and 11,
   17 and 36, 18 and 19, 25, 34 and 35, 30 and 40, 45 and 48, 46 and 49, and 47
   and 50. The cases from 91 to 132 join some of these groups. The case 128
-  writes no element, and so does the case 108 of the other feature file. The
+  writes no element, and so do the cases 108, 112 and 115 of the other feature
+  file. The
   case 127 writes the same elements as the case 26, the case 132 as the cases 30
   and 40, the case 129 as the case 37, the case 130 as the case 38, and the case
   131 as the case 39. The cases 118, 120 and 121, 119 and 124, 122 and 123, and
