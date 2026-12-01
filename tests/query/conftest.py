@@ -5,12 +5,18 @@ from collections.abc import Callable
 from pathlib import Path
 
 import pytest
+from pytest_bdd.parser import Step
 
 from lib.database import Database
 from lib.osm3s import read_build_id
 from lib.run_settings import RunSettings
 from lib.runner import DEFAULT_TIME_LIMIT_SECONDS, RunLimits
-from lib.scenario_tags import apply_tag, check_scenario_tags, tags_of
+from lib.scenario_tags import (
+    apply_tag,
+    check_scenario_tags,
+    describe_scenario,
+    tags_of,
+)
 
 pytest_plugins = [
     "steps.database",
@@ -132,9 +138,20 @@ def pytest_bdd_apply_tag(tag: str, function: Callable[..., object]) -> bool:
 def pytest_collection_modifyitems(items: list[pytest.Item]) -> None:
     """Fail collection if a scenario has no ID, a repeated ID or an unknown tag."""
     problems = check_scenario_tags(
-        (item.obj.__doc__ or item.name, tags_of(item.obj))
+        (describe_scenario(item.obj), tags_of(item.obj))
         for item in items
         if isinstance(item, pytest.Function)
     )
     if problems:
         raise pytest.UsageError("Invalid scenario tags:\n" + "\n".join(problems))
+
+
+def pytest_bdd_step_error(
+    request: pytest.FixtureRequest,
+    step: Step,
+    exception: BaseException,
+) -> None:
+    """Add the scenario and the step to the failure report of a failed step."""
+    exception.add_note(
+        f'{describe_scenario(request.node.obj)}, step "{step.keyword} {step.name}"'
+    )
