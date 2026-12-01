@@ -10,7 +10,7 @@ Feature: The area filter
   `area_timestamp`.
 
   @id:Q0080 @old:implicit_areas-way_101
-  Scenario: The area filter on the area of way 101 selects nodes
+  Scenario: The area filter on a square within a block selects nodes
     Given the imports have no database timestamp
     And a base database from the file "implicit-areas.osm"
     And an empty area database
@@ -48,7 +48,7 @@ Feature: The area filter
       """
 
   @id:Q0081 @old:implicit_areas-way_101_r
-  Scenario: The area filter on the area of way 101 selects relations
+  Scenario: The area filter on a square within a block selects relations
     Given the imports have no database timestamp
     And a base database from the file "implicit-areas.osm"
     And an empty area database
@@ -102,7 +102,7 @@ Feature: The area filter
       """
 
   @id:Q0082 @old:implicit_areas-way_101_w
-  Scenario: The area filter on the area of way 101 selects ways
+  Scenario: The area filter on a square within a block selects ways
     Given the imports have no database timestamp
     And a base database from the file "implicit-areas.osm"
     And an empty area database
@@ -159,7 +159,7 @@ Feature: The area filter
       """
 
   @id:Q0083 @old:implicit_areas-way_102
-  Scenario: The area filter on the area of way 102 selects nodes
+  Scenario: The area filter on a diamond within a block, probed at vertices and edges, selects nodes
     Given the imports have no database timestamp
     And a base database from the file "implicit-areas.osm"
     And an empty area database
@@ -217,7 +217,7 @@ Feature: The area filter
       """
 
   @id:Q0084 @old:implicit_areas-way_103
-  Scenario: The area filter on the area of way 103 selects nodes
+  Scenario: The area filter on a square at a western and a southern block boundary selects nodes
     Given the imports have no database timestamp
     And a base database from the file "implicit-areas.osm"
     And an empty area database
@@ -255,7 +255,7 @@ Feature: The area filter
       """
 
   @id:Q0085 @old:implicit_areas-way_201
-  Scenario: The area filter on the area of way 201 selects nodes
+  Scenario: The area filter on a rectangle across two blocks west to east selects nodes
     Given the imports have no database timestamp
     And a base database from the file "implicit-areas.osm"
     And an empty area database
@@ -293,7 +293,7 @@ Feature: The area filter
       """
 
   @id:Q0086 @old:implicit_areas-way_202
-  Scenario: The area filter on the area of way 202 selects nodes
+  Scenario: The area filter on a rectangle across two blocks south to north selects nodes
     Given the imports have no database timestamp
     And a base database from the file "implicit-areas.osm"
     And an empty area database
@@ -331,7 +331,7 @@ Feature: The area filter
       """
 
   @id:Q0087 @old:implicit_areas-way_203
-  Scenario: The area filter on the area of way 203 selects nodes
+  Scenario: The area filter on a trapeze with its southwestern vertex on a block boundary selects nodes
     Given the imports have no database timestamp
     And a base database from the file "implicit-areas.osm"
     And an empty area database
@@ -368,7 +368,7 @@ Feature: The area filter
       """
 
   @id:Q0088 @old:implicit_areas-way_204
-  Scenario: The area filter on the area of way 204 selects nodes
+  Scenario: The area filter on a rectangle across the antimeridian, one block high, selects nodes
     Given the imports have no database timestamp
     And a base database from the file "implicit-areas.osm"
     And an empty area database
@@ -407,7 +407,7 @@ Feature: The area filter
       """
 
   @id:Q0089 @old:implicit_areas-way_205
-  Scenario: The area filter on the area of way 205 selects nodes
+  Scenario: The area filter on a rectangle across the antimeridian, three blocks high, selects nodes
     Given the imports have no database timestamp
     And a base database from the file "implicit-areas.osm"
     And an empty area database
@@ -445,7 +445,7 @@ Feature: The area filter
       """
 
   @id:Q0090 @old:implicit_areas-way_311
-  Scenario: The area filter on the area of way 311 selects nodes
+  Scenario: The area filter on a triangle with a southwest to northeast edge just south of a block boundary point and a southeast vertex selects nodes
     Given the imports have no database timestamp
     And a base database from the file "implicit-areas.osm"
     And an empty area database
@@ -485,7 +485,7 @@ Feature: The area filter
       """
 
   @id:Q0091 @old:implicit_areas-way_312
-  Scenario: The area filter on the area of way 312 selects nodes
+  Scenario: The area filter on a triangle with a southwest to northeast edge just north of a block boundary point and a southeast vertex selects nodes
     Given the imports have no database timestamp
     And a base database from the file "implicit-areas.osm"
     And an empty area database
@@ -534,7 +534,7 @@ Feature: The area filter
       """
 
   @id:Q0092 @old:implicit_areas-way_313
-  Scenario: The area filter on the area of way 313 selects nodes
+  Scenario: The area filter on a triangle with a southwest to northeast edge just south of a block boundary point and a northwest vertex selects nodes
     Given the imports have no database timestamp
     And a base database from the file "implicit-areas.osm"
     And an empty area database
@@ -583,7 +583,7 @@ Feature: The area filter
       """
 
   @id:Q0093 @old:implicit_areas-way_314
-  Scenario: The area filter on the area of way 314 selects nodes
+  Scenario: The area filter on a triangle with a southwest to northeast edge just north of a block boundary point and a northwest vertex selects nodes
     Given the imports have no database timestamp
     And a base database from the file "implicit-areas.osm"
     And an empty area database
@@ -623,7 +623,7 @@ Feature: The area filter
       """
 
   @id:Q0094 @old:implicit_areas-way_321
-  Scenario: The area filter on the area of way 321 selects nodes
+  Scenario: The area filter on a triangle with a southeast to northwest edge just south of a block boundary point and a southwest vertex selects nodes
     Given the imports have no database timestamp
     And a base database from the file "implicit-areas.osm"
     And an empty area database
@@ -663,7 +663,7 @@ Feature: The area filter
       """
 
   @id:Q0095 @old:implicit_areas-way_322
-  Scenario: The area filter on the area of way 322 selects nodes
+  Scenario: The area filter on a triangle with a southeast to northwest edge just north of a block boundary point and a southwest vertex selects nodes
     Given the imports have no database timestamp
     And a base database from the file "implicit-areas.osm"
     And an empty area database
@@ -712,7 +712,7 @@ Feature: The area filter
       """
 
   @id:Q0096 @old:implicit_areas-way_323
-  Scenario: The area filter on the area of way 323 selects nodes
+  Scenario: The area filter on a triangle with a southeast to northwest edge just south of a block boundary point and a northeast vertex selects nodes
     Given the imports have no database timestamp
     And a base database from the file "implicit-areas.osm"
     And an empty area database
@@ -761,7 +761,7 @@ Feature: The area filter
       """
 
   @id:Q0097 @old:implicit_areas-way_324
-  Scenario: The area filter on the area of way 324 selects nodes
+  Scenario: The area filter on a triangle with a southeast to northwest edge just north of a block boundary point and a northeast vertex selects nodes
     Given the imports have no database timestamp
     And a base database from the file "implicit-areas.osm"
     And an empty area database

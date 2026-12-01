@@ -10,7 +10,7 @@ Feature: The is_in statement
   `area_timestamp`.
 
   @id:Q0066 @old:implicit_areas-is_in_101_et_al
-  Scenario: is_in at a position returns ways 101, 201 and 202
+  Scenario: is_in at a point inside the square and both two-block rectangles
     Given the imports have no database timestamp
     And a base database from the file "implicit-areas.osm"
     And an empty area database
@@ -56,7 +56,7 @@ Feature: The is_in statement
       """
 
   @id:Q0067 @old:implicit_areas-is_in_201
-  Scenario: is_in at a position returns way 201
+  Scenario: is_in at a point inside only the west-east rectangle of two blocks
     Given the imports have no database timestamp
     And a base database from the file "implicit-areas.osm"
     And an empty area database
@@ -86,7 +86,7 @@ Feature: The is_in statement
       """
 
   @id:Q0068 @old:implicit_areas-is_in_202
-  Scenario: is_in at a position returns way 202
+  Scenario: is_in at a point inside only the south-north rectangle of two blocks
     Given the imports have no database timestamp
     And a base database from the file "implicit-areas.osm"
     And an empty area database
@@ -116,7 +116,7 @@ Feature: The is_in statement
       """
 
   @id:Q0069 @old:implicit_areas-is_in_204_205
-  Scenario: is_in at longitude 180 returns ways 204 and 205
+  Scenario: is_in at longitude 180 returns both rectangles across the antimeridian
     Given the imports have no database timestamp
     And a base database from the file "implicit-areas.osm"
     And an empty area database
@@ -154,7 +154,7 @@ Feature: The is_in statement
       """
 
   @id:Q0070 @old:implicit_areas-is_in_n_101_et_al
-  Scenario: is_in of a node returns ways 101, 201 and 202
+  Scenario: is_in of a node inside the square and both two-block rectangles
     Given the imports have no database timestamp
     And a base database from the file "implicit-areas.osm"
     And an empty area database
@@ -200,7 +200,7 @@ Feature: The is_in statement
       """
 
   @id:Q0071 @old:implicit_areas-is_in_n_201
-  Scenario: is_in of a node returns way 201
+  Scenario: is_in of a node inside only the west-east rectangle of two blocks
     Given the imports have no database timestamp
     And a base database from the file "implicit-areas.osm"
     And an empty area database
@@ -230,7 +230,7 @@ Feature: The is_in statement
       """
 
   @id:Q0072 @old:implicit_areas-is_in_n_202
-  Scenario: is_in of a node returns way 202
+  Scenario: is_in of a node inside only the south-north rectangle of two blocks
     Given the imports have no database timestamp
     And a base database from the file "implicit-areas.osm"
     And an empty area database
@@ -260,7 +260,7 @@ Feature: The is_in statement
       """
 
   @id:Q0073 @old:implicit_areas-is_in_n_204_205
-  Scenario: is_in of a node at longitude 180 returns ways 204 and 205
+  Scenario: is_in of a node at the antimeridian returns both rectangles across it
     Given the imports have no database timestamp
     And a base database from the file "implicit-areas.osm"
     And an empty area database
@@ -298,7 +298,7 @@ Feature: The is_in statement
       """
 
   @id:Q0074 @old:implicit_areas-is_in_nn_102
-  Scenario: is_in of two nodes returns ways 102, 201 and 202
+  Scenario: is_in of two nodes returns the diamond and both two-block rectangles
     Given the imports have no database timestamp
     And a base database from the file "implicit-areas.osm"
     And an empty area database
@@ -344,7 +344,7 @@ Feature: The is_in statement
       """
 
   @id:Q0075 @old:implicit_areas-is_in_nn_201_202
-  Scenario: is_in of two nodes returns ways 201 and 202
+  Scenario: is_in of two nodes returns the west-east and the south-north rectangles of two blocks
     Given the imports have no database timestamp
     And a base database from the file "implicit-areas.osm"
     And an empty area database
