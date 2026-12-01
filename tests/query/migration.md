@@ -582,10 +582,11 @@ program builds statement objects directly, executes them and prints the
 result. The expected output comes from
 `generate_test_file 40 query_17 10000000000`. Standard error must be empty.
 
-`plan.md` decides that each case becomes a QL query that runs with
+`plan.md` decides that each case becomes an XML query that runs with
 `osm3s_query --db-dir`, which reads the database directly as the old programs
-do. So every case needs `gen-data`, `gen-exp` and `stderr`. The translation
-from C++ to QL is part of each migration step. It must produce the same
+do, and how loops over IDs are reduced to size 40. So every case needs
+`gen-data`, `gen-exp` and `stderr`. The translation from C++ to XML is part of
+each migration step. It must produce the same
 elements in the same order.
 
 Some programs do more than run statements:
