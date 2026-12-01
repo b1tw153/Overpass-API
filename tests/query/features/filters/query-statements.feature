@@ -2,8 +2,10 @@ Feature: Query statements
   The statement query selects nodes, ways or relations by their tags and by
   other filters. The scenarios translate the cases query_1 to query_50 of the
   old runner run_unittests_statements.sh, except query_42, which the runner
-  skips, and the cases query_91 to query_105 and query_118 to query_132. The
-  cases query_106 to query_117 are in query-recurse-statements.feature. Each
+  skips, and the cases query_91 to query_105, query_118 to query_132,
+  query_139 to query_159 and query_170. The cases query_106 to query_117,
+  query_133 to query_138, query_160 to query_169 and query_175 to query_178 are
+  in query-recurse-statements.feature. Each
   query is the XML form of what the C++ program in
   src/overpass_api/statements/query.test.cc builds. Each C++ statement becomes
   the XML element of the same statement class with the same attributes in the
@@ -14,7 +16,8 @@ Feature: Query statements
   The program gets the node offset 10000000000 as its last argument. The helper
   perform_query_with_around, its first overload, uses it for the node IDs that
   it computes from the size, and so does the helper perform_query_with_id_query
-  of the cases 91 to 105 for the nodes. The XML queries give those IDs with the
+  of the cases 91 to 105 for the nodes. The helper
+  perform_filter_from_previous_element uses it for the start ID of the nodes. The XML queries give those IDs with the
   offset. The nodes of the result carry the same offset, because the database
   has it.
 
@@ -62,13 +65,48 @@ Feature: Query statements
   src/overpass_api/data/utils.h, which gives 14 significant digits, so
   7.0 + 5.0/pattern_size is written as 7.125.
 
-  The helper perform_multi_query_with_bbox of the cases 118 to 126 builds a
-  query with a first has-kv, a second has-kv, no third has-kv because no call
-  passes a third key, and a bbox-query. The flag regex says which values are
-  regular expressions: bit 1 for the first value and bit 2 for the second one.
-  The flag straight2 gives the modv of the second has-kv, which is empty or
-  not. The helper gives the attributes of the bbox-query in the order n, s, e, w.
-  It does not compare sets.
+  The helper perform_multi_query_with_bbox of the cases 118 to 126 and 145 to
+  150 builds a query with a first has-kv, a second has-kv if the second key is
+  not empty, a third has-kv if the third key is not empty, and a bbox-query. The
+  cases 118 to 126 pass no third key. The cases 148 and 150 pass one. The flag
+  regex says which keys and values are regular expressions: the bits 0x10, 0x20
+  and 0x40 make the first, second and third key a regular expression, which the
+  helper gives as regk instead of k. The bits 0x1, 0x2 and 0x4 do the same for
+  the first, second and third value, as regv instead of v. The flag straight2
+  gives the modv of the second and of the third has-kv, which is empty or not.
+  The helper gives the attributes of the bbox-query in the order n, s, e, w. It
+  does not compare sets. The cases 145 to 150 pass the bounding box 51, 51.5, 7
+  and 8 as south, north, west and east, which the helper writes as s = 51,
+  n = 51.5, w = 7 and e = 8. They all pass straight2 = true.
+
+  The helper perform_key_regex_query of the cases 139 to 144 builds a query
+  with a has-kv for the key and the value if the key is not empty, a has-kv
+  with regk, regv and modv for the second key, and a second has-kv of this form
+  if the third key is not empty. All calls pass true for both flags, so modv is
+  empty. The first has-kv gets its value also when the value is empty, as in the
+  cases 143 and 144. The helper does not compare sets.
+
+  The helpers perform_filter_with_bbox, perform_filter_with_key and
+  perform_filter_from_previous_element build a filter statement with an
+  eval-equal. The first child of the eval-equal, in the order of the
+  add_statement calls, is an eval-fixed with the value for the first two
+  helpers. For the third helper it is an eval-union with an eval-value with an
+  eval-fixed for the second key. The second child is an eval-value with an
+  eval-fixed for the first key. The helper perform_filter_with_bbox of the cases
+  151 to 153 and 170 puts a bbox-query before the filter and passes the
+  bounding box as the texts that the call gives, in the order n, s, e, w. The
+  case 170 also passes a time limit of 900 and a space limit of 33554432, which
+  the helper gives to the resource manager with set_limits before it runs the
+  query. The XML gives them as the attributes timeout and element-limit of
+  osm-script, which call set_limits with the same values. The helper
+  perform_filter_with_key of the cases 154 to 156 puts a has-kv with only the
+  key before the filter. The helper perform_filter_from_previous_element of the
+  cases 157 to 159 runs an id-query, then a query with a has-kv with only the
+  key and the filter, and prints the set _. It then builds the same again with
+  the id-query writing into the set foo, the query writing into the set b, and
+  the eval-union reading from foo. It compares the sets _ and b in C++ code and
+  prints the set b if they differ. The XML computes the symmetric difference as
+  described above, with the same set names, and prints it.
 
   Several cases have the same expected result, so the result cannot tell the
   members of a group apart. The cases 5, 9, 16, 24 and 27 write no element. The
@@ -82,7 +120,12 @@ Feature: Query statements
   131 as the case 39. The cases 118, 120 and 121, 119 and 124, 122 and 123, and
   125 and 126 write the same elements. The case 104 writes the same elements as
   the cases 82, 84, 87, 88 and 89 of the other feature file, and the case 105
-  the same as the cases 86 and 90.
+  the same as the cases 86 and 90. The cases from 133 to 170 join more groups.
+  The case 157 writes the same node as the cases 1, 8, 32 and 33. The case 158
+  writes the same element as the case 12, the case 152 the same as the case 28,
+  and the case 170 the same as the case 4. The case 153 writes the same elements
+  as the cases 30, 40 and 132. The case 159 writes the same elements as the case
+  20 and as the case 136 of the other feature file.
 
   # query.test.cc, line 1211, and the helper perform_query with one key and value,
   # lines 77 to 125.
@@ -2249,3 +2292,796 @@ Feature: Query statements
     Then the query completes
     And standard error is empty
     And the XML elements are generated by "generate_test_file" with the arguments "40 query_132 10000000000"
+
+
+  # query.test.cc, lines 1764 to 1766, and the helper perform_key_regex_query,
+  # lines 324 to 358.
+  # The helper builds the query in lines 336 to 337.
+  # It adds a has-kv with regk, regv and modv in lines 341 to 344.
+  # It executes the query in line 349 and prints in line 351.
+  # The key is empty, so the helper adds no has-kv with k and v.
+  # The third key is empty, so the helper adds no second has-kv with regk and
+  # regv.
+  # The calls pass straight = true for the regular expressions, so modv is
+  # empty.
+  @id:Q0349 @old:statements-query_139
+  Scenario: Select nodes with a regular expression on the key and the value
+    Given a base database generated by "generate_test_file" with the arguments "40 '' 10000000000"
+    When I run the query with osm3s_query
+      """
+      <osm-script>
+      <query type="node">
+        <has-kv regk="^node_key_11$" regv="^node_value_..$" modv=""/>
+      </query>
+      <print order="id" from="_"/>
+      </osm-script>
+      """
+    Then the query completes
+    And standard error is empty
+    And the XML elements are generated by "generate_test_file" with the arguments "40 query_139 10000000000"
+
+  # query.test.cc, lines 1769 to 1771, and the helper perform_key_regex_query,
+  # lines 324 to 358.
+  # The helper builds the query in lines 336 to 337.
+  # It adds a has-kv with regk, regv and modv in lines 341 to 344 and a second
+  # one in lines 345 to 348.
+  # It executes the query in line 349 and prints in line 351.
+  # The key is empty, so the helper adds no has-kv with k and v.
+  # The calls pass straight = true for the regular expressions, so modv is
+  # empty.
+  @id:Q0350 @old:statements-query_140
+  Scenario: Select nodes with two regular expressions on keys and values
+    Given a base database generated by "generate_test_file" with the arguments "40 '' 10000000000"
+    When I run the query with osm3s_query
+      """
+      <osm-script>
+      <query type="node">
+        <has-kv regk="^node_key_11$" regv="^node_value_..$" modv=""/>
+        <has-kv regk="^node_key_5" regv="^node" modv=""/>
+      </query>
+      <print order="id" from="_"/>
+      </osm-script>
+      """
+    Then the query completes
+    And standard error is empty
+    And the XML elements are generated by "generate_test_file" with the arguments "40 query_140 10000000000"
+
+  # query.test.cc, lines 1774 to 1776, and the helper perform_key_regex_query,
+  # lines 324 to 358.
+  # The helper builds the query in lines 336 to 337.
+  # It adds a has-kv with the key and the value in lines 338 to 340.
+  # It adds a has-kv with regk, regv and modv in lines 341 to 344.
+  # It executes the query in line 349 and prints in line 351.
+  # The third key is empty, so the helper adds no second has-kv with regk and
+  # regv.
+  # The calls pass straight = true for the regular expressions, so modv is
+  # empty.
+  @id:Q0351 @old:statements-query_141
+  Scenario: Select ways with a key and a value and a regular expression on the key and the value
+    Given a base database generated by "generate_test_file" with the arguments "40 '' 10000000000"
+    When I run the query with osm3s_query
+      """
+      <osm-script>
+      <query type="way">
+        <has-kv k="way_key_2/4" v="way_value_0"/>
+        <has-kv regk="^way_key_11$" regv="^way_value_..$" modv=""/>
+      </query>
+      <print order="id" from="_"/>
+      </osm-script>
+      """
+    Then the query completes
+    And standard error is empty
+    And the XML elements are generated by "generate_test_file" with the arguments "40 query_141 10000000000"
+
+  # query.test.cc, lines 1779 to 1781, and the helper perform_key_regex_query,
+  # lines 324 to 358.
+  # The helper builds the query in lines 336 to 337.
+  # It adds a has-kv with the key and the value in lines 338 to 340.
+  # It adds a has-kv with regk, regv and modv in lines 341 to 344 and a second
+  # one in lines 345 to 348.
+  # It executes the query in line 349 and prints in line 351.
+  # The calls pass straight = true for the regular expressions, so modv is
+  # empty.
+  @id:Q0352 @old:statements-query_142
+  Scenario: Select ways with a key and a value and two regular expressions on keys and values
+    Given a base database generated by "generate_test_file" with the arguments "40 '' 10000000000"
+    When I run the query with osm3s_query
+      """
+      <osm-script>
+      <query type="way">
+        <has-kv k="way_key_2/4" v="way_value_0"/>
+        <has-kv regk="^way_key_11$" regv="^way_value_..$" modv=""/>
+        <has-kv regk="^way_key_5" regv="^way" modv=""/>
+      </query>
+      <print order="id" from="_"/>
+      </osm-script>
+      """
+    Then the query completes
+    And standard error is empty
+    And the XML elements are generated by "generate_test_file" with the arguments "40 query_142 10000000000"
+
+  # query.test.cc, lines 1784 to 1786, and the helper perform_key_regex_query,
+  # lines 324 to 358.
+  # The helper builds the query in lines 336 to 337.
+  # It adds a has-kv with the key and the value in lines 338 to 340, also when
+  # the value is empty.
+  # It adds a has-kv with regk, regv and modv in lines 341 to 344.
+  # It executes the query in line 349 and prints in line 351.
+  # The third key is empty, so the helper adds no second has-kv with regk and
+  # regv.
+  # The calls pass straight = true for the regular expressions, so modv is
+  # empty.
+  @id:Q0353 @old:statements-query_143
+  Scenario: Select ways with a key and a regular expression on the key and the value
+    Given a base database generated by "generate_test_file" with the arguments "40 '' 10000000000"
+    When I run the query with osm3s_query
+      """
+      <osm-script>
+      <query type="way">
+        <has-kv k="way_key_2/4" v=""/>
+        <has-kv regk="^way_key_11$" regv="^way_value_..$" modv=""/>
+      </query>
+      <print order="id" from="_"/>
+      </osm-script>
+      """
+    Then the query completes
+    And standard error is empty
+    And the XML elements are generated by "generate_test_file" with the arguments "40 query_143 10000000000"
+
+  # query.test.cc, lines 1789 to 1791, and the helper perform_key_regex_query,
+  # lines 324 to 358.
+  # The helper builds the query in lines 336 to 337.
+  # It adds a has-kv with the key and the value in lines 338 to 340, also when
+  # the value is empty.
+  # It adds a has-kv with regk, regv and modv in lines 341 to 344 and a second
+  # one in lines 345 to 348.
+  # It executes the query in line 349 and prints in line 351.
+  # The calls pass straight = true for the regular expressions, so modv is
+  # empty.
+  @id:Q0354 @old:statements-query_144
+  Scenario: Select ways with a key and two regular expressions on keys and values
+    Given a base database generated by "generate_test_file" with the arguments "40 '' 10000000000"
+    When I run the query with osm3s_query
+      """
+      <osm-script>
+      <query type="way">
+        <has-kv k="way_key_2/4" v=""/>
+        <has-kv regk="^way_key_11$" regv="^way_value_..$" modv=""/>
+        <has-kv regk="^way_key_5" regv="^way" modv=""/>
+      </query>
+      <print order="id" from="_"/>
+      </osm-script>
+      """
+    Then the query completes
+    And standard error is empty
+    And the XML elements are generated by "generate_test_file" with the arguments "40 query_144 10000000000"
+
+  # query.test.cc, lines 1795 to 1796, and the helper
+  # perform_multi_query_with_bbox, lines 816 to 888.
+  # The helper runs lines 828 to 844 for the query and the first has-kv, and
+  # lines 876 to 879 for the bounding box and the execution, and line 881 for
+  # the print.
+  # The call passes the flag regex = 0x33 and straight2 = true. The flag makes
+  # the first key, first value, second key and second value regular expressions:
+  # regk or regv instead of k or v. Because straight2 is true, modv is empty.
+  # The second key is empty, so the helper adds no second has-kv.
+  # The third key is empty, so the helper adds no third has-kv.
+  # The call passes the bounding box as south, north, west and east: 51, 51.5, 7
+  # and 8. The helper writes each value with to_string, which gives 14
+  # significant digits: s = 51, n = 51.5, w = 7, e = 8. It gives the attributes
+  # in the order n, s, e, w.
+  @id:Q0355 @old:statements-query_145
+  Scenario: Select nodes with a regular expression on the key and the value in a bounding box
+    Given a base database generated by "generate_test_file" with the arguments "40 '' 10000000000"
+    When I run the query with osm3s_query
+      """
+      <osm-script>
+      <query type="node">
+        <has-kv regk="^node_key_11$" regv="^node_value_..$"/>
+        <bbox-query n="51.5" s="51" e="8" w="7"/>
+      </query>
+      <print order="id" from="_"/>
+      </osm-script>
+      """
+    Then the query completes
+    And standard error is empty
+    And the XML elements are generated by "generate_test_file" with the arguments "40 query_145 10000000000"
+
+  # query.test.cc, lines 1799 to 1800, and the helper
+  # perform_multi_query_with_bbox, lines 816 to 888.
+  # The helper runs lines 828 to 844 for the query and the first has-kv, lines
+  # 846 to 859 for the second has-kv, and lines 876 to 879 for the bounding box
+  # and the execution, and line 881 for the print.
+  # The call passes the flag regex = 0x33 and straight2 = true. The flag makes
+  # the first key, first value, second key and second value regular expressions:
+  # regk or regv instead of k or v. Because straight2 is true, modv is empty.
+  # The third key is empty, so the helper adds no third has-kv.
+  # The call passes the bounding box as south, north, west and east: 51, 51.5, 7
+  # and 8. The helper writes each value with to_string, which gives 14
+  # significant digits: s = 51, n = 51.5, w = 7, e = 8. It gives the attributes
+  # in the order n, s, e, w.
+  @id:Q0356 @old:statements-query_146
+  Scenario: Select nodes with two regular expressions on keys and values in a bounding box
+    Given a base database generated by "generate_test_file" with the arguments "40 '' 10000000000"
+    When I run the query with osm3s_query
+      """
+      <osm-script>
+      <query type="node">
+        <has-kv regk="^node_key_11$" regv="^node_value_..$"/>
+        <has-kv regk="^node_key_5" regv="^node" modv=""/>
+        <bbox-query n="51.5" s="51" e="8" w="7"/>
+      </query>
+      <print order="id" from="_"/>
+      </osm-script>
+      """
+    Then the query completes
+    And standard error is empty
+    And the XML elements are generated by "generate_test_file" with the arguments "40 query_146 10000000000"
+
+  # query.test.cc, lines 1803 to 1804, and the helper
+  # perform_multi_query_with_bbox, lines 816 to 888.
+  # The helper runs lines 828 to 844 for the query and the first has-kv, lines
+  # 846 to 859 for the second has-kv, and lines 876 to 879 for the bounding box
+  # and the execution, and line 881 for the print.
+  # The call passes the flag regex = 0x22 and straight2 = true. The flag makes
+  # the second key and second value regular expressions: regk or regv instead of
+  # k or v. Because straight2 is true, modv is empty.
+  # The third key is empty, so the helper adds no third has-kv.
+  # The call passes the bounding box as south, north, west and east: 51, 51.5, 7
+  # and 8. The helper writes each value with to_string, which gives 14
+  # significant digits: s = 51, n = 51.5, w = 7, e = 8. It gives the attributes
+  # in the order n, s, e, w.
+  @id:Q0357 @old:statements-query_147
+  Scenario: Select ways with a key and a value and a regular expression on the key and the value in a bounding box
+    Given a base database generated by "generate_test_file" with the arguments "40 '' 10000000000"
+    When I run the query with osm3s_query
+      """
+      <osm-script>
+      <query type="way">
+        <has-kv k="way_key_2/4" v="way_value_0"/>
+        <has-kv regk="^way_key_11$" regv="^way_value_..$" modv=""/>
+        <bbox-query n="51.5" s="51" e="8" w="7"/>
+      </query>
+      <print order="id" from="_"/>
+      </osm-script>
+      """
+    Then the query completes
+    And standard error is empty
+    And the XML elements are generated by "generate_test_file" with the arguments "40 query_147 10000000000"
+
+  # query.test.cc, lines 1807 to 1808, and the helper
+  # perform_multi_query_with_bbox, lines 816 to 888.
+  # The helper runs lines 828 to 844 for the query and the first has-kv, lines
+  # 846 to 859 for the second has-kv, lines 861 to 874 for the third has-kv, and
+  # lines 876 to 879 for the bounding box and the execution, and line 881 for
+  # the print.
+  # The call passes the flag regex = 0x66 and straight2 = true. The flag makes
+  # the second key, second value, third key and third value regular expressions:
+  # regk or regv instead of k or v. Because straight2 is true, modv is empty.
+  # The call passes the bounding box as south, north, west and east: 51, 51.5, 7
+  # and 8. The helper writes each value with to_string, which gives 14
+  # significant digits: s = 51, n = 51.5, w = 7, e = 8. It gives the attributes
+  # in the order n, s, e, w.
+  @id:Q0358 @old:statements-query_148
+  Scenario: Select ways with a key and a value and two regular expressions on keys and values in a bounding box
+    Given a base database generated by "generate_test_file" with the arguments "40 '' 10000000000"
+    When I run the query with osm3s_query
+      """
+      <osm-script>
+      <query type="way">
+        <has-kv k="way_key_2/4" v="way_value_0"/>
+        <has-kv regk="^way_key_11$" regv="^way_value_..$" modv=""/>
+        <has-kv regk="^way_key_5" regv="^way" modv=""/>
+        <bbox-query n="51.5" s="51" e="8" w="7"/>
+      </query>
+      <print order="id" from="_"/>
+      </osm-script>
+      """
+    Then the query completes
+    And standard error is empty
+    And the XML elements are generated by "generate_test_file" with the arguments "40 query_148 10000000000"
+
+  # query.test.cc, lines 1811 to 1812, and the helper
+  # perform_multi_query_with_bbox, lines 816 to 888.
+  # The helper runs lines 828 to 844 for the query and the first has-kv, lines
+  # 846 to 859 for the second has-kv, and lines 876 to 879 for the bounding box
+  # and the execution, and line 881 for the print.
+  # The call passes the flag regex = 0x22 and straight2 = true. The flag makes
+  # the second key and second value regular expressions: regk or regv instead of
+  # k or v. Because straight2 is true, modv is empty.
+  # The first value is empty, so the first has-kv has only the key.
+  # The third key is empty, so the helper adds no third has-kv.
+  # The call passes the bounding box as south, north, west and east: 51, 51.5, 7
+  # and 8. The helper writes each value with to_string, which gives 14
+  # significant digits: s = 51, n = 51.5, w = 7, e = 8. It gives the attributes
+  # in the order n, s, e, w.
+  @id:Q0359 @old:statements-query_149
+  Scenario: Select ways with a key and a regular expression on the key and the value in a bounding box
+    Given a base database generated by "generate_test_file" with the arguments "40 '' 10000000000"
+    When I run the query with osm3s_query
+      """
+      <osm-script>
+      <query type="way">
+        <has-kv k="way_key_2/4"/>
+        <has-kv regk="^way_key_11$" regv="^way_value_..$" modv=""/>
+        <bbox-query n="51.5" s="51" e="8" w="7"/>
+      </query>
+      <print order="id" from="_"/>
+      </osm-script>
+      """
+    Then the query completes
+    And standard error is empty
+    And the XML elements are generated by "generate_test_file" with the arguments "40 query_149 10000000000"
+
+  # query.test.cc, lines 1815 to 1816, and the helper
+  # perform_multi_query_with_bbox, lines 816 to 888.
+  # The helper runs lines 828 to 844 for the query and the first has-kv, lines
+  # 846 to 859 for the second has-kv, lines 861 to 874 for the third has-kv, and
+  # lines 876 to 879 for the bounding box and the execution, and line 881 for
+  # the print.
+  # The call passes the flag regex = 0x66 and straight2 = true. The flag makes
+  # the second key, second value, third key and third value regular expressions:
+  # regk or regv instead of k or v. Because straight2 is true, modv is empty.
+  # The first value is empty, so the first has-kv has only the key.
+  # The call passes the bounding box as south, north, west and east: 51, 51.5, 7
+  # and 8. The helper writes each value with to_string, which gives 14
+  # significant digits: s = 51, n = 51.5, w = 7, e = 8. It gives the attributes
+  # in the order n, s, e, w.
+  @id:Q0360 @old:statements-query_150
+  Scenario: Select ways with a key and two regular expressions on keys and values in a bounding box
+    Given a base database generated by "generate_test_file" with the arguments "40 '' 10000000000"
+    When I run the query with osm3s_query
+      """
+      <osm-script>
+      <query type="way">
+        <has-kv k="way_key_2/4"/>
+        <has-kv regk="^way_key_11$" regv="^way_value_..$" modv=""/>
+        <has-kv regk="^way_key_5" regv="^way" modv=""/>
+        <bbox-query n="51.5" s="51" e="8" w="7"/>
+      </query>
+      <print order="id" from="_"/>
+      </osm-script>
+      """
+    Then the query completes
+    And standard error is empty
+    And the XML elements are generated by "generate_test_file" with the arguments "40 query_150 10000000000"
+
+  # query.test.cc, lines 1820 to 1821, and the helper perform_filter_with_bbox,
+  # lines 646 to 686.
+  # The helper builds the query with the bbox-query, lines 663 to 664, and a
+  # filter, lines 667 to 676. The filter holds an eval-equal with an eval-fixed
+  # for the value as its first child, and an eval-value with an eval-fixed for
+  # the key as its second child, in the order of the add_statement calls. The
+  # helper has a has-kv in a comment, lines 665 to 666, and does not run it. It
+  # executes the query in line 677 and prints in line 679.
+  # The call passes the bounding box as the texts south = 12.5, north = 35.0,
+  # west = -15.0 and east = 45.0. The helper passes the texts as they are, in
+  # the order n, s, e, w.
+  @id:Q0361 @old:statements-query_151
+  Scenario: Select nodes with a bounding box and a filter on a key and a value
+    Given a base database generated by "generate_test_file" with the arguments "40 '' 10000000000"
+    When I run the query with osm3s_query
+      """
+      <osm-script>
+      <query type="node">
+        <bbox-query n="35.0" s="12.5" e="45.0" w="-15.0"/>
+        <filter>
+          <eval-equal>
+            <eval-fixed v="node_value_5"/>
+            <eval-value>
+              <eval-fixed v="node_key_5"/>
+            </eval-value>
+          </eval-equal>
+        </filter>
+      </query>
+      <print order="id" from="_"/>
+      </osm-script>
+      """
+    Then the query completes
+    And standard error is empty
+    And the XML elements are generated by "generate_test_file" with the arguments "40 query_151 10000000000"
+
+  # query.test.cc, lines 1824 to 1825, and the helper perform_filter_with_bbox,
+  # lines 646 to 686.
+  # The helper builds the query with the bbox-query, lines 663 to 664, and a
+  # filter, lines 667 to 676. The filter holds an eval-equal with an eval-fixed
+  # for the value as its first child, and an eval-value with an eval-fixed for
+  # the key as its second child, in the order of the add_statement calls. The
+  # helper has a has-kv in a comment, lines 665 to 666, and does not run it. It
+  # executes the query in line 677 and prints in line 679.
+  # The call passes the bounding box as the texts south = 12.5, north = 35.0,
+  # west = -15.0 and east = 45.0. The helper passes the texts as they are, in
+  # the order n, s, e, w.
+  @id:Q0362 @old:statements-query_152
+  Scenario: Select ways with a bounding box and a filter on a key and a value
+    Given a base database generated by "generate_test_file" with the arguments "40 '' 10000000000"
+    When I run the query with osm3s_query
+      """
+      <osm-script>
+      <query type="way">
+        <bbox-query n="35.0" s="12.5" e="45.0" w="-15.0"/>
+        <filter>
+          <eval-equal>
+            <eval-fixed v="way_value_5"/>
+            <eval-value>
+              <eval-fixed v="way_key_5"/>
+            </eval-value>
+          </eval-equal>
+        </filter>
+      </query>
+      <print order="id" from="_"/>
+      </osm-script>
+      """
+    Then the query completes
+    And standard error is empty
+    And the XML elements are generated by "generate_test_file" with the arguments "40 query_152 10000000000"
+
+  # query.test.cc, lines 1828 to 1829, and the helper perform_filter_with_bbox,
+  # lines 646 to 686.
+  # The helper builds the query with the bbox-query, lines 663 to 664, and a
+  # filter, lines 667 to 676. The filter holds an eval-equal with an eval-fixed
+  # for the value as its first child, and an eval-value with an eval-fixed for
+  # the key as its second child, in the order of the add_statement calls. The
+  # helper has a has-kv in a comment, lines 665 to 666, and does not run it. It
+  # executes the query in line 677 and prints in line 679.
+  # The call passes the bounding box as the texts south = 12.5, north = 35.0,
+  # west = -15.0 and east = 45.0. The helper passes the texts as they are, in
+  # the order n, s, e, w.
+  @id:Q0363 @old:statements-query_153
+  Scenario: Select relations with a bounding box and a filter on a key and a value
+    Given a base database generated by "generate_test_file" with the arguments "40 '' 10000000000"
+    When I run the query with osm3s_query
+      """
+      <osm-script>
+      <query type="relation">
+        <bbox-query n="35.0" s="12.5" e="45.0" w="-15.0"/>
+        <filter>
+          <eval-equal>
+            <eval-fixed v="relation_value_0"/>
+            <eval-value>
+              <eval-fixed v="relation_key_2/4"/>
+            </eval-value>
+          </eval-equal>
+        </filter>
+      </query>
+      <print order="id" from="_"/>
+      </osm-script>
+      """
+    Then the query completes
+    And standard error is empty
+    And the XML elements are generated by "generate_test_file" with the arguments "40 query_153 10000000000"
+
+  # query.test.cc, line 1833, and the helper perform_filter_with_key, lines 689
+  # to 722.
+  # The helper builds the query with a has-kv that has only the key, lines 701
+  # to 702, and a filter, lines 703 to 712. The filter holds an eval-equal with
+  # an eval-fixed for the value as its first child, and an eval-value with an
+  # eval-fixed for the key as its second child, in the order of the
+  # add_statement calls. It executes the query in line 713 and prints in line
+  # 715.
+  @id:Q0364 @old:statements-query_154
+  Scenario: Select nodes with a key and a filter on another key and a value
+    Given a base database generated by "generate_test_file" with the arguments "40 '' 10000000000"
+    When I run the query with osm3s_query
+      """
+      <osm-script>
+      <query type="node">
+        <has-kv k="node_key"/>
+        <filter>
+          <eval-equal>
+            <eval-fixed v="node_value_5"/>
+            <eval-value>
+              <eval-fixed v="node_key_5"/>
+            </eval-value>
+          </eval-equal>
+        </filter>
+      </query>
+      <print order="id" from="_"/>
+      </osm-script>
+      """
+    Then the query completes
+    And standard error is empty
+    And the XML elements are generated by "generate_test_file" with the arguments "40 query_154 10000000000"
+
+  # query.test.cc, line 1836, and the helper perform_filter_with_key, lines 689
+  # to 722.
+  # The helper builds the query with a has-kv that has only the key, lines 701
+  # to 702, and a filter, lines 703 to 712. The filter holds an eval-equal with
+  # an eval-fixed for the value as its first child, and an eval-value with an
+  # eval-fixed for the key as its second child, in the order of the
+  # add_statement calls. It executes the query in line 713 and prints in line
+  # 715.
+  @id:Q0365 @old:statements-query_155
+  Scenario: Select ways with a key and a filter on another key and a value
+    Given a base database generated by "generate_test_file" with the arguments "40 '' 10000000000"
+    When I run the query with osm3s_query
+      """
+      <osm-script>
+      <query type="way">
+        <has-kv k="way_key"/>
+        <filter>
+          <eval-equal>
+            <eval-fixed v="way_value_5"/>
+            <eval-value>
+              <eval-fixed v="way_key_5"/>
+            </eval-value>
+          </eval-equal>
+        </filter>
+      </query>
+      <print order="id" from="_"/>
+      </osm-script>
+      """
+    Then the query completes
+    And standard error is empty
+    And the XML elements are generated by "generate_test_file" with the arguments "40 query_155 10000000000"
+
+  # query.test.cc, lines 1839 to 1840, and the helper perform_filter_with_key,
+  # lines 689 to 722.
+  # The helper builds the query with a has-kv that has only the key, lines 701
+  # to 702, and a filter, lines 703 to 712. The filter holds an eval-equal with
+  # an eval-fixed for the value as its first child, and an eval-value with an
+  # eval-fixed for the key as its second child, in the order of the
+  # add_statement calls. It executes the query in line 713 and prints in line
+  # 715.
+  @id:Q0366 @old:statements-query_156
+  Scenario: Select relations with a key and a filter on another key and a value
+    Given a base database generated by "generate_test_file" with the arguments "40 '' 10000000000"
+    When I run the query with osm3s_query
+      """
+      <osm-script>
+      <query type="relation">
+        <has-kv k="relation_key_2/4"/>
+        <filter>
+          <eval-equal>
+            <eval-fixed v="relation_value_5"/>
+            <eval-value>
+              <eval-fixed v="relation_key_5"/>
+            </eval-value>
+          </eval-equal>
+        </filter>
+      </query>
+      <print order="id" from="_"/>
+      </osm-script>
+      """
+    Then the query completes
+    And standard error is empty
+    And the XML elements are generated by "generate_test_file" with the arguments "40 query_156 10000000000"
+
+  # query.test.cc, line 1844, and the helper
+  # perform_filter_from_previous_element, lines 725 to 813.
+  # The helper first runs an id-query, lines 735 to 740, a query with a has-kv
+  # with only the key and a filter, lines 741 to 761, and prints the set _ in
+  # line 762. The filter holds an eval-equal with an eval-union that has an
+  # eval-value with an eval-fixed for the second key as its first child, and an
+  # eval-value with an eval-fixed for the first key as its second child. The
+  # eval-union has no attribute from, so it reads the set _.
+  # Then it builds the same again, lines 764 to 793: the id-query writes into
+  # the set foo, the query writes into the set b, and the eval-union gets
+  # from="foo". The parameter from_set of the helper, which the call passes as
+  # _, is not used: line 764 declares a new variable of the same name with the
+  # value foo.
+  # The start ID is 14 + node offset = 10000000014. The helper writes it with
+  # to_string.
+  # The helper compares the sets _ and b in lines 795 to 806, and prints the set
+  # b after a line that says so if they differ. The XML computes their symmetric
+  # difference and prints it, as the description of the feature says.
+  @id:Q0367 @old:statements-query_157
+  Scenario: Select nodes whose value of a key equals the value of another key in the previous element
+    Given a base database generated by "generate_test_file" with the arguments "40 '' 10000000000"
+    When I run the query with osm3s_query
+      """
+      <osm-script>
+      <id-query type="node" ref="10000000014"/>
+      <query type="node">
+        <has-kv k="node_key_11"/>
+        <filter>
+          <eval-equal>
+            <eval-union>
+              <eval-value>
+                <eval-fixed v="node_key_7"/>
+              </eval-value>
+            </eval-union>
+            <eval-value>
+              <eval-fixed v="node_key_11"/>
+            </eval-value>
+          </eval-equal>
+        </filter>
+      </query>
+      <print order="id" from="_"/>
+      <id-query type="node" ref="10000000014" into="foo"/>
+      <query type="node" into="b">
+        <has-kv k="node_key_11"/>
+        <filter>
+          <eval-equal>
+            <eval-union from="foo">
+              <eval-value>
+                <eval-fixed v="node_key_7"/>
+              </eval-value>
+            </eval-union>
+            <eval-value>
+              <eval-fixed v="node_key_11"/>
+            </eval-value>
+          </eval-equal>
+        </filter>
+      </query>
+      <difference into="x1"><item set="_"/><item set="b"/></difference>
+      <difference into="x2"><item set="b"/><item set="_"/></difference>
+      <union into="x"><item set="x1"/><item set="x2"/></union>
+      <print from="x" order="id"/>
+      </osm-script>
+      """
+    Then the query completes
+    And standard error is empty
+    And the XML elements are generated by "generate_test_file" with the arguments "40 query_157 10000000000"
+
+  # query.test.cc, line 1847, and the helper
+  # perform_filter_from_previous_element, lines 725 to 813.
+  # The helper first runs an id-query, lines 735 to 740, a query with a has-kv
+  # with only the key and a filter, lines 741 to 761, and prints the set _ in
+  # line 762. The filter holds an eval-equal with an eval-union that has an
+  # eval-value with an eval-fixed for the second key as its first child, and an
+  # eval-value with an eval-fixed for the first key as its second child. The
+  # eval-union has no attribute from, so it reads the set _.
+  # Then it builds the same again, lines 764 to 793: the id-query writes into
+  # the set foo, the query writes into the set b, and the eval-union gets
+  # from="foo". The parameter from_set of the helper, which the call passes as
+  # _, is not used: line 764 declares a new variable of the same name with the
+  # value foo.
+  # The start ID is 14. The helper writes it with to_string.
+  # The helper compares the sets _ and b in lines 795 to 806, and prints the set
+  # b after a line that says so if they differ. The XML computes their symmetric
+  # difference and prints it, as the description of the feature says.
+  @id:Q0368 @old:statements-query_158
+  Scenario: Select ways whose value of a key equals the value of another key in the previous element
+    Given a base database generated by "generate_test_file" with the arguments "40 '' 10000000000"
+    When I run the query with osm3s_query
+      """
+      <osm-script>
+      <id-query type="way" ref="14"/>
+      <query type="way">
+        <has-kv k="way_key_11"/>
+        <filter>
+          <eval-equal>
+            <eval-union>
+              <eval-value>
+                <eval-fixed v="way_key_7"/>
+              </eval-value>
+            </eval-union>
+            <eval-value>
+              <eval-fixed v="way_key_11"/>
+            </eval-value>
+          </eval-equal>
+        </filter>
+      </query>
+      <print order="id" from="_"/>
+      <id-query type="way" ref="14" into="foo"/>
+      <query type="way" into="b">
+        <has-kv k="way_key_11"/>
+        <filter>
+          <eval-equal>
+            <eval-union from="foo">
+              <eval-value>
+                <eval-fixed v="way_key_7"/>
+              </eval-value>
+            </eval-union>
+            <eval-value>
+              <eval-fixed v="way_key_11"/>
+            </eval-value>
+          </eval-equal>
+        </filter>
+      </query>
+      <difference into="x1"><item set="_"/><item set="b"/></difference>
+      <difference into="x2"><item set="b"/><item set="_"/></difference>
+      <union into="x"><item set="x1"/><item set="x2"/></union>
+      <print from="x" order="id"/>
+      </osm-script>
+      """
+    Then the query completes
+    And standard error is empty
+    And the XML elements are generated by "generate_test_file" with the arguments "40 query_158 10000000000"
+
+  # query.test.cc, line 1850, and the helper
+  # perform_filter_from_previous_element, lines 725 to 813.
+  # The helper first runs an id-query, lines 735 to 740, a query with a has-kv
+  # with only the key and a filter, lines 741 to 761, and prints the set _ in
+  # line 762. The filter holds an eval-equal with an eval-union that has an
+  # eval-value with an eval-fixed for the second key as its first child, and an
+  # eval-value with an eval-fixed for the first key as its second child. The
+  # eval-union has no attribute from, so it reads the set _.
+  # Then it builds the same again, lines 764 to 793: the id-query writes into
+  # the set foo, the query writes into the set b, and the eval-union gets
+  # from="foo". The parameter from_set of the helper, which the call passes as
+  # _, is not used: line 764 declares a new variable of the same name with the
+  # value foo.
+  # The start ID is 14. The helper writes it with to_string.
+  # The helper compares the sets _ and b in lines 795 to 806, and prints the set
+  # b after a line that says so if they differ. The XML computes their symmetric
+  # difference and prints it, as the description of the feature says.
+  @id:Q0369 @old:statements-query_159
+  Scenario: Select relations whose value of a key equals the value of another key in the previous element
+    Given a base database generated by "generate_test_file" with the arguments "40 '' 10000000000"
+    When I run the query with osm3s_query
+      """
+      <osm-script>
+      <id-query type="relation" ref="14"/>
+      <query type="relation">
+        <has-kv k="relation_key_11"/>
+        <filter>
+          <eval-equal>
+            <eval-union>
+              <eval-value>
+                <eval-fixed v="relation_key_7"/>
+              </eval-value>
+            </eval-union>
+            <eval-value>
+              <eval-fixed v="relation_key_11"/>
+            </eval-value>
+          </eval-equal>
+        </filter>
+      </query>
+      <print order="id" from="_"/>
+      <id-query type="relation" ref="14" into="foo"/>
+      <query type="relation" into="b">
+        <has-kv k="relation_key_11"/>
+        <filter>
+          <eval-equal>
+            <eval-union from="foo">
+              <eval-value>
+                <eval-fixed v="relation_key_7"/>
+              </eval-value>
+            </eval-union>
+            <eval-value>
+              <eval-fixed v="relation_key_11"/>
+            </eval-value>
+          </eval-equal>
+        </filter>
+      </query>
+      <difference into="x1"><item set="_"/><item set="b"/></difference>
+      <difference into="x2"><item set="b"/><item set="_"/></difference>
+      <union into="x"><item set="x1"/><item set="x2"/></union>
+      <print from="x" order="id"/>
+      </osm-script>
+      """
+    Then the query completes
+    And standard error is empty
+    And the XML elements are generated by "generate_test_file" with the arguments "40 query_159 10000000000"
+
+  # query.test.cc, lines 1893 to 1894, and the helper perform_filter_with_bbox,
+  # lines 646 to 686.
+  # The helper builds the query with the bbox-query, lines 663 to 664, and a
+  # filter, lines 667 to 676. The filter holds an eval-equal with an eval-fixed
+  # for the value as its first child, and an eval-value with an eval-fixed for
+  # the key as its second child, in the order of the add_statement calls. The
+  # helper has a has-kv in a comment, lines 665 to 666, and does not run it. It
+  # executes the query in line 677 and prints in line 679.
+  # The call passes the bounding box as the texts south = -90.0, north = 90.0,
+  # west = -120.0 and east = 105.0. The helper passes the texts as they are, in
+  # the order n, s, e, w.
+  # The call passes the time limit 900 and the space limit 33554432. The helper
+  # then calls rman.set_limits in lines 657 to 658 before the query. The XML
+  # gives the same limits as the attributes timeout and element-limit of
+  # osm-script, which call rman.set_limits with the same two values at the start
+  # of the execution.
+  @id:Q0380 @old:statements-query_170
+  Scenario: Select nodes with a large bounding box and a filter under a time and space limit
+    Given a base database generated by "generate_test_file" with the arguments "40 '' 10000000000"
+    When I run the query with osm3s_query
+      """
+      <osm-script timeout="900" element-limit="33554432">
+      <query type="node">
+        <bbox-query n="90.0" s="-90.0" e="105.0" w="-120.0"/>
+        <filter>
+          <eval-equal>
+            <eval-fixed v="node_value_15"/>
+            <eval-value>
+              <eval-fixed v="node_key_15"/>
+            </eval-value>
+          </eval-equal>
+        </filter>
+      </query>
+      <print order="id" from="_"/>
+      </osm-script>
+      """
+    Then the query completes
+    And standard error is empty
+    And the XML elements are generated by "generate_test_file" with the arguments "40 query_170 10000000000"
