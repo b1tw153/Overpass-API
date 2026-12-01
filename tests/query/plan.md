@@ -135,7 +135,8 @@ The suite allows four tags and no others:
 | `@issue:807` | Zero or more | The issue whose bug this scenario tests |
 | `@slow` | Zero or one | Marks a long scenario for selection |
 
-An unknown tag fails collection. Collection is the phase in which pytest gathers
+pytest-bdd merges identical tags before the suite sees them, so a tag written
+twice on one scenario counts once. An unknown tag fails collection. Collection is the phase in which pytest gathers
 the tests before it runs them. This keeps a misspelled tag from doing nothing
 without notice.
 
@@ -534,11 +535,17 @@ error.
 The old suite compares standard error in every case that has an expected
 standard error, which is almost every case. Before it compares, it removes:
 
-- every remark, that is a line that starts with a word and ` remark: `, such as
-  `encoding remark: ` or `runtime remark: `, and the lines that continue it;
-- the elapsed time in lines such as `After 0h0m2s: in "query", part 5, on line
-  8.`, which becomes `After: in "query", part 5, on line 8.`;
-- the text from ` Stack: ` to the end of such a line.
+- every remark, that is a line that starts with lowercase letters, a space and
+  `remark: `, such as `encoding remark: ` or `runtime remark: `. The lines after
+  it go too, up to the next line that starts with lowercase letters, a space and
+  `remark` or `error`, or with `line N:` or `After`. So `line 3: parse remark: `
+  is not removed;
+- the elapsed time at the start of a line, as in `After 0h0m2s: in "query", part
+  5, on line 8.`, which becomes `After: in "query", part 5, on line 8.`;
+- the text from ` Stack: ` to the end of the line, in any line.
+
+These rules come from the awk and sed code of `normalize_stderr` in the old
+runners, which the suite copies.
 
 Everything else on standard error must match exactly. This includes the text of
 every parse error, static error and runtime error, with its line number.
@@ -1047,26 +1054,20 @@ To earn that place:
   A statement without a source is marked as an assumption. Write no framework
   code until a case being migrated needs it.
 
-Start with step 1 of the order of work: the list of cases. Give each case its
-old runner and name, what it needs from the framework, and the directory under
-`features/` it belongs in. Show the list to the user before you migrate
-anything.
+The list of cases is in `migration.md`. Its "Proposed order" names the next
+group to migrate. The brief of each step so far is in `briefs/`.
 
-What the previous session found, so you do not repeat the work:
+The state of the framework:
 
-- `features/` is empty. Until the first case is migrated, `pytest` fails at
-  collection with a `FileNotFoundError` for `features/`. The checks `ruff
-  check`, `mypy` and `ruff format` pass.
-- The framework runs `osm3s_query` on base, meta and attic databases built from
-  docstrings, applies changes, and checks the outcome and the XML result,
-  including `diff`, `adiff` and geometry. It cannot yet read data, queries or
-  expected results from files.
-- The framework derives `osm_base` from the timestamps in the data, in
-  `lib/osm_base.py`. The plan no longer asks for this. The suite passes
-  `--version=mock-up-init` instead, as "Header fields" describes. Change it when
-  the first migrated case needs it.
-- The framework does not check standard error yet. See "Standard error" under
-  "Checking results".
+- It runs `osm3s_query --db-dir` on base, meta and attic databases built from
+  docstrings, and on base databases built from the output of a generator in
+  `test-bin/`. It applies changes, and checks the outcome, standard error and
+  the XML result, including `diff`, `adiff` and geometry. It cannot yet read
+  data, queries or expected results from files.
+- Every import and change passes `--version=mock-up-init`.
+- It checks the tags of each scenario at collection, and a failed step names
+  its scenario and the step.
+- The output limits are 10 MiB.
 
 ### Roles in each pass
 
