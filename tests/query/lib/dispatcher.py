@@ -12,13 +12,25 @@ from typing import IO
 from lib.runner import RunLimits, run_binary
 
 START_TIMEOUT_SECONDS = 10.0
-"""The time a dispatcher has to accept clients after it was started."""
+"""The time a dispatcher has to accept clients after it was started.
+
+The limit applies to the start phase only. The deadline is checked between
+probes, and a probe can take up to `_PROBE_LIMITS.time_seconds` plus its kill
+grace time, so the start can take that much longer in the worst case.
+"""
 
 STOP_TIMEOUT_SECONDS = 10.0
-"""The time a dispatcher has to end after it was told to terminate."""
+"""The time a dispatcher has to end after it was told to terminate.
+
+The limit applies to the wait for the process only. It starts after the
+`dispatcher --terminate` run, which has its own limit
+`_TERMINATE_LIMITS.time_seconds` plus its kill grace time. In the worst case
+the stop takes the sum of both.
+"""
 
 _PROBE_INTERVAL_SECONDS = 0.05
 _PROBE_LIMITS = RunLimits(time_seconds=5.0)
+_TERMINATE_LIMITS = RunLimits(time_seconds=5.0)
 
 SHARED_MEMORY_PATH = Path("/dev/shm/osm3s_osm_base")
 """The shared memory object of the `osm_base` dispatcher, on Linux.
@@ -47,6 +59,11 @@ class Dispatcher:
     bin_dir: Path
 
 
+def _program(bin_dir: Path) -> str:
+    """Return the path of the `dispatcher` program."""
+    return str(bin_dir / "bin" / "dispatcher")
+
+
 def start_dispatcher(bin_dir: Path, db_dir: Path, log_path: Path) -> Dispatcher:
     """Start `dispatcher --osm-base` on `db_dir` and wait until it accepts clients.
 
@@ -70,7 +87,7 @@ def start_dispatcher(bin_dir: Path, db_dir: Path, log_path: Path) -> Dispatcher:
     """
     log = log_path.open("wb")
     process = subprocess.Popen(
-        [str(bin_dir / "bin" / "dispatcher"), "--osm-base", f"--db-dir={db_dir}/"],
+        [_program(bin_dir), "--osm-base", f"--db-dir={db_dir}/"],
         stdin=subprocess.DEVNULL,
         stdout=log,
         stderr=subprocess.STDOUT,
@@ -112,7 +129,7 @@ def _wait_until_ready(dispatcher: Dispatcher) -> None:
 def _accepts_clients(dispatcher: Dispatcher) -> bool:
     """Ask the dispatcher for its database directory, as a client does."""
     record = run_binary(
-        [str(dispatcher.bin_dir / "bin" / "dispatcher"), "--osm-base", "--show-dir"],
+        [_program(dispatcher.bin_dir), "--osm-base", "--show-dir"],
         "",
         _PROBE_LIMITS,
     )
@@ -126,16 +143,19 @@ def _accepts_clients(dispatcher: Dispatcher) -> bool:
 def stop_dispatcher(dispatcher: Dispatcher) -> None:
     """Stop the dispatcher with `dispatcher --terminate` and wait for it to end.
 
+    Nothing is sent if the dispatcher process has already ended.
+
     Raises:
         DispatcherError: If the dispatcher does not end within
             `STOP_TIMEOUT_SECONDS`. It is killed then, and its shared memory
             object is removed, so that later scenarios can start a dispatcher.
     """
-    run_binary(
-        [str(dispatcher.bin_dir / "bin" / "dispatcher"), "--terminate"],
-        "",
-        _PROBE_LIMITS,
-    )
+    if dispatcher.process.poll() is not None:
+        # The terminate command goes through the shared name, so it must not
+        # run when the dispatcher of the scenario has already ended.
+        dispatcher.log.close()
+        return
+    run_binary([_program(dispatcher.bin_dir), "--terminate"], "", _TERMINATE_LIMITS)
     try:
         dispatcher.process.wait(STOP_TIMEOUT_SECONDS)
     except subprocess.TimeoutExpired:
