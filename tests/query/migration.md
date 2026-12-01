@@ -665,6 +665,14 @@ the output of the other from its own. Migrated as Q0139 to Q0143, with the brief
 | 35 | Recurse way-count. Inline C++ in `src/overpass_api/statements/recurse.test.cc:625` |
 | 36 | Recurse way-count. Inline C++ in `src/overpass_api/statements/recurse.test.cc:641` |
 
+Migrated as Q0144 to Q0179, with the brief
+`briefs/06b-statements-recurse.md`. Several source comments are wrong:
+cases 10, 12, 27 and 28 say "relation-way" but run relation-relation, down,
+relation-relation and relation-backwards, case 11 runs relation-backwards, and
+cases 32 to 36 say "way-count" but run way-link. Some cases have identical
+expected results, so they cannot tell each other's output from their own: 9,
+17 and 26, 21 and 22, 29 and 32, 30 and 33, and 3 and 31, which are both empty.
+
 ### `bbox_query`, directory `filters/`
 
 | Case | Old test |
