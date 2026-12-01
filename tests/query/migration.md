@@ -710,6 +710,19 @@ expected results, so they cannot tell each other's output from their own: 9,
 | 18 | `perform_polyline_in_query_print(pattern_size, to_string(200000./pattern_size), "relation", "51.1,6.9,50.9,7.1", transaction);` |
 | 19 | `perform_polyline_in_query_print(pattern_size, "0.", "way", to_string(51.+1./pattern_size) + "," + to_string(7.+1./pattern_size) + "," + to_string(51.+2./pattern_size) + "," + to_string(7.+1./pattern_size), transaction);` |
 
+`bbox_query`, `around` and `polygon_query` are migrated as Q0180 to Q0211, with
+the brief `briefs/06c-statements-spatial.md`. Findings:
+
+- The programs format numbers with their own `to_string` from
+  `src/overpass_api/data/utils.h`, with 14 significant digits, not with
+  `std::to_string`. So `200000./40` is passed as `5000`.
+- `polygon_query` passes every bounds text with a space at its end. The
+  statement records a static error for it and keeps the polygon, and the old
+  program never checks static errors. The XML parser rejects the query, so the
+  scenarios leave the space out. The polygon is the same.
+- Identical expected results: `bbox_query` 5 and 7 (both empty); `around` 1,
+  2, 4, 5, 7 and 8; 3 and 9; 10, 14, 15 and 16; 11, 12 and 13.
+
 ### `query`, directory `filters/`
 
 The runner skips `query_42` without a stated reason. It is not migrated.
