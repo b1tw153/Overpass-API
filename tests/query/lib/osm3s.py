@@ -135,6 +135,28 @@ def run_osm3s_query(
     return classify_osm3s_query(record)
 
 
+def run_osm3s_query_through_dispatcher(
+    bin_dir: Path, query: str, limits: RunLimits | None = None
+) -> RunRecord:
+    """Run `osm3s_query` without `--db-dir`, with `query` on stdin.
+
+    The program finds the database through the shared memory object of a
+    running `osm_base` dispatcher. If none runs, it fails with the runtime error
+    that the dispatcher is turned off. The run uses no `OVERPASS_DB_DIR` and no
+    other isolation from the rest of the machine.
+
+    Args:
+        bin_dir: The directory that holds `bin/osm3s_query`.
+        query: The query text.
+        limits: The time and output limits. The defaults apply if None.
+
+    Returns:
+        The run record, classified by `classify_osm3s_query`.
+    """
+    record = run_binary([str(bin_dir / "bin" / "osm3s_query")], query, limits)
+    return classify_osm3s_query(record)
+
+
 class BuildIdError(Exception):
     """The build id could not be read from `osm3s_query --version`."""
 
