@@ -984,7 +984,7 @@ Large files are copied as they are. The largest are the expected results of the
 old `attic` runner: 56 files of 27 MB, up to 14,189 lines each, with 28 distinct
 contents. Each case keeps its own copy, uncompressed, in a directory beside its
 feature file, even where two copies are identical. Git stores identical files
-once and similar files as deltas: the 56 files packed into 125 KB in a test.
+once and similar files as deltas: the 56 files packed into 125 KB in a trial repository.
 Compression would make the copies impossible to diff in a review. Sharing one
 file between scenarios would couple cases that only happen to agree. Nobody can
 review such a file by reading it, so a script compares each copy with the old
