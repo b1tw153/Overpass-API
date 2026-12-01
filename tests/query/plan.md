@@ -719,7 +719,7 @@ decimal places, a coordinate in exponent form such as `1e3`, and a value that is
 not a finite number are errors. The comparison does not round them. The rule applies to every coordinate
 in the output: node positions, way and relation geometry, bounds and centers.
 
-There are two exceptions so far.
+There are three exceptions so far.
 
 - In the CGI headers, names are compared without regard to case, and the order
   of the headers is not compared. HTTP gives no meaning to either.

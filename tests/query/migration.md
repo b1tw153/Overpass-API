@@ -618,6 +618,12 @@ comments about `around`.
 | 4 | Print all items sorted by id. Inline C++ in `src/overpass_api/statements/print.test.cc:207` |
 | 5 | Print all items sorted by quadtile. Inline C++ in `src/overpass_api/statements/print.test.cc:251` |
 
+The programs probe IDs in loops. At size 40 the node loop does not run, so no
+case prints a node, and only ways 1000 and 2000 and relations 4 to 32 exist.
+The expected results of cases 1 and 4 are identical, so neither case can tell
+the output of the other from its own. Migrated as Q0139 to Q0143, with the brief
+`briefs/06a-statements-print.md`.
+
 ### `recurse`, directory `recursion/`
 
 | Case | Old test |
