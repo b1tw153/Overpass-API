@@ -368,6 +368,22 @@ An area query with `osm3s_query --db-dir` reads the area database directly
 and needs no dispatcher. A scenario that runs `osm3s_query` through a
 dispatcher starts and stops it in the same way as for the interpreter.
 
+The suite starts `dispatcher --osm-base --db-dir=<database>` and stops it with
+`dispatcher --terminate`, as the old runner does. It builds no isolation from
+other dispatchers, because its main use is CI. Runs of the build v0.7.62.11 and
+the source show two limits:
+
+- Only one `osm_base` dispatcher can run on a machine. It creates the shared
+  memory object `/osm3s_osm_base`, whose name is the same for every database,
+  and fails to start if the object exists. So scenarios with a dispatcher run
+  one at a time.
+- The dispatcher puts a Unix socket at `<database>/osm3s_osm_base`. A socket
+  path is limited to about 107 characters, so a long temporary directory, set
+  with `TMPDIR` or `--basetemp`, makes the dispatcher fail to start. The default
+  temporary directory under `/tmp` is short enough.
+
+Either failure is reported as an error in setup that names the cause.
+
 ### Interpreter requests
 
 A CGI program receives its request through environment variables. The
@@ -519,8 +535,10 @@ outcome and their standard error, which is what the old cases check.
 The dispatchers are not under test in this suite, but they must not stall it.
 Starting and stopping a dispatcher have fixed time limits in the suite's code. No
 option or step changes them. If a dispatcher does not start or stop in time, the
-suite kills it. pytest then reports the scenario as an error in its setup, not as
-a failed test. This keeps a broken test environment apart from a wrong result.
+suite kills it. pytest then reports the scenario as an error, not as a failed
+test: an error in setup if the dispatcher does not start, an error in teardown
+if it does not stop. This keeps a broken test environment apart from a wrong
+result.
 
 ## Checking results
 
