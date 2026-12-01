@@ -19,7 +19,8 @@ Feature: Query statements
   numbers with an ostringstream, which gives 6 significant digits, so the
   radius of case 37 is passed as 32826.9. The comment above the scenario says
   how each value is computed for size 40. Cases 26 and 27 use the fixed radius
-  200.1 and the cases 41, 43 and 44 compute theirs without the cosine. The
+  200.1. Cases 41 and 43 compute theirs without the cosine, and case 44 uses
+  the fixed radius 1. The
   helper perform_query_with_around has a second overload with a latitude and a
   longitude, which no case from 1 to 50 calls.
 
