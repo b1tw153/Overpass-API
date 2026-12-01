@@ -2,12 +2,20 @@
 
 from pathlib import Path
 
+import pytest
 from pytest_bdd import given, parsers, when
 
-from lib.database import Database, DatabaseType, apply_change, build_database
+from lib.database import (
+    Database,
+    DatabaseType,
+    apply_change,
+    build_database,
+    create_empty_area_files,
+)
 from lib.dispatcher import Dispatcher, start_dispatcher
 from lib.generator import run_generator
 from lib.run_settings import RunSettings
+from lib.scenario_file import read_scenario_file
 
 
 @given(
@@ -24,6 +32,29 @@ def a_database(
     return _import(
         bin_dir, tmp_path, DatabaseType[kind.upper()], docstring, run_settings
     )
+
+
+@given(
+    parsers.re(
+        r'an? (?P<kind>base|meta|attic) database from the file "(?P<name>[^"]+)"'
+    ),
+    target_fixture="database",
+)
+def a_database_from_the_file(
+    request: pytest.FixtureRequest,
+    kind: str,
+    name: str,
+    bin_dir: Path,
+    tmp_path: Path,
+    run_settings: RunSettings,
+) -> Database:
+    osm_xml = read_scenario_file(request.node.obj, name, "starting data")
+    return _import(bin_dir, tmp_path, DatabaseType[kind.upper()], osm_xml, run_settings)
+
+
+@given("an empty area database")
+def an_empty_area_database(database: Database) -> None:
+    create_empty_area_files(database)
 
 
 @given(

@@ -57,3 +57,9 @@ Feature: Parse errors
       """
     Then standard output is empty
     And standard error is empty
+
+  @id:Q0098 @old:regressions-ql_nesting_limit @issue:807
+  Scenario: A query nested deeper than the limit fails with parse errors
+    When I run the query from the file "nesting-limit.ql" with osm3s_query through the dispatcher
+    Then the query fails statically
+    And standard error is the file "nesting-limit.err"

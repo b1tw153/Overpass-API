@@ -3,6 +3,7 @@
 import re
 from pathlib import Path
 
+import pytest
 from pytest_bdd import parsers, then, when
 
 from lib.database import Database
@@ -13,6 +14,7 @@ from lib.osm3s import (
 )
 from lib.run_record import Outcome, RunRecord, require_outcome
 from lib.run_settings import RunSettings
+from lib.scenario_file import read_scenario_file
 
 _OPTION_PATTERN = "|".join(re.escape(option) for option in VERBOSITY_OPTIONS)
 
@@ -43,6 +45,22 @@ def run_query_with_osm3s_query_through_dispatcher(
     return run_osm3s_query_through_dispatcher(
         bin_dir, docstring, run_settings.start_run()
     )
+
+
+@when(
+    parsers.parse(
+        'I run the query from the file "{name}" with osm3s_query through the dispatcher'
+    ),
+    target_fixture="run_record",
+)
+def run_query_from_the_file_with_osm3s_query_through_the_dispatcher(
+    request: pytest.FixtureRequest,
+    bin_dir: Path,
+    run_settings: RunSettings,
+    name: str,
+) -> RunRecord:
+    query = read_scenario_file(request.node.obj, name, "query")
+    return run_osm3s_query_through_dispatcher(bin_dir, query, run_settings.start_run())
 
 
 @then("the query completes")

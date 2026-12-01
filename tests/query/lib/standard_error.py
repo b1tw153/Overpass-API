@@ -85,6 +85,23 @@ def check_standard_error(expected_text: str, record: RunRecord) -> None:
     )
 
 
+def check_standard_error_text(expected_text: str, record: RunRecord) -> None:
+    """Compare the normalized expected text with the normalized standard error.
+
+    This is `check_standard_error` for an expected text as the old suite stores
+    it, with remarks, elapsed times and stacks. The old runners normalize both
+    sides, so this does too.
+
+    Args:
+        expected_text: The expected standard error, before normalization.
+        record: The run that produced the standard error.
+
+    Raises:
+        AssertionError: As `check_standard_error` does.
+    """
+    check_standard_error("\n".join(normalize_stderr(expected_text)), record)
+
+
 def _show(lines: list[str]) -> str:
     """List the first lines and say how many more there are."""
     if not lines:

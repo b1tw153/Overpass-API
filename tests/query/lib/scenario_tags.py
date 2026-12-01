@@ -11,6 +11,7 @@ from pytest_bdd.scenario import scenario_wrapper_template_registry
 
 _ID = re.compile(r"id:(?P<value>Q\d{4})")
 _OLD = re.compile(r"old:(?P<value>\w+-\w+)")
+_ISSUE = re.compile(r"issue:(?P<value>[1-9]\d*)")
 _TAGS_ATTRIBUTE = "scenario_tags"
 
 
@@ -19,13 +20,15 @@ class ScenarioTags:
     """The tags of one scenario.
 
     `id` is the stable ID from `@id:Q0001`, or None if the scenario has none.
-    `old` lists the old cases from the tags `@old:osm3s_query-3`. `unknown` lists
+    `old` lists the old cases from the tags `@old:osm3s_query-3`. `issues` lists
+    the issue numbers from the tags `@issue:807`. `unknown` lists
     the tags that the suite does not allow. `repeated_id` is true if the
     scenario has more than one `@id` tag with different values.
     """
 
     id: str | None = None
     old: list[str] = field(default_factory=list)
+    issues: list[int] = field(default_factory=list)
     unknown: list[str] = field(default_factory=list)
     repeated_id: bool = False
 
@@ -33,9 +36,9 @@ class ScenarioTags:
 def apply_tag(tag: str, function: Callable[..., object]) -> None:
     """Record a tag of a scenario in the properties of its test function.
 
-    The tag `slow` becomes the pytest marker of that name. The tags `id:<ID>`
-    and `old:<runner>-<case>` are data and become no marker. Any other tag is
-    recorded as unknown, and `check_scenario_tags` rejects it.
+    The tag `slow` becomes the pytest marker of that name. The tags `id:<ID>`,
+    `old:<runner>-<case>` and `issue:<number>` are data and become no marker.
+    Any other tag is recorded as unknown, and `check_scenario_tags` rejects it.
     """
     if tag == "slow":
         pytest.mark.slow(function)
@@ -46,6 +49,8 @@ def apply_tag(tag: str, function: Callable[..., object]) -> None:
         tags.id = match["value"]
     elif (match := _OLD.fullmatch(tag)) is not None:
         tags.old.append(match["value"])
+    elif (match := _ISSUE.fullmatch(tag)) is not None:
+        tags.issues.append(int(match["value"]))
     else:
         tags.unknown.append(tag)
 
@@ -129,7 +134,7 @@ def check_scenario_tags(scenarios: Iterable[tuple[str, ScenarioTags]]) -> list[s
             problems.append(f"Scenario {name} has more than one @id tag.")
         problems += [
             f"Scenario {name} has the unknown tag @{tag}. The allowed tags "
-            "are @id:Q<four digits>, @old:<runner>-<case> and @slow."
+            "are @id:Q<four digits>, @old:<runner>-<case>, @issue:<number> and @slow."
             for tag in tags.unknown
         ]
     problems += [
