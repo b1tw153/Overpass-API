@@ -163,6 +163,14 @@ the known-failure list names an ID that does not exist. Two pull requests can
 pick the same next number. The duplicate check in CI catches this, and one of
 the pull requests renumbers before it merges.
 
+Two scenarios in one feature file must not share a title. pytest-bdd 9.0.1
+collects them as one test, and the later scenario replaces the earlier one
+without a warning. The check for repeated IDs cannot see this, because the
+replaced scenario never reaches it. So collection reads the titles from the
+feature files and fails if one repeats within a file. The message names the
+file and the title. The same title in two different feature files is allowed,
+because pytest-bdd collects both.
+
 #### Automatic markers
 
 Some markers come from the scenario itself, not from tags. At collection, a hook

@@ -6,6 +6,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 import pytest
+from pytest_bdd.gherkin_parser import Child, get_gherkin_document
 from pytest_bdd.scenario import scenario_wrapper_template_registry
 
 _ID = re.compile(r"id:(?P<value>Q\d{4})")
@@ -136,4 +137,49 @@ def check_scenario_tags(scenarios: Iterable[tuple[str, ScenarioTags]]) -> list[s
         for tag_id, names in owners.items()
         if len(names) > 1
     ]
+    return problems
+
+
+def _scenario_titles(children: Iterable[Child]) -> Iterable[str]:
+    """Yield the title of each scenario in `children`, including those in rules."""
+    for child in children:
+        if child.scenario is not None:
+            yield child.scenario.name
+        if child.rule is not None:
+            yield from _scenario_titles(child.rule.children)
+
+
+def find_repeated_titles(features_dir: Path) -> list[str]:
+    """Find scenario titles that occur twice in one feature file.
+
+    pytest-bdd collects scenarios with the same title in one file as one test, and
+    the later one replaces the earlier one. So `check_scenario_tags` never sees
+    the replaced scenario, and its check for repeated IDs cannot find this
+    mistake. This function reads the titles from the feature files themselves,
+    with the Gherkin parser of pytest-bdd 9.0.1 (`pytest_bdd.gherkin_parser`,
+    not public API), so it sees every scenario. The same title in two different
+    feature files is allowed.
+
+    Args:
+        features_dir: The directory that holds the feature files.
+
+    Returns:
+        One message for each title that a feature file repeats, naming the file
+        relative to `features_dir`. The list is empty if there is none.
+    """
+    problems: list[str] = []
+    for feature_file in sorted(features_dir.rglob("*.feature")):
+        document = get_gherkin_document(str(feature_file))
+        seen: set[str] = set()
+        reported: set[str] = set()
+        for title in _scenario_titles(document.feature.children):
+            if title in seen and title not in reported:
+                reported.add(title)
+                relative = feature_file.relative_to(features_dir).as_posix()
+                problems.append(
+                    f"The feature file {relative} has more than one scenario "
+                    f'with the title "{title}". pytest-bdd would collect only '
+                    "the last of them."
+                )
+            seen.add(title)
     return problems
