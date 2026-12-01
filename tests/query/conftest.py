@@ -15,6 +15,8 @@ from lib.scenario_tags import (
     apply_tag,
     check_scenario_tags,
     describe_scenario,
+    find_repeated_titles,
+    source_of,
     tags_of,
 )
 
@@ -136,14 +138,20 @@ def pytest_bdd_apply_tag(tag: str, function: Callable[..., object]) -> bool:
 
 @pytest.hookimpl(tryfirst=True)
 def pytest_collection_modifyitems(items: list[pytest.Item]) -> None:
-    """Fail collection if a scenario has no ID, a repeated ID or an unknown tag."""
+    """Fail collection if a scenario has no ID, a repeated ID or an unknown tag.
+
+    It also fails if a feature file has two scenarios with the same title.
+    """
+    scenario_items = [item for item in items if isinstance(item, pytest.Function)]
     problems = check_scenario_tags(
-        (describe_scenario(item.obj), tags_of(item.obj))
-        for item in items
-        if isinstance(item, pytest.Function)
+        (describe_scenario(item.obj), tags_of(item.obj)) for item in scenario_items
     )
+    sources = (source_of(item.obj) for item in scenario_items)
+    features_dirs = {source.features_dir for source in sources if source is not None}
+    for features_dir in sorted(features_dirs):
+        problems += find_repeated_titles(features_dir)
     if problems:
-        raise pytest.UsageError("Invalid scenario tags:\n" + "\n".join(problems))
+        raise pytest.UsageError("Invalid scenarios:\n" + "\n".join(problems))
 
 
 def pytest_bdd_step_error(
