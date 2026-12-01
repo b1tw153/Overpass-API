@@ -4,7 +4,8 @@ Feature: The pivot filter
 
   @id:Q0076 @old:implicit_areas-pivot_a
   Scenario: pivot of a named set returns its way
-    Given a base database from the file "implicit-areas.osm"
+    Given the imports have no database timestamp
+    And a base database from the file "implicit-areas.osm"
     And an empty area database
     When I run the query with osm3s_query
       """
@@ -17,7 +18,7 @@ Feature: The pivot filter
       <?xml version="1.0" encoding="UTF-8"?>
       <osm version="0.6" generator="Overpass API {build}">
       <note>The data included in this document is from www.openstreetmap.org. The data is made available under ODbL.</note>
-      <meta osm_base="mock-up-init"/>
+      <meta osm_base=""/>
 
         <way id="101"/>
 
@@ -26,7 +27,8 @@ Feature: The pivot filter
 
   @id:Q0077 @old:implicit_areas-pivot_a_default
   Scenario: pivot of a named set returns its way when the default set holds the same way
-    Given a base database from the file "implicit-areas.osm"
+    Given the imports have no database timestamp
+    And a base database from the file "implicit-areas.osm"
     And an empty area database
     When I run the query with osm3s_query
       """
@@ -39,7 +41,7 @@ Feature: The pivot filter
       <?xml version="1.0" encoding="UTF-8"?>
       <osm version="0.6" generator="Overpass API {build}">
       <note>The data included in this document is from www.openstreetmap.org. The data is made available under ODbL.</note>
-      <meta osm_base="mock-up-init"/>
+      <meta osm_base=""/>
 
         <way id="101"/>
 
@@ -48,7 +50,8 @@ Feature: The pivot filter
 
   @id:Q0078 @old:implicit_areas-pivot_a_set_b
   Scenario: pivot of a named set applied to the empty set b returns nothing
-    Given a base database from the file "implicit-areas.osm"
+    Given the imports have no database timestamp
+    And a base database from the file "implicit-areas.osm"
     And an empty area database
     When I run the query with osm3s_query
       """
@@ -61,7 +64,7 @@ Feature: The pivot filter
       <?xml version="1.0" encoding="UTF-8"?>
       <osm version="0.6" generator="Overpass API {build}">
       <note>The data included in this document is from www.openstreetmap.org. The data is made available under ODbL.</note>
-      <meta osm_base="mock-up-init"/>
+      <meta osm_base=""/>
 
 
       </osm>
@@ -69,7 +72,8 @@ Feature: The pivot filter
 
   @id:Q0079 @old:implicit_areas-pivot_default
   Scenario: pivot of the default set returns its way
-    Given a base database from the file "implicit-areas.osm"
+    Given the imports have no database timestamp
+    And a base database from the file "implicit-areas.osm"
     And an empty area database
     When I run the query with osm3s_query
       """
@@ -82,7 +86,7 @@ Feature: The pivot filter
       <?xml version="1.0" encoding="UTF-8"?>
       <osm version="0.6" generator="Overpass API {build}">
       <note>The data included in this document is from www.openstreetmap.org. The data is made available under ODbL.</note>
-      <meta osm_base="mock-up-init"/>
+      <meta osm_base=""/>
 
         <way id="101"/>
 

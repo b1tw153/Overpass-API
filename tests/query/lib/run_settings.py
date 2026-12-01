@@ -2,6 +2,7 @@
 
 import dataclasses
 
+from lib.database import DATABASE_TIMESTAMP
 from lib.runner import RunLimits
 
 
@@ -21,6 +22,7 @@ class RunSettings:
         """Start a scenario with `limits` and no runs."""
         self._limits = limits
         self._runs_started = 0
+        self._database_timestamp: str | None = DATABASE_TIMESTAMP
 
     def set_time_limit(self, seconds: float) -> None:
         """Set the time limit of every later run in the scenario.
@@ -40,6 +42,25 @@ class RunSettings:
                 "happened in this scenario."
             )
         self._limits = dataclasses.replace(self._limits, time_seconds=seconds)
+
+    @property
+    def database_timestamp(self) -> str | None:
+        """The `--version` value of the imports and changes, None for no option."""
+        return self._database_timestamp
+
+    def drop_database_timestamp(self) -> None:
+        """Make every import and change of the scenario run without `--version`.
+
+        Raises:
+            RunSettingsError: If a binary has already run in the scenario.
+        """
+        if self._runs_started > 0:
+            raise RunSettingsError(
+                "The step that drops the database timestamp must come before "
+                "every step that imports data or runs a binary, but "
+                f"{self._runs_started} run(s) already happened in this scenario."
+            )
+        self._database_timestamp = None
 
     def discard_stdout(self) -> None:
         """Throw away the standard output of every later run in the scenario.

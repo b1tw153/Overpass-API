@@ -9,11 +9,11 @@ from lib.run_record import Outcome
 from lib.runner import RunLimits, run_binary
 
 DATABASE_TIMESTAMP = "mock-up-init"
-"""The `--version` value of every import and change.
+"""The default `--version` value of every import and change.
 
-Overpass reports it as `osm_base` in the header of a result. The old suite
-passes the same value, so that expected results copied from the old suite apply
-unchanged.
+Overpass reports it as `osm_base` in the header of a result. Most old runners
+pass the same value, so that expected results copied from the old suite apply
+unchanged. A scenario whose old runner passes none drops it.
 """
 
 
@@ -46,11 +46,14 @@ class Database:
     """A database directory, the type that all its updates use and its state.
 
     `changes_applied` counts the changes that `apply_change` has applied.
+    `timestamp` is the `--version` value of every import and change, or None
+    for no option.
     """
 
     path: Path
     db_type: DatabaseType
     changes_applied: int = 0
+    timestamp: str | None = DATABASE_TIMESTAMP
 
 
 def build_database(
@@ -59,10 +62,12 @@ def build_database(
     db_type: DatabaseType,
     osm_xml: str,
     limits: RunLimits | None = None,
+    timestamp: str | None = DATABASE_TIMESTAMP,
 ) -> Database:
     """Create `db_dir` and import `osm_xml` into a new database of `db_type`.
 
-    The database reports `DATABASE_TIMESTAMP` as `osm_base`.
+    The database reports `timestamp` as `osm_base`. If it is None, the import
+    passes no `--version`, and `osm_base` is empty.
 
     Args:
         bin_dir: The directory that holds `bin/update_database`.
@@ -71,6 +76,8 @@ def build_database(
         osm_xml: The elements to import, in OSM XML.
         limits: The time and output limits of the import. The defaults apply
             if None.
+        timestamp: The `--version` value of the import and of every later
+            change, or None for none.
 
     Returns:
         The new database.
@@ -82,7 +89,7 @@ def build_database(
     """
     _check_element_order(osm_xml, "The starting data")
     db_dir.mkdir(parents=True)
-    database = Database(db_dir, db_type)
+    database = Database(db_dir, db_type, timestamp=timestamp)
     _run_update(
         bin_dir,
         database,
@@ -200,7 +207,11 @@ def _run_update(
             str(bin_dir / "bin" / "update_database"),
             f"--db-dir={database.path}/",
             *database.db_type.flags,
-            f"--version={DATABASE_TIMESTAMP}",
+            *(
+                []
+                if database.timestamp is None
+                else [f"--version={database.timestamp}"]
+            ),
         ],
         text.strip(),
         limits,
