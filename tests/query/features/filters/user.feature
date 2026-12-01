@@ -1,7 +1,10 @@
 Feature: The filter user
   The filter user selects the elements that a user edited last. The user is
   given by ID or by name. The scenarios also combine it with the tag foo=bar and
-  with a global bbox, before and after a change.
+  with a global bbox, before and after a change. At size 40 some users have no
+  elements, or none in the bbox, so 21 of the 36 scenarios expect an empty
+  result: user 113 in the bbox variants before the change and in all variants
+  after it, and user 1013 in all variants.
 
   @id:Q0101 @old:meta-uid_before_13
   Scenario: User 13 by the user ID before the change
