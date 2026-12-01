@@ -2,6 +2,8 @@ Feature: Area queries
   The queries `area(bbox)` and `area[tag]` find areas that Overpass derives from
   closed ways at query time. No area database was built. The data is one file
   that all scenarios of the group share.
+  Each scenario creates the two empty area files, because the old runner does
+  for every case. These queries do not read them.
   The scenarios import without a database timestamp, as the old cases do. With
   a timestamp the build would also write `areas` with the value of `osm_base`,
   because of the line `area_timestamp = de_escape(timestamp);` in
