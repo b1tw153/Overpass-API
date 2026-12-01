@@ -29,8 +29,9 @@ Design work starts as a discussion. Do not change files until the user asks.
 
 ### Wait for subagents before asking
 
-- While subagents are still working, report progress in a line or two. Do not
-  list open questions or ask for decisions.
+- While subagents or other background tasks are running, write nothing to the
+  user. Progress reports interleave with the questions and make them hard to
+  find. Write once, when all of them are done.
 - Collect the questions from every report. Present them once, when all
   subagents are done, without repeating earlier ones.
 
