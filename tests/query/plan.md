@@ -201,7 +201,7 @@ Each scenario builds its own database in a temporary directory. Scenarios do not
 share databases. This keeps each scenario independent of the others. If imports
 turn out to be slow, we can add sharing later, based on a measurement.
 
-A scenario describes its starting data in one of two ways.
+A scenario describes its starting data in one of three ways.
 
 The first way is a docstring. A docstring is a block of text inside a step,
 between lines of three double quotes. The docstring holds OSM XML, which is the
@@ -233,6 +233,24 @@ generator binaries from the old suite, such as `generate_test_file` or
 `generate_test_file_meta`. These binaries are built in CI with the rest of the
 code, and they depend on almost none of the code under test. We will not write
 new generators in C++.
+
+The third way names a file beside the feature file, for data too long for a
+docstring:
+
+```gherkin
+Given a base database from the file "implicit-areas.osm"
+```
+
+The path is relative to the directory of the feature file and must stay inside
+`features/`. The file is imported exactly as a docstring would be, including the
+check of the element order. Queries and expected results can come from files in
+the same way.
+
+Some old cases need an area database that is empty. The old `implicit_areas`
+runner creates the empty files `area_tags_local.bin` and `area_blocks.bin`
+before the import, and the queries of `is_in` and the `area` filter fail without
+them. The step `And an empty area database`, after the database step, creates
+them.
 
 The word `base`, `meta` or `attic` in the step selects the database type. It
 sets the flags for `update_database`: none, `--meta` or `--keep-attic`. One step
@@ -347,6 +365,11 @@ When I run the query with osm3s_query
   node[amenity]; out;
   """
 ```
+
+A query can also come from a file beside the feature file, as in
+`When I run the query from the file "nesting-limit.ql" with osm3s_query through the dispatcher`.
+The file is passed unchanged as standard input. Only the forms that a case needs
+exist.
 
 The other forms are `When I run the query with the interpreter` and
 `When I run the query with the interpreter using GET`. Each form has its own
@@ -593,6 +616,11 @@ The step removes remarks, elapsed times and stacks from the actual standard
 error as the old suite does, and compares the remaining lines in order. The
 expected text in the step holds only the remaining lines. An empty docstring, or
 the form `Then standard error is empty`, expects no remaining lines.
+
+For a long standard error, `Then standard error is the file "nesting-limit.err"`
+reads the expected text from a file beside the feature file. The file holds the
+standard error as the old suite has it, remarks included, and the step removes
+them from both sides.
 
 Remarks are removed because they are not part of the result. The old suite
 does not check them either. The option `--concise` changes only the remarks.

@@ -135,7 +135,8 @@ migrated, as scenarios Q0021 to Q0049. Their brief is
 `briefs/03a-osm3s-query-limits.md`. The option cases of group 3 are migrated, as
 scenarios Q0050 to Q0061. Their brief is `briefs/03b-osm3s-query-options.md`. Cases 1 and 18 are migrated, as
 scenarios Q0062 and Q0063. Their brief is
-`briefs/03c-osm3s-query-dispatcher.md`. Group 3 is complete.
+`briefs/03c-osm3s-query-dispatcher.md`. Group 3 is complete. Group 4 is migrated, as scenarios Q0064 to
+Q0099. Its brief is `briefs/04-implicit-areas-and-regressions.md`.
 
 A run on the build v0.7.62.11 confirmed groups 1 and 2 against the old suite.
 Each case, run as the old runner runs it, gave the old expected standard output,
@@ -504,6 +505,9 @@ at most 43 lines.
 The queries use areas that Overpass derives from closed ways at query time,
 without an area database: `area(bbox)`, `area[tag]`, `is_in`, `pivot` and the
 `area` filter. Every case needs `file-data` and `stderr`. All go to `areas/`.
+The runner creates the empty area files `area_tags_local.bin` and
+`area_blocks.bin` before the import. A run on the build showed that the 10
+`is_in` and the 18 `way_*` queries fail without them.
 
 | Case | Query |
 | - | - |
@@ -546,7 +550,7 @@ The migration copies each query unchanged into a docstring.
 
 ## `regressions`
 
-Runner: `src/test-bin/run_testsuite_regressions.sh`.
+Runner: `src/test-bin/run_testsuite_regressions.sh`. It finds its cases only when it runs from inside `osm-3s_testing/`.
 
 The runner runs each directory `input/regression_*/`. A directory with an `env`
 file is a CGI test of the interpreter. `plan.md` keeps the CGI cases in the old
