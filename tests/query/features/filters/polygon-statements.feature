@@ -11,17 +11,25 @@ Feature: Polygon statements
   the result carry the offset that the database has, 10000000000.
 
   The program computes the corners of the polygons from the size and writes
-  every number with 7 decimals, except an integer, as in case 2. In the cases 1 and 3, each latitude is 30 +
-  a*(20/2/size) and each longitude is -120 + b*(60/2/size), with a different
-  factor a or b for each corner, such as 11 and 14.9 for the first corner.
+  every number with 7 decimals, except an integer, as in case 2. In the cases 1
+  and 3, each latitude is 30 + a*(20/2/size) and each longitude is -120 +
+  b*(60/2/size), with a different factor a or b for each corner, such as 11
+  and 14.9 for the first corner.
   In the cases 4 and 5, the corners are (-10, 45), (-10, 75), (-10 +
   90/size, 75 + 120/2/size) and (-10 + 90/size, 45).
 
-  The program passes the text of each case with a space at its end. It does
-  not run the static check, so the statement ignores the error that this
-  space causes. The XML parser rejects the space, so the XML gives the text
-  without it. The comment above each scenario gives the corners computed for
-  size 40.
+  Deviation from the old cases: the bounds have no trailing space. The program
+  passes the text of each case with a space at its end. For that space, the
+  statement records the static error "an even number of float values must be
+  provided", and still builds the polygon from the numbers before it. The
+  program never checks for static errors, so it runs the query anyway.
+  osm3s_query does check, and it rejects the query with that error. With the
+  space, a scenario would test the rejection of a malformed text, which the old
+  case never tested, and it would not test the polygon query at all. Without
+  the space, the statement builds the same polygon from the same numbers, as
+  the code of polygon_query.cc shows, and the query runs as the program's does.
+
+  The comment above each scenario gives the corners computed for size 40.
 
   # polygon_query.test.cc, lines 95 to 115, and the helper
   # perform_polygon_print, lines 31 to 48.
