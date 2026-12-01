@@ -1,7 +1,7 @@
 """pytest configuration: the `--bin-dir` option and shared fixtures."""
 
 import math
-from collections.abc import Callable, Generator, Iterator
+from collections.abc import Callable, Generator
 from pathlib import Path
 
 import pytest
@@ -127,7 +127,7 @@ def database() -> Database:
 
 
 @pytest.fixture
-def running_dispatchers() -> Iterator[list[Dispatcher]]:
+def running_dispatchers() -> Generator[list[Dispatcher]]:
     """The dispatchers that the steps of the current scenario started.
 
     The scenario stops them at its end, also when it failed, and then reports
@@ -188,9 +188,14 @@ def pytest_runtest_makereport(
 
     The dispatcher is started by a step, so the error occurs in the call phase.
     A report in the setup phase keeps a broken environment apart from a failed
-    check.
+    check. Only the call phase is relabeled. A dispatcher that does not stop
+    in time fails in the teardown phase and stays an error at teardown.
     """
     report = yield
-    if call.excinfo is not None and call.excinfo.errisinstance(DispatcherError):
+    if (
+        call.when == "call"
+        and call.excinfo is not None
+        and call.excinfo.errisinstance(DispatcherError)
+    ):
         report.when = "setup"
     return report
