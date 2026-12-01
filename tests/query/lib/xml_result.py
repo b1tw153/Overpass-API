@@ -120,15 +120,23 @@ class XmlResult:
     bounds: Bounds | None = None
 
 
-def parse_xml_result(text: str) -> XmlResult:
+def parse_xml_result(text: str, header_required: bool = True) -> XmlResult:
     """Parse the XML output of a query.
 
     Whitespace between elements and the order of attributes do not matter.
     Coordinates are normalized, so `51.0` and `51.0000000` parse alike.
 
+    Args:
+        text: The XML text.
+        header_required: Whether the root element must have the attributes
+            `version` and `generator`. If false, a missing attribute reads as
+            an empty text. The elements `note` and `meta` are optional either
+            way.
+
     Raises:
         XmlResultError: If the text is not well-formed XML, if the root element
-            is not `osm` with the attributes `version` and `generator`, if
+            is not `osm`, if it lacks `version` or `generator` and
+            `header_required` is true, if
             `note`, `meta` or `bounds` appears twice, if `bounds` comes after an
             element or an action, if a child of `osm` is not supported, if an
             element has an attribute or a child that the model does not carry,
@@ -144,7 +152,9 @@ def parse_xml_result(text: str) -> XmlResult:
         raise XmlResultError(
             f"The root element is <{root.tag}>, but Overpass XML has <osm>."
         )
-    check_attributes(root, required={"version", "generator"})
+    check_attributes(
+        root, required={"version", "generator"} if header_required else None
+    )
     note: str | None = None
     meta: dict[str, str] | None = None
     bounds: Bounds | None = None
@@ -186,8 +196,8 @@ def parse_xml_result(text: str) -> XmlResult:
             "which Overpass never writes."
         )
     header = Header(
-        version=root.attrib["version"],
-        generator=root.attrib["generator"],
+        version=root.attrib.get("version", ""),
+        generator=root.attrib.get("generator", ""),
         note=note,
         meta=meta if meta is not None else {},
     )

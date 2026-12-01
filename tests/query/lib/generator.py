@@ -1,5 +1,6 @@
 """Runs a generator binary of the old suite and returns the OSM XML it writes."""
 
+import shlex
 from pathlib import Path
 
 from lib.run_record import Outcome
@@ -22,8 +23,9 @@ def run_generator(
         bin_dir: The directory that holds `test-bin/`.
         name: The file name of the generator in `test-bin/`.
         arguments: The command line arguments of the generator as one string.
-            It is split at spaces, and the parts are passed after the name in
-            order. It must hold at least one part.
+            It is split as a POSIX shell does, so `''` is an empty argument.
+            The parts are passed after the name in order. It must hold at
+            least one part.
         limits: The time and output limits of the run. The defaults apply if
             None.
 
@@ -36,13 +38,19 @@ def run_generator(
             if the limits discard its standard output. The message holds the
             diagnosis of the run.
     """
-    parts = arguments.split()
+    try:
+        parts = shlex.split(arguments)
+    except ValueError as error:
+        raise GeneratorError(
+            f"The arguments {arguments!r} of the generator {name!r} are not "
+            f"valid: {error}."
+        ) from error
     if not parts:
         raise GeneratorError(
             f"The generator {name!r} needs arguments, for example the size, "
             "but the argument string is empty."
         )
-    command_text = " ".join([name, *parts])
+    command_text = shlex.join([name, *parts])
     program = bin_dir / "test-bin" / name
     if Path(name).name != name or not program.is_file():
         raise GeneratorError(

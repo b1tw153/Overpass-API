@@ -30,7 +30,10 @@ An action has the key of the element that it concerns.
 
 
 def describe_differences(
-    expected: XmlResult, actual: XmlResult, line_limit: int = REPORT_LINE_LIMIT
+    expected: XmlResult,
+    actual: XmlResult,
+    line_limit: int = REPORT_LINE_LIMIT,
+    compare_header: bool = True,
 ) -> str | None:
     """Report what differs between an expected and an actual result.
 
@@ -51,10 +54,15 @@ def describe_differences(
     line counts the actions only if either result holds one. It counts the
     `bounds` element of the result only if either result holds one.
 
+    If `compare_header` is false, the header fields are neither compared nor
+    mentioned in the report.
+
     Returns:
         The report, or None if the results are equal.
     """
-    header_lines = _header_lines(expected.header, actual.header)
+    header_lines = (
+        _header_lines(expected.header, actual.header) if compare_header else []
+    )
     elements = _compare(
         "elements",
         "element",
@@ -74,7 +82,8 @@ def describe_differences(
     if not lines:
         return None
     summary = (
-        f"Header fields that differ: {len(header_lines)}. "
+        f"Header fields that differ: {len(header_lines)}. " if compare_header else ""
+    ) + (
         f"Elements missing: {len(elements.missing)}, extra: {len(elements.extra)}, "
         f"changed: {len(elements.changed)}."
     )
