@@ -1,7 +1,8 @@
 Feature: Limiting the number of elements of a query
   The element-limit attribute of the osm-script root tag stops a query that
   holds more elements than the limit. The query then fails at runtime with an
-  out of memory error and writes no elements.
+  out of memory error and writes no elements. A query that stays under the
+  limit completes with its full result.
 
   @id:Q0021 @old:osm3s_query-20
   Scenario: A node query with four keys stays under an element limit of 1024

@@ -42,10 +42,9 @@ class RunRecord:
     ended too late. For the outcome `UNCLASSIFIED` it holds the evidence that
     no rule fitted.
 
-    `stdout_bytes` is the number of bytes of standard output that the suite
-    read. If `stdout_discarded` is true, the run threw its standard output
-    away, so `stdout` is empty and only the count says whether the run wrote
-    anything.
+    If `stdout_discarded` is true, the run threw its standard output away. Then
+    `stdout` is empty and `discarded_stdout_bytes` is the number of bytes the run
+    wrote to it. For any other run, `discarded_stdout_bytes` is 0.
     """
 
     outcome: Outcome
@@ -55,16 +54,32 @@ class RunRecord:
     stdout: str
     stderr: str
     stop_reason: str = ""
-    stdout_bytes: int = 0
+    discarded_stdout_bytes: int = 0
     stdout_discarded: bool = False
 
     def __post_init__(self) -> None:
-        """Check that exactly one of `exit_status` and `signal` is set."""
+        """Check that exactly one of `exit_status` and `signal` is set.
+
+        A discarded run must also have an empty `stdout`.
+        """
         if (self.exit_status is None) == (self.signal is None):
             raise ValueError(
                 "Exactly one of exit_status and signal must be set, but got "
                 f"exit_status={self.exit_status!r} and signal={self.signal!r}."
             )
+        if self.stdout_discarded and self.stdout:
+            raise ValueError("A run that discarded its standard output has none.")
+
+    @property
+    def wrote_output(self) -> bool:
+        """Whether the run wrote standard output.
+
+        A run that discarded its output wrote output if it wrote any byte. For
+        any other run, output that is only whitespace does not count.
+        """
+        if self.stdout_discarded:
+            return self.discarded_stdout_bytes > 0
+        return bool(self.stdout.strip())
 
     def describe_ending(self) -> str:
         """Say how the process ended, as in `exit status 0` or `signal 9`."""
@@ -95,7 +110,7 @@ class RunRecord:
 
     def _describe_stdout(self, limit: int) -> str:
         if self.stdout_discarded:
-            return f"{self.stdout_bytes} bytes, discarded."
+            return f"{self.discarded_stdout_bytes} bytes, discarded."
         return _excerpt(self.stdout, limit)
 
 
