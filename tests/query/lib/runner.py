@@ -35,13 +35,13 @@ class RunLimits:
     SIGTERM first and SIGKILL after `kill_grace_seconds`.
 
     With `discard_stdout`, the run reads its standard output and throws it away,
-    keeping only the count of bytes. The limit `stdout_bytes` does not apply
+    keeping only the count of bytes. The limit `stdout_limit_bytes` does not apply
     then. The other limits do.
     """
 
     time_seconds: float = DEFAULT_TIME_LIMIT_SECONDS
-    stdout_bytes: int = STDOUT_LIMIT_BYTES
-    stderr_bytes: int = STDERR_LIMIT_BYTES
+    stdout_limit_bytes: int = STDOUT_LIMIT_BYTES
+    stderr_limit_bytes: int = STDERR_LIMIT_BYTES
     kill_grace_seconds: float = KILL_GRACE_SECONDS
     discard_stdout: bool = False
 
@@ -62,7 +62,7 @@ class _Capture:
     ) -> None:
         self.name = name
         self.data = bytearray()
-        self.byte_count = 0
+        self.discarded_byte_count = 0
         self.discard = discard
         self.limit_bytes = limit_bytes
         self.limit_reached = False
@@ -82,11 +82,10 @@ class _Capture:
             if not chunk:
                 return
             if self.discard:
-                self.byte_count += len(chunk)
+                self.discarded_byte_count += len(chunk)
                 continue
             room = self.limit_bytes - len(self.data)
             self.data += chunk[:room]
-            self.byte_count += min(len(chunk), room)
             if len(chunk) > room:
                 self.limit_reached = True
                 self._wakeup.set()
@@ -208,12 +207,11 @@ def run_binary(
         `RUNTIME_FAILURE` for another exit status, `CRASHED` when a signal that
         the suite did not send ended the process, `TIMED_OUT` or
         `OUTPUT_LIMIT_REACHED` when the suite stopped it. With
-        `limits.discard_stdout`, the record holds no standard output, only its
-        size in bytes, and the size limit of standard output does not apply.
-        If an output reader
-        failed or did not end in time, the stop reason says so, and that the
-        output may be incomplete. Output that is not valid UTF-8 is decoded
-        with replacement characters.
+        `limits.discard_stdout`, the record holds no standard output, only the
+        count of bytes, and the size limit of standard output does not apply.
+        If an output reader failed or did not end in time, the stop reason
+        says so, and that the output may be incomplete. Output that is not
+        valid UTF-8 is decoded with replacement characters.
     """
     limits = limits or RunLimits()
     started = time.monotonic()
@@ -228,12 +226,12 @@ def run_binary(
     stdout = _Capture(
         "standard output",
         _pipe(process.stdout),
-        limits.stdout_bytes,
+        limits.stdout_limit_bytes,
         wakeup,
         discard=limits.discard_stdout,
     )
     stderr = _Capture(
-        "standard error", _pipe(process.stderr), limits.stderr_bytes, wakeup
+        "standard error", _pipe(process.stderr), limits.stderr_limit_bytes, wakeup
     )
     feeder = threading.Thread(
         target=_feed, args=(_pipe(process.stdin), stdin.encode("utf-8")), daemon=True
@@ -297,6 +295,6 @@ def _make_record(
         stdout=bytes(stdout.data).decode("utf-8", errors="replace"),
         stderr=bytes(stderr.data).decode("utf-8", errors="replace"),
         stop_reason=stop_reason,
-        stdout_bytes=stdout.byte_count,
+        discarded_stdout_bytes=stdout.discarded_byte_count,
         stdout_discarded=stdout.discard,
     )
