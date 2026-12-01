@@ -403,6 +403,19 @@ comment above the scenario names the C++ lines it translates and says that the
 loop is reduced to size 40. `coverage.md` shows that the loop bounds are the
 main part of the old programs that depends on the size.
 
+Some programs, mostly in `query.test.cc`, build the same set a second way into
+named sets, for example through `<item set="a"/>`, and compare the two sets in
+C++ code. If they differ, the program prints `Sets "_" and "b" differ:` and the
+second set, which the expected result never contains, so the old case fails.
+XML has no statement that compares two sets. The translation keeps the second
+form exactly as the program builds it. Then it computes the symmetric
+difference of the two sets with two `<difference>` statements and a `<union>`,
+and prints it. When the sets are equal, that print writes nothing, so the
+expected result stays the generator's. When they differ, it writes the elements
+that differ, and the scenario fails as the old case does. The failure shows the
+differing elements instead of the whole second set. This keeps one query and one
+scenario per old case and needs no new step.
+
 ### The dispatcher
 
 A scenario that runs the interpreter starts a dispatcher on its own database. It
