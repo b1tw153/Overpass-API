@@ -138,7 +138,7 @@ scenarios Q0062 and Q0063. Their brief is
 `briefs/03c-osm3s-query-dispatcher.md`. Group 3 is complete. Group 4 is migrated, as scenarios Q0064 to
 Q0099. Its brief is `briefs/04-implicit-areas-and-regressions.md`. Group 5,
 `meta`, is migrated, as scenarios Q0100 to Q0138. Its brief is
-`briefs/05-meta.md`. At size 40, 14 of its 36 user comparisons expect an empty
+`briefs/05-meta.md`. At size 40, 21 of its 36 user comparisons expect an empty
 result, as in the old runner, so they test less than their number suggests.
 
 A run on the build v0.7.62.11 confirmed groups 1 and 2 against the old suite.
