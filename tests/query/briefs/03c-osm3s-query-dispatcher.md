@@ -33,42 +33,31 @@ From the runner, lines 148 and 170 to 175:
   1, as in case 3. The expected standard error after `normalize_stderr` is
   empty. `transactions.log` is printed, not compared.
 
-From `src/template_db/dispatcher_client.cc`, lines 36 to 84, and
+From `src/template_db/dispatcher_client.cc`, lines 36 to 84,
+`src/template_db/dispatcher.cc`, line 485, and
 `src/overpass_api/core/settings.cc`, lines 104 and 163:
 
-- Without `OVERPASS_DB_DIR`, the client finds the dispatcher through the shared
-  memory object `/osm3s_osm_base`. Its name is the same for every database on
-  the machine. So without more, a scenario would reach any `osm_base`
-  dispatcher running on the machine, including a real one, and two dispatchers
-  could not run at once.
-- With the environment variable `OVERPASS_DB_DIR`, the client skips the shared
-  memory and opens the socket `osm3s_osm_base` in that directory, or in
-  `OVERPASS_SOCKET_DIR` if that is set.
+- The dispatcher creates the shared memory object `/osm3s_osm_base` and fails to
+  start if it exists. Its name is the same for every database on the machine.
+- Without the environment variable `OVERPASS_DB_DIR`, the client finds the
+  dispatcher through that shared memory object.
 
-Unconfirmed: whether the dispatcher itself needs the shared memory object,
-whether a second dispatcher fails while one runs, what case 1 writes when
-`OVERPASS_DB_DIR` names a directory where no dispatcher runs, and the exit
-status of case 1.
+Unconfirmed: the exit status of case 1.
 
 ## Design
 
-<!-- The wordings and the isolation below are pending with the user. The main
-session updates this section before the implementer starts. -->
+The user decided the design and the wordings below.
 
-**Isolation.** Every run through a dispatcher sets `OVERPASS_DB_DIR` to the
-scenario's database directory, so that the scenario reaches only its own
-dispatcher. The old case does not set it. The query still goes through the
-dispatcher, which is what case 18 tests. Investigate first, and stop and report
-if:
+**As the old runner does.** The runs use no `OVERPASS_DB_DIR` and no other
+isolation. The suite's main use is CI, where no other dispatcher runs. If the
+dispatcher does not start, for example because another `osm_base` dispatcher
+holds `/osm3s_osm_base`, the scenario is an error in its setup at once, as
+`plan.md` "Time and output limits" says. Do not build a guard against another
+dispatcher.
 
-- case 1 with `OVERPASS_DB_DIR` gives a different error from the old expected
-  one, or
-- the dispatcher cannot start while another `osm_base` dispatcher runs on the
-  machine.
-
-The plan's earlier note that dispatcher socket paths must be short applies.
-Use a short directory under `/tmp` for the socket if the database path is too
-long, through `OVERPASS_SOCKET_DIR`.
+The plan's earlier note that dispatcher socket paths must be short may apply to
+the database directory. If the dispatcher fails because the path is too long,
+stop and report.
 
 **Steps.**
 
@@ -79,7 +68,8 @@ When I run the query with osm3s_query through the dispatcher
 
 - `Given a dispatcher for the database` starts
   `dispatcher --osm-base --db-dir=<database>` and waits until it accepts
-  clients. The scenario stops it at its end, also when the scenario fails.
+  clients. The scenario stops it at its end with `dispatcher --terminate`, as
+  the old runner does, also when the scenario fails.
   Start and stop have fixed time limits in the code, as `plan.md` "Time and
   output limits" says. A dispatcher that does not start or stop in time is an
   error in the setup of the scenario, not a failed test.
