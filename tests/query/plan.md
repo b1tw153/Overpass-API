@@ -980,6 +980,16 @@ turns case 15 into `node();`, which gives a parse error instead of the old stati
 error, and case 11 has no QL form at all. Whether to translate cases to QL is
 for later, after the migration.
 
+Large files are copied as they are. The largest are the expected results of the
+old `attic` runner: 56 files of 27 MB, up to 14,189 lines each, with 28 distinct
+contents. Each case keeps its own copy, uncompressed, in a directory beside its
+feature file, even where two copies are identical. Git stores identical files
+once and similar files as deltas: the 56 files packed into 125 KB in a test.
+Compression would make the copies impossible to diff in a review. Sharing one
+file between scenarios would couple cases that only happen to agree. Nobody can
+review such a file by reading it, so a script compares each copy with the old
+file and the documented changes, `{build}` and `mock-up-init`.
+
 The old suite stays as it is. This work does not change, move or remove any of
 its runners, inputs or expected results. The maintainers decide whether the new
 suite replaces it. Until then, a migrated case uses its own copy of any file it
