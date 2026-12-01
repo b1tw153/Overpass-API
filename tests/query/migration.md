@@ -356,7 +356,7 @@ from a generator, which is `gen-data` used for a change.
 
 | Comparison | Query | Expected from `generate_test_file_meta 40` with | Directory |
 | - | - | - | - |
-| `initial` | Nine bboxes with `print meta`, then six bboxes with `recurse node-way`, `node-relation` and `way-relation` | no further arguments, which is the imported data | `output/` |
+| `initial` | Nine bboxes with `print meta`, then one bbox with `recurse node-way`, then six bboxes with `recurse node-way` and the union of `node-relation` and `way-relation` | no further arguments, which is the imported data | `output/` |
 | `uid_before_<u>` | `user uid="<u>"`, `print meta` | `before uid=<u>` | `filters/` |
 | `name_before_<u>` | `user name="User_<u>"`, `print meta` | `before uid=<u>` | `filters/` |
 | `tags_before_<u>` | Nodes, ways and relations of user `<u>` with `foo=bar` | `before uid=<u> tags` | `filters/` |
