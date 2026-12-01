@@ -76,8 +76,7 @@ Scenario: …
   output limit or an unclassified run.
 - The feature description says why the scenario has no outcome step.
 
-<!-- The decision above is pending with the user. The main session updates this
-section before the implementer starts. -->
+The user decided this design and the wording of the option step.
 
 ## What to build
 
