@@ -167,6 +167,12 @@ unless scenarios shared databases. This is an estimate.
 
 ## Limits of the measurement
 
+- The counts cover the whole runner at each size: the import of the test data
+  and all 427 cases together. They are not split per case. So they show which
+  lines the runner executes, not which case executes them. Where this document
+  links code to a case or to the import, that comes from reading the code.
+  Counts per case would need a reset before each case and a separate run of the
+  import.
 - One run per size. The few lines that vary with timing were not studied.
 - The build differs from the CI build in its optimization and assertion flags.
 - The counts say which lines ran, not whether a test checked their effect.
