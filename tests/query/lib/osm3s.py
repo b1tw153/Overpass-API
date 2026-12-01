@@ -18,8 +18,9 @@ def classify_osm3s_query(record: RunRecord) -> RunRecord:
     never the message after it. A line is a static error if it starts with
     `encoding error: `, `line N: parse error: ` or `line N: static error: `.
     It is a runtime error if it starts with `runtime error: `. Remarks and all
-    other lines are ignored. The program is run without `--quiet`, so it
-    writes these lines.
+    other lines are ignored. The program must be run without `--quiet`, so that
+    it writes these lines. A static failure that ran with `--quiet` writes no
+    line and counts as `COMPLETED`.
 
     A run that the suite stopped, or that a signal ended, keeps its outcome.
     For the other runs the rules are:
@@ -98,8 +99,16 @@ class _Evidence:
         )
 
 
+VERBOSITY_OPTIONS = ("--verbose", "--concise", "--quiet")
+"""The options of `osm3s_query` that the suite passes to it."""
+
+
 def run_osm3s_query(
-    bin_dir: Path, db_dir: Path, query: str, limits: RunLimits | None = None
+    bin_dir: Path,
+    db_dir: Path,
+    query: str,
+    limits: RunLimits | None = None,
+    option: str | None = None,
 ) -> RunRecord:
     """Run `osm3s_query` on the database in `db_dir` with `query` on stdin.
 
@@ -108,13 +117,21 @@ def run_osm3s_query(
         db_dir: The database directory.
         query: The query text.
         limits: The time and output limits. The defaults apply if None.
+        option: One of `VERBOSITY_OPTIONS`, passed after `--db-dir`, or None
+            for no option.
 
     Returns:
         The run record, classified by `classify_osm3s_query`.
+
+    Raises:
+        ValueError: If `option` is not None and not in `VERBOSITY_OPTIONS`.
     """
-    record = run_binary(
-        [str(bin_dir / "bin" / "osm3s_query"), f"--db-dir={db_dir}/"], query, limits
-    )
+    if option is not None and option not in VERBOSITY_OPTIONS:
+        raise ValueError(f"The option {option!r} is not one of {VERBOSITY_OPTIONS}.")
+    command = [str(bin_dir / "bin" / "osm3s_query"), f"--db-dir={db_dir}/"]
+    if option is not None:
+        command.append(option)
+    record = run_binary(command, query, limits)
     return classify_osm3s_query(record)
 
 

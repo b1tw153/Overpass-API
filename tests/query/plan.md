@@ -856,6 +856,12 @@ Any other line is ignored. The rules, in order:
   runtime error line. The run record then names the evidence: the exit status,
   whether the output is empty and which kinds of error line appeared.
 
+With the option `--quiet`, `osm3s_query` writes no error lines. A query that
+fails statically then exits with status 0 and writes nothing, so these rules
+classify it as completed. The scenarios of such runs have no outcome step. They
+check that standard output and standard error are empty, which is what the old
+cases check.
+
 When a run discards its standard output, as "Time and output limits"
 describes, "empty output" in these rules means that the run wrote no byte to
 standard output. The wrapper counts the bytes it throws away.
