@@ -18,13 +18,23 @@ def expand_placeholders(expected_text: str, build_id: str) -> str:
     return expected_text.replace(BUILD_PLACEHOLDER, build_id)
 
 
-def check_xml_result(expected_text: str, record: RunRecord, build_id: str) -> None:
+def check_xml_result(
+    expected_text: str,
+    record: RunRecord,
+    build_id: str,
+    elements_only: bool = False,
+) -> None:
     """Compare the expected XML with the output of a run and raise on a difference.
 
     Args:
         expected_text: The expected result. It may hold `{build}`.
         record: The run that produced the output.
         build_id: The value for the placeholder `{build}`.
+        elements_only: If true, the header fields of both results are ignored,
+            and the expected result may have a root element `osm` without
+            attributes. The elements, their order and their content are
+            compared as strictly as otherwise. The output must still be
+            Overpass XML with a header.
 
     Raises:
         AssertionError: If the run crashed, timed out or reached the output
@@ -37,7 +47,10 @@ def check_xml_result(expected_text: str, record: RunRecord, build_id: str) -> No
     require_no_abnormal_outcome(record)
     require_stdout_kept(record)
     try:
-        expected = parse_xml_result(expand_placeholders(expected_text, build_id))
+        expected = parse_xml_result(
+            expand_placeholders(expected_text, build_id),
+            header_required=not elements_only,
+        )
     except XmlResultError as error:
         raise XmlResultError(f"The expected result is invalid. {error}") from error
     try:
@@ -46,6 +59,6 @@ def check_xml_result(expected_text: str, record: RunRecord, build_id: str) -> No
         raise AssertionError(
             f"The output is not Overpass XML. {error}\n{record.diagnosis()}"
         ) from error
-    report = describe_differences(expected, actual)
+    report = describe_differences(expected, actual, compare_header=not elements_only)
     if report is not None:
         raise AssertionError(f"The XML result differs.\n{report}\n{record.diagnosis()}")
