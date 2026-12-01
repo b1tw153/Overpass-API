@@ -130,7 +130,9 @@ groups find them in place.
 
 Group 1 is migrated, as scenarios Q0001 to Q0004. Its brief is
 `briefs/01-osm3s-query-group-1.md`. Group 2 is migrated, as scenarios Q0005 to
-Q0020. Its brief is `briefs/02-osm3s-query-group-2.md`.
+Q0020. Its brief is `briefs/02-osm3s-query-group-2.md`. The limit cases of group 3 are
+migrated, as scenarios Q0021 to Q0049. Their brief is
+`briefs/03a-osm3s-query-limits.md`.
 
 A run on the build v0.7.62.11 confirmed groups 1 and 2 against the old suite.
 Each case, run as the old runner runs it, gave the old expected standard output,
@@ -165,8 +167,8 @@ the error that standard error must show after remarks are removed.
 | 4 | As 1, with `--db-dir --concise` | Node 1, fewer remarks | `opt` | `invocation/` |
 | 5 | As 1, with `--db-dir --quiet` | Node 1, no remarks | `opt` | `invocation/` |
 | 6 to 9 | As 2 to 5, with the root tag `osm-script timeout="5"` | Node 1 | `opt` for 6, 8, 9 | `invocation/` |
-| 10 to 13 | `<<`, with `--verbose`, none, `--concise`, `--quiet` | Parse error | `opt` for 10, 12, 13 | `syntax/` |
-| 14 to 17 | `id-query` without `ref`, with the same four options | Static error | `opt` for 14, 16, 17 | `syntax/` |
+| 10 to 13 | `<<`, with `--verbose`, none, `--concise`, `--quiet` | Parse error. With `--quiet`, nothing on standard error | `opt` for 10, 12, 13 | `syntax/` |
+| 14 to 17 | `id-query` without `ref`, with the same four options | Static error. With `--quiet`, nothing on standard error | `opt` for 14, 16, 17 | `syntax/` |
 | 18 | As 1, through a running dispatcher | Node 1 | `disp` | `invocation/` |
 | 19 | `foreach` over nodes with a nested tag query, `timeout="1"` | Skipped by the runner. Not migrated | | |
 | 20 | Nodes with four keys, `element-limit="1024"` | Completes, 38 lines | | `limits/` |
@@ -227,9 +229,10 @@ Notes:
   Cases 63 and 64 write up to 229 MB before their timeout. The new scenarios
   discard standard output too, with the step `plan.md` describes under "Time
   and output limits", and check the outcome and standard error.
-- Cases 2 to 17 differ from each other only in their command-line options. The
-  options change only the remarks on standard error, and the old suite removes
-  remarks before it compares. Each case still becomes its own scenario with its
+- Cases 2 to 17 differ from each other only in their command-line options.
+  `--verbose` and `--concise` change only the remarks on standard error, and
+  the old suite removes remarks before it compares. `--quiet` also hides the
+  parse error of case 13 and the static error of case 17. Each case still becomes its own scenario with its
   own option, and checks what the old case checks.
 
 ## `interpreter`

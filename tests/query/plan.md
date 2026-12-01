@@ -497,7 +497,8 @@ Runs on the build, with `osm3s_query --db-dir`, gave these sizes:
 | 68 | 41 MB | 0.5 s | Completed |
 
 So 63 and 64 would reach the limit, and the size of 62 and 68 depends on the
-speed of the machine.
+speed of the machine. The sizes vary between runs. In later runs, 62 wrote 43 to
+84 MB, 63 wrote 229 to 250 MB and 64 wrote 153 to 185 MB.
 
 A scenario can therefore discard standard output, as the old runner does. Like
 the time limit, this is a step before the runs it applies to:
@@ -505,6 +506,9 @@ the time limit, this is a step before the runs it applies to:
 ```gherkin
 Given the standard output of each run is discarded
 ```
+
+The step comes after the database step, because a generator run needs its
+standard output. A generator run whose output is discarded fails the scenario.
 
 The wrapper then reads standard output and throws it away, keeping only the
 count of bytes. The output limit does not apply to it. The time limit still
@@ -572,9 +576,11 @@ error as the old suite does, and compares the remaining lines in order. The
 expected text in the step holds only the remaining lines. An empty docstring, or
 the form `Then standard error is empty`, expects no remaining lines.
 
-Remarks are removed because they are not part of the result. Options such as
-`--quiet` and `--concise` change only the remarks. The old suite does not check
-them either.
+Remarks are removed because they are not part of the result. The old suite
+does not check them either. The option `--concise` changes only the remarks.
+The option `--quiet` also hides parse errors and static errors. The old
+expected files of cases 13 and 17 hold an empty standard error for a query that
+fails statically.
 
 Every migrated scenario checks standard error where its old case did.
 
