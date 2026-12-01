@@ -1076,7 +1076,15 @@ The state of the framework:
    out of scope.
    A copy of each brief is kept in `briefs/`, numbered in the order of the
    steps.
-2. An implementer subagent migrates the cases, writes any framework code they
+   The main session writes the brief from reading the old runner and its
+   files. It does not run the old cases itself. Running them is
+   straightforward work, so it goes to a smaller model. The brief marks what
+   it says about the old cases as read, not run.
+2. An implementer subagent first runs the old cases on the build, as the old
+   runner does, and checks that they behave as the brief says. If they do not,
+   it stops and reports. If the main session needs the results of such a run
+   before it can write the brief, a Haiku subagent runs the cases first.
+   The implementer then migrates the cases, writes any framework code they
    need, and runs them. If it
    meets a design question that this plan does not answer, it stops and reports
    the question. It does not decide design on its own.
