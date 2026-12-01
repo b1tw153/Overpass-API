@@ -2,6 +2,7 @@ Feature: The area filter
   The filter `area` selects the elements in the areas of the input set. The
   areas come from closed ways. The ways differ in shape and in position to the
   block boundaries of the database.
+  Each scenario creates the two empty area files. These queries need them.
   The scenarios import without a database timestamp, as the old cases do. With
   a timestamp the build would also write `areas` with the value of `osm_base`,
   because of the line `area_timestamp = de_escape(timestamp);` in

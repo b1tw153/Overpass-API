@@ -6,6 +6,11 @@ from lib.database import DATABASE_TIMESTAMP
 from lib.runner import RunLimits
 
 
+def _describe_runs(count: int) -> str:
+    """Say `1 run` or `3 runs`."""
+    return f"{count} run" if count == 1 else f"{count} runs"
+
+
 class RunSettingsError(Exception):
     """A scenario sets a limit in a way that is not allowed."""
 
@@ -38,8 +43,9 @@ class RunSettings:
         if self._runs_started > 0:
             raise RunSettingsError(
                 "The step that sets the time limit must come before every step "
-                f"that runs a binary, but {self._runs_started} run(s) already "
-                "happened in this scenario."
+                "that runs a binary, but "
+                f"{_describe_runs(self._runs_started)} already happened in this "
+                "scenario."
             )
         self._limits = dataclasses.replace(self._limits, time_seconds=seconds)
 
@@ -58,7 +64,8 @@ class RunSettings:
             raise RunSettingsError(
                 "The step that drops the database timestamp must come before "
                 "every step that imports data or runs a binary, but "
-                f"{self._runs_started} run(s) already happened in this scenario."
+                f"{_describe_runs(self._runs_started)} already happened in this "
+                "scenario."
             )
         self._database_timestamp = None
 

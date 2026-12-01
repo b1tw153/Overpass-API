@@ -2,6 +2,7 @@ Feature: The is_in statement
   The statement `is_in` returns the areas that contain a position, or that
   contain the nodes of the input set. The areas come from closed ways. Some
   positions lie on a block boundary or at the antimeridian.
+  Each scenario creates the two empty area files. These queries need them.
   The scenarios import without a database timestamp, as the old cases do. With
   a timestamp the build would also write `areas` with the value of `osm_base`,
   because of the line `area_timestamp = de_escape(timestamp);` in

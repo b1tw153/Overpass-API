@@ -1,6 +1,9 @@
 Feature: The pivot filter
   The filter `pivot` selects the way that an area was derived from. It
   works with an input set named by the query or with the default set.
+  The scenarios import without a database timestamp, as the old cases do. Each
+  scenario creates the two empty area files, because the old runner does for
+  every case. These queries do not read them.
 
   @id:Q0076 @old:implicit_areas-pivot_a
   Scenario: pivot of a named set returns its way
