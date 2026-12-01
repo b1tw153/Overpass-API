@@ -4,6 +4,8 @@ import re
 
 from lib.run_record import RunRecord, require_no_abnormal_outcome
 
+# The patterns are copied from the awk and sed code of `normalize_stderr` in the
+# old runners, such as `src/test-bin/run_testsuite_osm3s_query.sh`.
 _REMARK_START = re.compile(r"[a-z]+ remark: ")
 _REMARK_END = re.compile(r"([a-z]+ (remark|error)|line [0-9]+:|After)")
 _ELAPSED_TIME = re.compile(r"^After [0-9]+h[0-9]+m[0-9]+s: ")

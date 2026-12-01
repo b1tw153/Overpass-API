@@ -12,7 +12,8 @@ DATABASE_TIMESTAMP = "mock-up-init"
 """The `--version` value of every import and change.
 
 Overpass reports it as `osm_base` in the header of a result. The old suite
-passes the same value, so that its expected results apply unchanged.
+passes the same value, so that expected results copied from the old suite apply
+unchanged.
 """
 
 
