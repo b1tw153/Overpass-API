@@ -93,6 +93,26 @@ def build_database(
     return database
 
 
+AREA_FILES = ("area_tags_local.bin", "area_blocks.bin")
+"""The files of an area database that a query opens, also if it is empty."""
+
+
+def create_empty_area_files(database: Database) -> None:
+    """Create the two empty area files in the directory of `database`.
+
+    Queries with `is_in` or the `area` filter open these files, also when no
+    area was built. The old runner creates them as empty files.
+
+    Raises:
+        DatabaseBuildError: If a file exists already.
+    """
+    for name in AREA_FILES:
+        path = database.path / name
+        if path.exists():
+            raise DatabaseBuildError(f"The area file {path} exists already.")
+        path.touch()
+
+
 def apply_change(
     bin_dir: Path,
     database: Database,
