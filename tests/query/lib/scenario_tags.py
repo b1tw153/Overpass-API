@@ -3,6 +3,7 @@
 import re
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass, field
+from pathlib import Path
 
 import pytest
 from pytest_bdd.scenario import scenario_wrapper_template_registry
@@ -58,6 +59,37 @@ def tags_of(function: Callable[..., object]) -> ScenarioTags:
     return created
 
 
+@dataclass(frozen=True)
+class ScenarioSource:
+    """Where a scenario is defined.
+
+    `feature_file` is the absolute path of its feature file. `features_dir` is
+    the directory that holds all feature files. `title` is the scenario title.
+    """
+
+    feature_file: Path
+    features_dir: Path
+    title: str
+
+
+def source_of(function: Callable[..., object]) -> ScenarioSource | None:
+    """Return where the scenario of a test function is defined, or None if unknown.
+
+    This reads the registry `scenario_wrapper_template_registry` of pytest-bdd,
+    which is not public API. It was checked against pytest-bdd 9.0.1. This is
+    the only place in the suite that reads it.
+    """
+    template = scenario_wrapper_template_registry.get(function)
+    if template is None:
+        return None
+    feature = template.feature
+    absolute = feature.filename
+    if not absolute.endswith(feature.rel_filename):
+        return None
+    features_dir = Path(absolute.removesuffix(feature.rel_filename))
+    return ScenarioSource(Path(absolute), features_dir, template.name)
+
+
 def describe_scenario(function: Callable[..., object]) -> str:
     """Name a scenario by its ID, its feature file and its title.
 
@@ -65,11 +97,12 @@ def describe_scenario(function: Callable[..., object]) -> str:
     ID is `no ID` for a scenario without one. The file is relative to the
     directory of the feature files.
     """
-    template = scenario_wrapper_template_registry.get(function)
+    source = source_of(function)
     tag_id = tags_of(function).id or "no ID"
-    if template is None:
+    if source is None:
         return f"{tag_id} ({function.__name__})"
-    return f"{tag_id} ({template.feature.rel_filename}: {template.name})"
+    relative = source.feature_file.relative_to(source.features_dir).as_posix()
+    return f"{tag_id} ({relative}: {source.title})"
 
 
 def check_scenario_tags(scenarios: Iterable[tuple[str, ScenarioTags]]) -> list[str]:
