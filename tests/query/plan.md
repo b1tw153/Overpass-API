@@ -80,6 +80,7 @@ The suite lives in the fork at `tests/query/`.
 | `generators/` | Python programs that generate test data |
 | `lib/` | Support code: the query runner, the database builder, the output parsers and the comparison. It holds no Gherkin |
 | `known-failures/` | Lists of test cases that are known to fail |
+| `coverage.md` | A measurement of the code that the old `statements` runner executes at data sizes 40, 200 and 2000 |
 | `briefs/` | The brief of each migration step, kept as a record of what each implementer was asked to do |
 
 The tests use Overpass binaries that are already built. The option `--bin-dir`
@@ -1025,6 +1026,11 @@ the framework can already run it, or nearly so: for example, an XML query with
 `osm3s_query` on a small database. Cases that need a new part of the framework,
 such as the interpreter, a generator or areas, come later. That part is built
 when the first case that needs it is migrated.
+
+The scenarios use data size 40, as CI runs the old suite. `coverage.md` reports
+what the old `statements` runner executes at larger sizes. Size 40 already
+executes almost all the statement code. The larger sizes add mostly code that
+writes the database during the import.
 
 Each migration starts with a list of the cases, with what each one needs. The
 list decides the order.
