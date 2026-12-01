@@ -48,9 +48,8 @@ Feature: Query statements with a recurse subquery
   members of a group apart. The groups are 61 and 65, 69 and 79, 78 and 80, 81,
   83 and 85, 82, 84, 87, 88 and 89, and 86 and 90. The cases from 106 to 117 add
   the groups 107 and 110, 108, 112 and 115, and 113 and 116. The cases 107 and
-  110 write the same elements as the cases 61 and 65. The cases 108,
-  112 and 115 write no element, and so does the case 128 of the other feature
-  file.
+  110 write the same elements as the cases 61 and 65. The cases 108, 112 and
+  115 write no element, and so does the case 128 of the other feature file.
 
   # query.test.cc, lines 1412 to 1413, and the helper
   # perform_query_with_recurse, lines 891 to 997. It runs the branch of the
