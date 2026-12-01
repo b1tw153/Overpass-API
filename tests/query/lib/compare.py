@@ -23,6 +23,7 @@ def check_xml_result(
     record: RunRecord,
     build_id: str,
     elements_only: bool = False,
+    ignore_order: bool = False,
 ) -> None:
     """Compare the expected XML with the output of a run and raise on a difference.
 
@@ -35,6 +36,8 @@ def check_xml_result(
             attributes. The elements, their order and their content are
             compared as strictly as otherwise. The output must still be
             Overpass XML with a header.
+        ignore_order: If true, the order of the elements is not compared. Which
+            elements there are and their content still are.
 
     Raises:
         AssertionError: If the run crashed, timed out or reached the output
@@ -59,6 +62,11 @@ def check_xml_result(
         raise AssertionError(
             f"The output is not Overpass XML. {error}\n{record.diagnosis()}"
         ) from error
-    report = describe_differences(expected, actual, compare_header=not elements_only)
+    report = describe_differences(
+        expected,
+        actual,
+        compare_header=not elements_only,
+        compare_order=not ignore_order,
+    )
     if report is not None:
         raise AssertionError(f"The XML result differs.\n{report}\n{record.diagnosis()}")

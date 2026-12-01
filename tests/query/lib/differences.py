@@ -34,6 +34,7 @@ def describe_differences(
     actual: XmlResult,
     line_limit: int = REPORT_LINE_LIMIT,
     compare_header: bool = True,
+    compare_order: bool = True,
 ) -> str | None:
     """Report what differs between an expected and an actual result.
 
@@ -55,7 +56,8 @@ def describe_differences(
     `bounds` element of the result only if either result holds one.
 
     If `compare_header` is false, the header fields are neither compared nor
-    mentioned in the report.
+    mentioned in the report. If `compare_order` is false, the order of the
+    elements and of the actions is neither compared nor mentioned.
 
     Returns:
         The report, or None if the results are equal.
@@ -68,12 +70,14 @@ def describe_differences(
         "element",
         _index(expected.elements, _element_key),
         _index(actual.elements, _element_key),
+        compare_order,
     )
     actions = _compare(
         "actions",
         "action",
         _index(expected.actions, _action_key),
         _index(actual.actions, _action_key),
+        compare_order,
     )
     bounds_lines = _bounds_lines(expected.bounds, actual.bounds)
     lines = (
@@ -121,6 +125,7 @@ def _compare[Item](
     singular: str,
     expected: Mapping[_Key, Item],
     actual: Mapping[_Key, Item],
+    compare_order: bool = True,
 ) -> _Comparison[Item]:
     """Compare two indexes of items, which are elements or actions."""
     return _Comparison(
@@ -133,7 +138,9 @@ def _compare[Item](
             for key, wanted in expected.items()
             if key in actual and wanted != actual[key]
         ],
-        order_line=_order_line(plural, singular, expected, actual),
+        order_line=(
+            _order_line(plural, singular, expected, actual) if compare_order else None
+        ),
     )
 
 
