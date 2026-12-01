@@ -59,10 +59,15 @@ def the_xml_elements_are_generated_by(
     run_record: RunRecord,
     build_id: str,
 ) -> None:
-    expected_text = run_generator(
-        bin_dir, generator, arguments, run_settings.start_run()
+    _check_elements(
+        generator,
+        arguments,
+        bin_dir,
+        run_settings,
+        run_record,
+        build_id,
+        ignore_order=False,
     )
-    check_xml_result(expected_text, run_record, build_id, elements_only=True)
 
 
 @then(
@@ -79,9 +84,34 @@ def the_xml_elements_in_any_order_are_generated_by(
     run_record: RunRecord,
     build_id: str,
 ) -> None:
+    _check_elements(
+        generator,
+        arguments,
+        bin_dir,
+        run_settings,
+        run_record,
+        build_id,
+        ignore_order=True,
+    )
+
+
+def _check_elements(
+    generator: str,
+    arguments: str,
+    bin_dir: Path,
+    run_settings: RunSettings,
+    run_record: RunRecord,
+    build_id: str,
+    ignore_order: bool,
+) -> None:
+    """Compare the elements of a run with the output of a generator."""
     expected_text = run_generator(
         bin_dir, generator, arguments, run_settings.start_run()
     )
     check_xml_result(
-        expected_text, run_record, build_id, elements_only=True, ignore_order=True
+        expected_text,
+        run_record,
+        build_id,
+        elements_only=True,
+        ignore_order=ignore_order,
     )
