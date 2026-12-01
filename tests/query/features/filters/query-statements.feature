@@ -2,36 +2,34 @@ Feature: Query statements
   The statement query selects nodes, ways or relations by their tags and by
   other filters. The scenarios translate the cases query_1 to query_50 of the
   old runner run_unittests_statements.sh, except query_42, which the runner
-  skips, and the cases query_91 to query_105, query_118 to query_132,
-  query_139 to query_159 and query_170. The cases query_106 to query_117,
+  skips, and the cases query_91 to query_105, query_118 to query_132, query_139
+  to query_159 and query_170 to query_174. The cases query_106 to query_117,
   query_133 to query_138, query_160 to query_169 and query_175 to query_178 are
-  in query-recurse-statements.feature. Each
-  query is the XML form of what the C++ program in
-  src/overpass_api/statements/query.test.cc builds. Each C++ statement becomes
-  the XML element of the same statement class with the same attributes in the
-  same order. The helpers pass attributes that are empty, such as v="" or
-  modv="", and the XML gives them as well. The program writes no header fields,
-  so the results compare elements only.
+  in query-recurse-statements.feature. Each query is the XML form of what the
+  C++ program in src/overpass_api/statements/query.test.cc builds. Each C++
+  statement becomes the XML element of the same statement class with the same
+  attributes in the same order. The helpers pass attributes that are empty, such
+  as v="" or modv="", and the XML gives them as well. The program writes no
+  header fields, so the results compare elements only.
 
   The program gets the node offset 10000000000 as its last argument. The helper
   perform_query_with_around, its first overload, uses it for the node IDs that
   it computes from the size, and so does the helper perform_query_with_id_query
   of the cases 91 to 105 for the nodes. The helper
-  perform_filter_from_previous_element uses it for the start ID of the nodes. The XML queries give those IDs with the
-  offset. The nodes of the result carry the same offset, because the database
-  has it.
+  perform_filter_from_previous_element uses it for the start ID of the nodes.
+  The XML queries give those IDs with the offset. The nodes of the result carry
+  the same offset, because the database has it.
 
   Where the program passes a number computed from the size to a statement, the
   XML gives the text exactly as the program passes it. The helper
-  perform_query_with_around writes the radius with an ostringstream, which
-  gives 6 significant digits, so the radius of case 37 is passed as 32826.9.
-  The comment above the scenario says how each value is computed for size 40.
-  Cases 26 and 27 use the fixed radius 200.1. Cases 41 and 43 compute theirs
-  without the cosine, and case 44 uses the fixed radius 1. The helper has a
-  second overload with a latitude and a longitude, which the cases 127 to 132
-  call. It writes the radius in the same way, and the latitude and the
-  longitude with the to_string of src/overpass_api/data/utils.h, which gives 14
-  significant digits.
+  perform_query_with_around writes the radius with an ostringstream, which gives
+  6 significant digits, so the radius of case 37 is passed as 32826.9. The
+  comment above the scenario says how each value is computed for size 40. Cases
+  26 and 27 use the fixed radius 200.1. Cases 41 and 43 compute theirs without
+  the cosine, and case 44 uses the fixed radius 1. The helper has a second
+  overload with a latitude and a longitude, which the cases 127 to 132 call. It
+  writes the radius in the same way, and the latitude and the longitude with the
+  to_string of src/overpass_api/data/utils.h, which gives 14 significant digits.
 
   The helpers perform_query, perform_query_with_bbox and the first overload of
   perform_query_with_around build the same set a second way into the named sets
@@ -54,16 +52,16 @@ Feature: Query statements
   the helper perform_multi_query_with_bbox for its first has-kv. Its second
   has-kv always has a value, also an empty one.
 
-  The helper perform_query_with_id_query of the cases 91 to 105 puts an
-  id-query with a range of IDs into the query, then the has-kv if the key is not
-  empty, then the bbox-query if the south and the north are not above 90, and
-  then a second id-query with the range 9 to 12 if the call asks for it. The
-  second id-query makes the query an intersection. The cases that want no
-  bounding box pass 100 for the south and the north. It does not compare sets.
-  For nodes the range is 1 to 10 plus the node offset, for ways and relations it
-  is 1 to 10. The helper writes the numbers with the to_string of
-  src/overpass_api/data/utils.h, which gives 14 significant digits, so
-  7.0 + 5.0/pattern_size is written as 7.125.
+  The helper perform_query_with_id_query of the cases 91 to 105 puts an id-query
+  with a range of IDs into the query, then the has-kv if the key is not empty,
+  then the bbox-query if the south and the north are not above 90, and then a
+  second id-query with the range 9 to 12 if the call asks for it. The second
+  id-query makes the query an intersection. The cases that want no bounding box
+  pass 100 for the south and the north. It does not compare sets. For nodes the
+  range is 1 to 10 plus the node offset, for ways and relations it is 1 to 10.
+  The helper writes the numbers with the to_string of
+  src/overpass_api/data/utils.h, which gives 14 significant digits, so 7.0 +
+  5.0/pattern_size is written as 7.125.
 
   The helper perform_multi_query_with_bbox of the cases 118 to 126 and 145 to
   150 builds a query with a first has-kv, a second has-kv if the second key is
@@ -76,13 +74,13 @@ Feature: Query statements
   gives the modv of the second and of the third has-kv, which is empty or not.
   The helper gives the attributes of the bbox-query in the order n, s, e, w. It
   does not compare sets. The cases 145 to 150 pass the bounding box 51, 51.5, 7
-  and 8 as south, north, west and east, which the helper writes as s = 51,
-  n = 51.5, w = 7 and e = 8. They all pass straight2 = true.
+  and 8 as south, north, west and east, which the helper writes as s = 51, n =
+  51.5, w = 7 and e = 8. They all pass straight2 = true.
 
-  The helper perform_key_regex_query of the cases 139 to 144 builds a query
-  with a has-kv for the key and the value if the key is not empty, a has-kv
-  with regk, regv and modv for the second key, and a second has-kv of this form
-  if the third key is not empty. All calls pass true for both flags, so modv is
+  The helper perform_key_regex_query of the cases 139 to 144 builds a query with
+  a has-kv for the key and the value if the key is not empty, a has-kv with
+  regk, regv and modv for the second key, and a second has-kv of this form if
+  the third key is not empty. All calls pass true for both flags, so modv is
   empty. The first has-kv gets its value also when the value is empty, as in the
   cases 143 and 144. The helper does not compare sets.
 
@@ -93,41 +91,44 @@ Feature: Query statements
   helpers. For the third helper it is an eval-union with an eval-value with an
   eval-fixed for the second key. The second child is an eval-value with an
   eval-fixed for the first key. The helper perform_filter_with_bbox of the cases
-  151 to 153 and 170 puts a bbox-query before the filter and passes the
-  bounding box as the texts that the call gives, in the order n, s, e, w. The
-  case 170 also passes a time limit of 900 and a space limit of 33554432, which
-  the helper gives to the resource manager with set_limits before it runs the
-  query. The XML gives them as the attributes timeout and element-limit of
-  osm-script, which call set_limits with the same values. The helper
-  perform_filter_with_key of the cases 154 to 156 puts a has-kv with only the
-  key before the filter. The helper perform_filter_from_previous_element of the
-  cases 157 to 159 runs an id-query, then a query with a has-kv with only the
-  key and the filter, and prints the set _. It then builds the same again with
-  the id-query writing into the set foo, the query writing into the set b, and
-  the eval-union reading from foo. It compares the sets _ and b in C++ code and
-  prints the set b if they differ. The XML computes the symmetric difference as
-  described above, with the same set names, and prints it.
+  151 to 153 and 170 puts a bbox-query before the filter and passes the bounding
+  box as the texts that the call gives, in the order n, s, e, w. The case 170
+  also passes a time limit of 900 and a space limit of 33554432, which the
+  helper gives to the resource manager with set_limits before it runs the query.
+  The XML gives them as the attributes timeout and element-limit of osm-script,
+  which call set_limits with the same values. This makes the limits of the
+  resource manager the same. osm3s_query also sets process limits from these
+  values (dispatcher_stub.cc, line 143), and it uses the limits 180 and
+  536870912 when osm-script has no attributes, while the program sets no limits
+  at all. The helper perform_filter_with_key of the cases 154 to 156 puts a
+  has-kv with only the key before the filter. The helper
+  perform_filter_from_previous_element of the cases 157 to 159 runs an id-query,
+  then a query with a has-kv with only the key and the filter, and prints the
+  set _. It then builds the same again with the id-query writing into the set
+  foo, the query writing into the set b, and the eval-union reading from foo. It
+  compares the sets _ and b in C++ code and prints the set b if they differ. The
+  XML computes the symmetric difference as described above, with the same set
+  names, and prints it.
 
   Deviation from the old cases 171 to 174: the inner id-query has no attribute
   type. The helper perform_query_with_two_ids_query passes the type of the
   query, nwr, nw, wr or nr, also to the id-query inside it. The id-query allows
   only node, way, relation and area. For any other value the statement records
   the static error "the only allowed values are node, way, relation, or area"
-  and gets the type 0, as without the attribute (id_query.cc, lines 261 to
-  281). The program never checks static errors, so it runs the query anyway.
+  and gets the type 0, as without the attribute (id_query.cc, lines 261 to 281).
+  The program never checks static errors, so it runs the query anyway.
   osm3s_query does check, and it rejects the query with that error. Without the
-  attribute, the statement is the same and has no error. The QL parser builds
-  it the same way: for a query of type nwr, nw, wr or nr it leaves the type out
-  of the id-query (id_query.cc, lines 59 to 60). The comment above each of
-  these scenarios says so too.
+  attribute, the statement is the same and has no error. The QL parser builds it
+  the same way: for a query of type nwr, nw, wr or nr it leaves the type out of
+  the id-query (id_query.cc, lines 59 to 60). The comment above each of these
+  scenarios says so too.
 
   Several cases have the same expected result, so the result cannot tell the
   members of a group apart. The cases 5, 9, 16, 24 and 27 write no element. The
-  cases 1, 8, 32 and 33 write the same node. The other groups are 7 and 11,
-  17 and 36, 18 and 19, 25, 34 and 35, 30 and 40, 45 and 48, 46 and 49, and 47
-  and 50. The cases from 91 to 132 join some of these groups. The case 128
-  writes no element, and so do the cases 108, 112 and 115 of the other feature
-  file. The
+  cases 1, 8, 32 and 33 write the same node. The other groups are 7 and 11, 17
+  and 36, 18 and 19, 25, 34 and 35, 30 and 40, 45 and 48, 46 and 49, and 47 and
+  50. The cases from 91 to 132 join some of these groups. The case 128 writes no
+  element, and so do the cases 108, 112 and 115 of the other feature file. The
   case 127 writes the same elements as the case 26, the case 132 as the cases 30
   and 40, the case 129 as the case 37, the case 130 as the case 38, and the case
   131 as the case 39. The cases 118, 120 and 121, 119 and 124, 122 and 123, and
@@ -3073,7 +3074,8 @@ Feature: Query statements
   # then calls rman.set_limits in lines 657 to 658 before the query. The XML
   # gives the same limits as the attributes timeout and element-limit of
   # osm-script, which call rman.set_limits with the same two values at the start
-  # of the execution.
+  # of the execution. The feature description says what osm3s_query does in
+  # addition.
   @id:Q0380 @old:statements-query_170
   Scenario: Select nodes with a large bounding box and a filter under a time and space limit
     Given a base database generated by "generate_test_file" with the arguments "40 '' 10000000000"
@@ -3103,10 +3105,11 @@ Feature: Query statements
   # The helper builds the query, lines 1171 to 1172, with an id-query that has
   # the attributes type, ref and ref_1, lines 1174 to 1178, executes it in line
   # 1180 and prints in line 1182.
-  # The call passes the type nwr to the id-query. The XML parser rejects that
-  # value, because it allows only node, way, relation and area. The program
-  # ignores that static error and the statement gets the type 0, the same as
-  # without the attribute type. The XML therefore leaves out the attribute type.
+  # The call passes the type nwr to the id-query. osm3s_query rejects that
+  # value, because the id-query allows only node, way, relation and area. The
+  # program ignores that static error and the statement gets the type 0, the same
+  # as without the attribute type. The XML therefore leaves out the attribute
+  # type.
   # The helper writes ref as to_string(10) = 10 and ref_1 as
   # to_string(global_node_offset + 10) = 10000000010.
   @id:Q0381 @old:statements-query_171
@@ -3130,10 +3133,11 @@ Feature: Query statements
   # The helper builds the query, lines 1171 to 1172, with an id-query that has
   # the attributes type, ref and ref_1, lines 1174 to 1178, executes it in line
   # 1180 and prints in line 1182.
-  # The call passes the type nw to the id-query. The XML parser rejects that
-  # value, because it allows only node, way, relation and area. The program
-  # ignores that static error and the statement gets the type 0, the same as
-  # without the attribute type. The XML therefore leaves out the attribute type.
+  # The call passes the type nw to the id-query. osm3s_query rejects that
+  # value, because the id-query allows only node, way, relation and area. The
+  # program ignores that static error and the statement gets the type 0, the same
+  # as without the attribute type. The XML therefore leaves out the attribute
+  # type.
   # The helper writes ref as to_string(10) = 10 and ref_1 as
   # to_string(global_node_offset + 10) = 10000000010.
   @id:Q0382 @old:statements-query_172
@@ -3157,10 +3161,11 @@ Feature: Query statements
   # The helper builds the query, lines 1171 to 1172, with an id-query that has
   # the attributes type, ref and ref_1, lines 1174 to 1178, executes it in line
   # 1180 and prints in line 1182.
-  # The call passes the type wr to the id-query. The XML parser rejects that
-  # value, because it allows only node, way, relation and area. The program
-  # ignores that static error and the statement gets the type 0, the same as
-  # without the attribute type. The XML therefore leaves out the attribute type.
+  # The call passes the type wr to the id-query. osm3s_query rejects that
+  # value, because the id-query allows only node, way, relation and area. The
+  # program ignores that static error and the statement gets the type 0, the same
+  # as without the attribute type. The XML therefore leaves out the attribute
+  # type.
   # The helper writes ref as to_string(10) = 10 and ref_1 as
   # to_string(global_node_offset + 10) = 10000000010.
   @id:Q0383 @old:statements-query_173
@@ -3184,10 +3189,11 @@ Feature: Query statements
   # The helper builds the query, lines 1171 to 1172, with an id-query that has
   # the attributes type, ref and ref_1, lines 1174 to 1178, executes it in line
   # 1180 and prints in line 1182.
-  # The call passes the type nr to the id-query. The XML parser rejects that
-  # value, because it allows only node, way, relation and area. The program
-  # ignores that static error and the statement gets the type 0, the same as
-  # without the attribute type. The XML therefore leaves out the attribute type.
+  # The call passes the type nr to the id-query. osm3s_query rejects that
+  # value, because the id-query allows only node, way, relation and area. The
+  # program ignores that static error and the statement gets the type 0, the same
+  # as without the attribute type. The XML therefore leaves out the attribute
+  # type.
   # The helper writes ref as to_string(10) = 10 and ref_1 as
   # to_string(global_node_offset + 10) = 10000000010.
   @id:Q0384 @old:statements-query_174
