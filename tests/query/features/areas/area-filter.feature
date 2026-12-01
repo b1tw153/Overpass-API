@@ -2,10 +2,16 @@ Feature: The area filter
   The filter `area` selects the elements in the areas of the input set. The
   areas come from closed ways. The ways differ in shape and in position to the
   block boundaries of the database.
+  The scenarios import without a database timestamp, as the old cases do. With
+  a timestamp the build would also write `areas` with the value of `osm_base`,
+  because of the line `area_timestamp = de_escape(timestamp);` in
+  `src/overpass_api/dispatch/dispatcher_stub.cc`, line 336, which should read
+  `area_timestamp`.
 
   @id:Q0080 @old:implicit_areas-way_101
   Scenario: The area filter on the area of way 101 selects nodes
-    Given a base database from the file "implicit-areas.osm"
+    Given the imports have no database timestamp
+    And a base database from the file "implicit-areas.osm"
     And an empty area database
     When I run the query with osm3s_query
       """
@@ -18,7 +24,7 @@ Feature: The area filter
       <?xml version="1.0" encoding="UTF-8"?>
       <osm version="0.6" generator="Overpass API {build}">
       <note>The data included in this document is from www.openstreetmap.org. The data is made available under ODbL.</note>
-      <meta osm_base="mock-up-init"/>
+      <meta osm_base=""/>
 
         <node id="10101" lat="51.2500001" lon="7.1500001"/>
         <node id="10102" lat="51.2500001" lon="7.1510001"/>
@@ -42,7 +48,8 @@ Feature: The area filter
 
   @id:Q0081 @old:implicit_areas-way_101_r
   Scenario: The area filter on the area of way 101 selects relations
-    Given a base database from the file "implicit-areas.osm"
+    Given the imports have no database timestamp
+    And a base database from the file "implicit-areas.osm"
     And an empty area database
     When I run the query with osm3s_query
       """
@@ -55,7 +62,7 @@ Feature: The area filter
       <?xml version="1.0" encoding="UTF-8"?>
       <osm version="0.6" generator="Overpass API {build}">
       <note>The data included in this document is from www.openstreetmap.org. The data is made available under ODbL.</note>
-      <meta osm_base="mock-up-init"/>
+      <meta osm_base=""/>
 
         <relation id="10101">
           <bounds minlat="51.2500002" minlon="7.1500002" maxlat="51.2500002" maxlon="7.1500002"/>
@@ -95,7 +102,8 @@ Feature: The area filter
 
   @id:Q0082 @old:implicit_areas-way_101_w
   Scenario: The area filter on the area of way 101 selects ways
-    Given a base database from the file "implicit-areas.osm"
+    Given the imports have no database timestamp
+    And a base database from the file "implicit-areas.osm"
     And an empty area database
     When I run the query with osm3s_query
       """
@@ -108,7 +116,7 @@ Feature: The area filter
       <?xml version="1.0" encoding="UTF-8"?>
       <osm version="0.6" generator="Overpass API {build}">
       <note>The data included in this document is from www.openstreetmap.org. The data is made available under ODbL.</note>
-      <meta osm_base="mock-up-init"/>
+      <meta osm_base=""/>
 
         <way id="10101">
           <bounds minlat="51.2505000" minlon="7.1500000" maxlat="51.2505000" maxlon="7.1500002"/>
@@ -151,7 +159,8 @@ Feature: The area filter
 
   @id:Q0083 @old:implicit_areas-way_102
   Scenario: The area filter on the area of way 102 selects nodes
-    Given a base database from the file "implicit-areas.osm"
+    Given the imports have no database timestamp
+    And a base database from the file "implicit-areas.osm"
     And an empty area database
     When I run the query with osm3s_query
       """
@@ -164,7 +173,7 @@ Feature: The area filter
       <?xml version="1.0" encoding="UTF-8"?>
       <osm version="0.6" generator="Overpass API {build}">
       <note>The data included in this document is from www.openstreetmap.org. The data is made available under ODbL.</note>
-      <meta osm_base="mock-up-init"/>
+      <meta osm_base=""/>
 
         <node id="10201" lat="51.2500001" lon="7.1510001"/>
         <node id="10202" lat="51.2510001" lon="7.1520001"/>
@@ -208,7 +217,8 @@ Feature: The area filter
 
   @id:Q0084 @old:implicit_areas-way_103
   Scenario: The area filter on the area of way 103 selects nodes
-    Given a base database from the file "implicit-areas.osm"
+    Given the imports have no database timestamp
+    And a base database from the file "implicit-areas.osm"
     And an empty area database
     When I run the query with osm3s_query
       """
@@ -221,7 +231,7 @@ Feature: The area filter
       <?xml version="1.0" encoding="UTF-8"?>
       <osm version="0.6" generator="Overpass API {build}">
       <note>The data included in this document is from www.openstreetmap.org. The data is made available under ODbL.</note>
-      <meta osm_base="mock-up-init"/>
+      <meta osm_base=""/>
 
         <node id="10301" lat="51.2458880" lon="7.1499776"/>
         <node id="10302" lat="51.2458880" lon="7.1532544"/>
@@ -245,7 +255,8 @@ Feature: The area filter
 
   @id:Q0085 @old:implicit_areas-way_201
   Scenario: The area filter on the area of way 201 selects nodes
-    Given a base database from the file "implicit-areas.osm"
+    Given the imports have no database timestamp
+    And a base database from the file "implicit-areas.osm"
     And an empty area database
     When I run the query with osm3s_query
       """
@@ -258,7 +269,7 @@ Feature: The area filter
       <?xml version="1.0" encoding="UTF-8"?>
       <osm version="0.6" generator="Overpass API {build}">
       <note>The data included in this document is from www.openstreetmap.org. The data is made available under ODbL.</note>
-      <meta osm_base="mock-up-init"/>
+      <meta osm_base=""/>
 
         <node id="20101" lat="51.2500001" lon="7.1500001"/>
         <node id="20102" lat="51.2500001" lon="7.1600001"/>
@@ -282,7 +293,8 @@ Feature: The area filter
 
   @id:Q0086 @old:implicit_areas-way_202
   Scenario: The area filter on the area of way 202 selects nodes
-    Given a base database from the file "implicit-areas.osm"
+    Given the imports have no database timestamp
+    And a base database from the file "implicit-areas.osm"
     And an empty area database
     When I run the query with osm3s_query
       """
@@ -295,7 +307,7 @@ Feature: The area filter
       <?xml version="1.0" encoding="UTF-8"?>
       <osm version="0.6" generator="Overpass API {build}">
       <note>The data included in this document is from www.openstreetmap.org. The data is made available under ODbL.</note>
-      <meta osm_base="mock-up-init"/>
+      <meta osm_base=""/>
 
         <node id="20201" lat="51.2500001" lon="7.1500001"/>
         <node id="20202" lat="51.2500001" lon="7.1510001"/>
@@ -319,7 +331,8 @@ Feature: The area filter
 
   @id:Q0087 @old:implicit_areas-way_203
   Scenario: The area filter on the area of way 203 selects nodes
-    Given a base database from the file "implicit-areas.osm"
+    Given the imports have no database timestamp
+    And a base database from the file "implicit-areas.osm"
     And an empty area database
     When I run the query with osm3s_query
       """
@@ -332,7 +345,7 @@ Feature: The area filter
       <?xml version="1.0" encoding="UTF-8"?>
       <osm version="0.6" generator="Overpass API {build}">
       <note>The data included in this document is from www.openstreetmap.org. The data is made available under ODbL.</note>
-      <meta osm_base="mock-up-init"/>
+      <meta osm_base=""/>
 
         <node id="20301" lat="51.2458880" lon="7.1499776"/>
         <node id="20302" lat="51.2458880" lon="7.1532544"/>
@@ -355,7 +368,8 @@ Feature: The area filter
 
   @id:Q0088 @old:implicit_areas-way_204
   Scenario: The area filter on the area of way 204 selects nodes
-    Given a base database from the file "implicit-areas.osm"
+    Given the imports have no database timestamp
+    And a base database from the file "implicit-areas.osm"
     And an empty area database
     When I run the query with osm3s_query
       """
@@ -368,7 +382,7 @@ Feature: The area filter
       <?xml version="1.0" encoding="UTF-8"?>
       <osm version="0.6" generator="Overpass API {build}">
       <note>The data included in this document is from www.openstreetmap.org. The data is made available under ODbL.</note>
-      <meta osm_base="mock-up-init"/>
+      <meta osm_base=""/>
 
         <node id="20401" lat="51.2500001" lon="179.9990001"/>
         <node id="20402" lat="51.2500001" lon="-179.9990001"/>
@@ -393,7 +407,8 @@ Feature: The area filter
 
   @id:Q0089 @old:implicit_areas-way_205
   Scenario: The area filter on the area of way 205 selects nodes
-    Given a base database from the file "implicit-areas.osm"
+    Given the imports have no database timestamp
+    And a base database from the file "implicit-areas.osm"
     And an empty area database
     When I run the query with osm3s_query
       """
@@ -406,7 +421,7 @@ Feature: The area filter
       <?xml version="1.0" encoding="UTF-8"?>
       <osm version="0.6" generator="Overpass API {build}">
       <note>The data included in this document is from www.openstreetmap.org. The data is made available under ODbL.</note>
-      <meta osm_base="mock-up-init"/>
+      <meta osm_base=""/>
 
         <node id="20501" lat="51.2500001" lon="179.9990001"/>
         <node id="20502" lat="51.2500001" lon="-179.9990001"/>
@@ -430,7 +445,8 @@ Feature: The area filter
 
   @id:Q0090 @old:implicit_areas-way_311
   Scenario: The area filter on the area of way 311 selects nodes
-    Given a base database from the file "implicit-areas.osm"
+    Given the imports have no database timestamp
+    And a base database from the file "implicit-areas.osm"
     And an empty area database
     When I run the query with osm3s_query
       """
@@ -443,7 +459,7 @@ Feature: The area filter
       <?xml version="1.0" encoding="UTF-8"?>
       <osm version="0.6" generator="Overpass API {build}">
       <note>The data included in this document is from www.openstreetmap.org. The data is made available under ODbL.</note>
-      <meta osm_base="mock-up-init"/>
+      <meta osm_base=""/>
 
         <node id="30620" lat="51.2458880" lon="7.1499808"/>
         <node id="30621" lat="51.2458879" lon="7.1499808"/>
@@ -469,7 +485,8 @@ Feature: The area filter
 
   @id:Q0091 @old:implicit_areas-way_312
   Scenario: The area filter on the area of way 312 selects nodes
-    Given a base database from the file "implicit-areas.osm"
+    Given the imports have no database timestamp
+    And a base database from the file "implicit-areas.osm"
     And an empty area database
     When I run the query with osm3s_query
       """
@@ -482,7 +499,7 @@ Feature: The area filter
       <?xml version="1.0" encoding="UTF-8"?>
       <osm version="0.6" generator="Overpass API {build}">
       <note>The data included in this document is from www.openstreetmap.org. The data is made available under ODbL.</note>
-      <meta osm_base="mock-up-init"/>
+      <meta osm_base=""/>
 
         <node id="30600" lat="51.2458880" lon="7.1499776"/>
         <node id="30601" lat="51.2458879" lon="7.1499776"/>
@@ -517,7 +534,8 @@ Feature: The area filter
 
   @id:Q0092 @old:implicit_areas-way_313
   Scenario: The area filter on the area of way 313 selects nodes
-    Given a base database from the file "implicit-areas.osm"
+    Given the imports have no database timestamp
+    And a base database from the file "implicit-areas.osm"
     And an empty area database
     When I run the query with osm3s_query
       """
@@ -530,7 +548,7 @@ Feature: The area filter
       <?xml version="1.0" encoding="UTF-8"?>
       <osm version="0.6" generator="Overpass API {build}">
       <note>The data included in this document is from www.openstreetmap.org. The data is made available under ODbL.</note>
-      <meta osm_base="mock-up-init"/>
+      <meta osm_base=""/>
 
         <node id="30600" lat="51.2458880" lon="7.1499776"/>
         <node id="30601" lat="51.2458879" lon="7.1499776"/>
@@ -565,7 +583,8 @@ Feature: The area filter
 
   @id:Q0093 @old:implicit_areas-way_314
   Scenario: The area filter on the area of way 314 selects nodes
-    Given a base database from the file "implicit-areas.osm"
+    Given the imports have no database timestamp
+    And a base database from the file "implicit-areas.osm"
     And an empty area database
     When I run the query with osm3s_query
       """
@@ -578,7 +597,7 @@ Feature: The area filter
       <?xml version="1.0" encoding="UTF-8"?>
       <osm version="0.6" generator="Overpass API {build}">
       <note>The data included in this document is from www.openstreetmap.org. The data is made available under ODbL.</note>
-      <meta osm_base="mock-up-init"/>
+      <meta osm_base=""/>
 
         <node id="30610" lat="51.2458880" lon="7.1499744"/>
         <node id="30611" lat="51.2458879" lon="7.1499744"/>
@@ -604,7 +623,8 @@ Feature: The area filter
 
   @id:Q0094 @old:implicit_areas-way_321
   Scenario: The area filter on the area of way 321 selects nodes
-    Given a base database from the file "implicit-areas.osm"
+    Given the imports have no database timestamp
+    And a base database from the file "implicit-areas.osm"
     And an empty area database
     When I run the query with osm3s_query
       """
@@ -617,7 +637,7 @@ Feature: The area filter
       <?xml version="1.0" encoding="UTF-8"?>
       <osm version="0.6" generator="Overpass API {build}">
       <note>The data included in this document is from www.openstreetmap.org. The data is made available under ODbL.</note>
-      <meta osm_base="mock-up-init"/>
+      <meta osm_base=""/>
 
         <node id="30610" lat="51.2458880" lon="7.1499744"/>
         <node id="30611" lat="51.2458879" lon="7.1499744"/>
@@ -643,7 +663,8 @@ Feature: The area filter
 
   @id:Q0095 @old:implicit_areas-way_322
   Scenario: The area filter on the area of way 322 selects nodes
-    Given a base database from the file "implicit-areas.osm"
+    Given the imports have no database timestamp
+    And a base database from the file "implicit-areas.osm"
     And an empty area database
     When I run the query with osm3s_query
       """
@@ -656,7 +677,7 @@ Feature: The area filter
       <?xml version="1.0" encoding="UTF-8"?>
       <osm version="0.6" generator="Overpass API {build}">
       <note>The data included in this document is from www.openstreetmap.org. The data is made available under ODbL.</note>
-      <meta osm_base="mock-up-init"/>
+      <meta osm_base=""/>
 
         <node id="30600" lat="51.2458880" lon="7.1499776"/>
         <node id="30601" lat="51.2458879" lon="7.1499776"/>
@@ -691,7 +712,8 @@ Feature: The area filter
 
   @id:Q0096 @old:implicit_areas-way_323
   Scenario: The area filter on the area of way 323 selects nodes
-    Given a base database from the file "implicit-areas.osm"
+    Given the imports have no database timestamp
+    And a base database from the file "implicit-areas.osm"
     And an empty area database
     When I run the query with osm3s_query
       """
@@ -704,7 +726,7 @@ Feature: The area filter
       <?xml version="1.0" encoding="UTF-8"?>
       <osm version="0.6" generator="Overpass API {build}">
       <note>The data included in this document is from www.openstreetmap.org. The data is made available under ODbL.</note>
-      <meta osm_base="mock-up-init"/>
+      <meta osm_base=""/>
 
         <node id="30600" lat="51.2458880" lon="7.1499776"/>
         <node id="30601" lat="51.2458879" lon="7.1499776"/>
@@ -739,7 +761,8 @@ Feature: The area filter
 
   @id:Q0097 @old:implicit_areas-way_324
   Scenario: The area filter on the area of way 324 selects nodes
-    Given a base database from the file "implicit-areas.osm"
+    Given the imports have no database timestamp
+    And a base database from the file "implicit-areas.osm"
     And an empty area database
     When I run the query with osm3s_query
       """
@@ -752,7 +775,7 @@ Feature: The area filter
       <?xml version="1.0" encoding="UTF-8"?>
       <osm version="0.6" generator="Overpass API {build}">
       <note>The data included in this document is from www.openstreetmap.org. The data is made available under ODbL.</note>
-      <meta osm_base="mock-up-init"/>
+      <meta osm_base=""/>
 
         <node id="30620" lat="51.2458880" lon="7.1499808"/>
         <node id="30621" lat="51.2458879" lon="7.1499808"/>

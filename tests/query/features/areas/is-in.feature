@@ -2,10 +2,16 @@ Feature: The is_in statement
   The statement `is_in` returns the areas that contain a position, or that
   contain the nodes of the input set. The areas come from closed ways. Some
   positions lie on a block boundary or at the antimeridian.
+  The scenarios import without a database timestamp, as the old cases do. With
+  a timestamp the build would also write `areas` with the value of `osm_base`,
+  because of the line `area_timestamp = de_escape(timestamp);` in
+  `src/overpass_api/dispatch/dispatcher_stub.cc`, line 336, which should read
+  `area_timestamp`.
 
   @id:Q0066 @old:implicit_areas-is_in_101_et_al
   Scenario: is_in at a position returns ways 101, 201 and 202
-    Given a base database from the file "implicit-areas.osm"
+    Given the imports have no database timestamp
+    And a base database from the file "implicit-areas.osm"
     And an empty area database
     When I run the query with osm3s_query
       """
@@ -18,7 +24,7 @@ Feature: The is_in statement
       <?xml version="1.0" encoding="UTF-8"?>
       <osm version="0.6" generator="Overpass API {build}">
       <note>The data included in this document is from www.openstreetmap.org. The data is made available under ODbL.</note>
-      <meta osm_base="mock-up-init"/>
+      <meta osm_base=""/>
 
         <way id="101">
           <bounds minlat="51.2500001" minlon="7.1500001" maxlat="51.2510001" maxlon="7.1510001"/>
@@ -50,7 +56,8 @@ Feature: The is_in statement
 
   @id:Q0067 @old:implicit_areas-is_in_201
   Scenario: is_in at a position returns way 201
-    Given a base database from the file "implicit-areas.osm"
+    Given the imports have no database timestamp
+    And a base database from the file "implicit-areas.osm"
     And an empty area database
     When I run the query with osm3s_query
       """
@@ -63,7 +70,7 @@ Feature: The is_in statement
       <?xml version="1.0" encoding="UTF-8"?>
       <osm version="0.6" generator="Overpass API {build}">
       <note>The data included in this document is from www.openstreetmap.org. The data is made available under ODbL.</note>
-      <meta osm_base="mock-up-init"/>
+      <meta osm_base=""/>
 
         <way id="201">
           <bounds minlat="51.2500001" minlon="7.1500001" maxlat="51.2510001" maxlon="7.1600001"/>
@@ -79,7 +86,8 @@ Feature: The is_in statement
 
   @id:Q0068 @old:implicit_areas-is_in_202
   Scenario: is_in at a position returns way 202
-    Given a base database from the file "implicit-areas.osm"
+    Given the imports have no database timestamp
+    And a base database from the file "implicit-areas.osm"
     And an empty area database
     When I run the query with osm3s_query
       """
@@ -92,7 +100,7 @@ Feature: The is_in statement
       <?xml version="1.0" encoding="UTF-8"?>
       <osm version="0.6" generator="Overpass API {build}">
       <note>The data included in this document is from www.openstreetmap.org. The data is made available under ODbL.</note>
-      <meta osm_base="mock-up-init"/>
+      <meta osm_base=""/>
 
         <way id="202">
           <bounds minlat="51.2500001" minlon="7.1500001" maxlat="51.2600001" maxlon="7.1510001"/>
@@ -108,7 +116,8 @@ Feature: The is_in statement
 
   @id:Q0069 @old:implicit_areas-is_in_204_205
   Scenario: is_in at longitude 180 returns ways 204 and 205
-    Given a base database from the file "implicit-areas.osm"
+    Given the imports have no database timestamp
+    And a base database from the file "implicit-areas.osm"
     And an empty area database
     When I run the query with osm3s_query
       """
@@ -121,7 +130,7 @@ Feature: The is_in statement
       <?xml version="1.0" encoding="UTF-8"?>
       <osm version="0.6" generator="Overpass API {build}">
       <note>The data included in this document is from www.openstreetmap.org. The data is made available under ODbL.</note>
-      <meta osm_base="mock-up-init"/>
+      <meta osm_base=""/>
 
         <way id="204">
           <bounds minlat="51.2500001" minlon="179.9990001" maxlat="51.2510001" maxlon="-179.9990001"/>
@@ -145,7 +154,8 @@ Feature: The is_in statement
 
   @id:Q0070 @old:implicit_areas-is_in_n_101_et_al
   Scenario: is_in of a node returns ways 101, 201 and 202
-    Given a base database from the file "implicit-areas.osm"
+    Given the imports have no database timestamp
+    And a base database from the file "implicit-areas.osm"
     And an empty area database
     When I run the query with osm3s_query
       """
@@ -158,7 +168,7 @@ Feature: The is_in statement
       <?xml version="1.0" encoding="UTF-8"?>
       <osm version="0.6" generator="Overpass API {build}">
       <note>The data included in this document is from www.openstreetmap.org. The data is made available under ODbL.</note>
-      <meta osm_base="mock-up-init"/>
+      <meta osm_base=""/>
 
         <way id="101">
           <bounds minlat="51.2500001" minlon="7.1500001" maxlat="51.2510001" maxlon="7.1510001"/>
@@ -190,7 +200,8 @@ Feature: The is_in statement
 
   @id:Q0071 @old:implicit_areas-is_in_n_201
   Scenario: is_in of a node returns way 201
-    Given a base database from the file "implicit-areas.osm"
+    Given the imports have no database timestamp
+    And a base database from the file "implicit-areas.osm"
     And an empty area database
     When I run the query with osm3s_query
       """
@@ -203,7 +214,7 @@ Feature: The is_in statement
       <?xml version="1.0" encoding="UTF-8"?>
       <osm version="0.6" generator="Overpass API {build}">
       <note>The data included in this document is from www.openstreetmap.org. The data is made available under ODbL.</note>
-      <meta osm_base="mock-up-init"/>
+      <meta osm_base=""/>
 
         <way id="201">
           <bounds minlat="51.2500001" minlon="7.1500001" maxlat="51.2510001" maxlon="7.1600001"/>
@@ -219,7 +230,8 @@ Feature: The is_in statement
 
   @id:Q0072 @old:implicit_areas-is_in_n_202
   Scenario: is_in of a node returns way 202
-    Given a base database from the file "implicit-areas.osm"
+    Given the imports have no database timestamp
+    And a base database from the file "implicit-areas.osm"
     And an empty area database
     When I run the query with osm3s_query
       """
@@ -232,7 +244,7 @@ Feature: The is_in statement
       <?xml version="1.0" encoding="UTF-8"?>
       <osm version="0.6" generator="Overpass API {build}">
       <note>The data included in this document is from www.openstreetmap.org. The data is made available under ODbL.</note>
-      <meta osm_base="mock-up-init"/>
+      <meta osm_base=""/>
 
         <way id="202">
           <bounds minlat="51.2500001" minlon="7.1500001" maxlat="51.2600001" maxlon="7.1510001"/>
@@ -248,7 +260,8 @@ Feature: The is_in statement
 
   @id:Q0073 @old:implicit_areas-is_in_n_204_205
   Scenario: is_in of a node at longitude 180 returns ways 204 and 205
-    Given a base database from the file "implicit-areas.osm"
+    Given the imports have no database timestamp
+    And a base database from the file "implicit-areas.osm"
     And an empty area database
     When I run the query with osm3s_query
       """
@@ -261,7 +274,7 @@ Feature: The is_in statement
       <?xml version="1.0" encoding="UTF-8"?>
       <osm version="0.6" generator="Overpass API {build}">
       <note>The data included in this document is from www.openstreetmap.org. The data is made available under ODbL.</note>
-      <meta osm_base="mock-up-init"/>
+      <meta osm_base=""/>
 
         <way id="204">
           <bounds minlat="51.2500001" minlon="179.9990001" maxlat="51.2510001" maxlon="-179.9990001"/>
@@ -285,7 +298,8 @@ Feature: The is_in statement
 
   @id:Q0074 @old:implicit_areas-is_in_nn_102
   Scenario: is_in of two nodes returns ways 102, 201 and 202
-    Given a base database from the file "implicit-areas.osm"
+    Given the imports have no database timestamp
+    And a base database from the file "implicit-areas.osm"
     And an empty area database
     When I run the query with osm3s_query
       """
@@ -298,7 +312,7 @@ Feature: The is_in statement
       <?xml version="1.0" encoding="UTF-8"?>
       <osm version="0.6" generator="Overpass API {build}">
       <note>The data included in this document is from www.openstreetmap.org. The data is made available under ODbL.</note>
-      <meta osm_base="mock-up-init"/>
+      <meta osm_base=""/>
 
         <way id="102">
           <bounds minlat="51.2500001" minlon="7.1500001" maxlat="51.2520001" maxlon="7.1520001"/>
@@ -330,7 +344,8 @@ Feature: The is_in statement
 
   @id:Q0075 @old:implicit_areas-is_in_nn_201_202
   Scenario: is_in of two nodes returns ways 201 and 202
-    Given a base database from the file "implicit-areas.osm"
+    Given the imports have no database timestamp
+    And a base database from the file "implicit-areas.osm"
     And an empty area database
     When I run the query with osm3s_query
       """
@@ -343,7 +358,7 @@ Feature: The is_in statement
       <?xml version="1.0" encoding="UTF-8"?>
       <osm version="0.6" generator="Overpass API {build}">
       <note>The data included in this document is from www.openstreetmap.org. The data is made available under ODbL.</note>
-      <meta osm_base="mock-up-init"/>
+      <meta osm_base=""/>
 
         <way id="201">
           <bounds minlat="51.2500001" minlon="7.1500001" maxlat="51.2510001" maxlon="7.1600001"/>

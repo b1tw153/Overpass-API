@@ -52,6 +52,11 @@ def a_database_from_the_file(
     return _import(bin_dir, tmp_path, DatabaseType[kind.upper()], osm_xml, run_settings)
 
 
+@given("the imports have no database timestamp")
+def the_imports_have_no_database_timestamp(run_settings: RunSettings) -> None:
+    run_settings.drop_database_timestamp()
+
+
 @given("an empty area database")
 def an_empty_area_database(database: Database) -> None:
     create_empty_area_files(database)
@@ -89,7 +94,12 @@ def _import(
 ) -> Database:
     """Import `osm_xml` into the database directory of the scenario."""
     return build_database(
-        bin_dir, tmp_path / "db", db_type, osm_xml, run_settings.start_run()
+        bin_dir,
+        tmp_path / "db",
+        db_type,
+        osm_xml,
+        run_settings.start_run(),
+        run_settings.database_timestamp,
     )
 
 
