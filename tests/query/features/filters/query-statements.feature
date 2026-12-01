@@ -2,16 +2,20 @@ Feature: Query statements
   The statement query selects nodes, ways or relations by their tags and by
   other filters. The scenarios translate the cases query_1 to query_50 of the
   old runner run_unittests_statements.sh, except query_42, which the runner
-  skips. Each query is the XML form of what the C++ program in
+  skips, and the cases query_91 to query_105 and query_118 to query_132. The
+  cases query_106 to query_117 are in query-recurse-statements.feature. Each
+  query is the XML form of what the C++ program in
   src/overpass_api/statements/query.test.cc builds. Each C++ statement becomes
   the XML element of the same statement class with the same attributes in the
   same order. The helpers pass attributes that are empty, such as v="" or
   modv="", and the XML gives them as well. The program writes no header fields,
   so the results compare elements only.
 
-  The program gets the node offset 10000000000 as its last argument. Only the
-  helper perform_query_with_around uses it, for the node IDs that it computes
-  from the size, and the XML queries give those IDs with the offset. The nodes
+  The program gets the node offset 10000000000 as its last argument. The helper
+  perform_query_with_around, its first overload, uses it for the node IDs that
+  it computes from the size, and so does the helper perform_query_with_id_query
+  of the cases 91 to 105 for the nodes. The XML queries give those IDs with the
+  offset. The nodes
   of the result carry the same offset, because the database has it.
 
   Where the program passes a number computed from the size to a statement, the
@@ -22,7 +26,7 @@ Feature: Query statements
   200.1. Cases 41 and 43 compute theirs without the cosine, and case 44 uses
   the fixed radius 1. The
   helper perform_query_with_around has a second overload with a latitude and a
-  longitude, which no case from 1 to 50 calls.
+  longitude, which no case from 1 to 50 calls. The cases 127 to 132 call it.
 
   The helpers perform_query, perform_query_with_bbox and
   perform_query_with_around build the same set a second way into the named sets
@@ -40,14 +44,42 @@ Feature: Query statements
   each query.
 
   The program passes the key and the value to the statement has-kv, also when
-  the value is empty, and the XML does the same. Only the helper
-  perform_query_with_around leaves the value out when it is empty.
+  the value is empty, and the XML does the same. The helper
+  perform_query_with_around leaves the value out when it is empty, and so does
+  the helper perform_multi_query_with_bbox for its first has-kv. Its second
+  has-kv always has a value, also an empty one.
+
+  The helper perform_query_with_id_query of the cases 91 to 105 puts an
+  id-query with a range of IDs into the query, then the has-kv if the key is not
+  empty, then the bbox-query if the south and the north are not above 90, and
+  then a second id-query with the range 9 to 12 if the call asks for it. The
+  second id-query makes the query an intersection. The cases that want no
+  bounding box pass 100 for the south and the north. It does not compare sets.
+  For nodes the range is 1 to 10 plus the node offset, for ways and relations it
+  is 1 to 10. The helper writes the numbers with the to_string of
+  src/overpass_api/data/utils.h, which gives 14 significant digits, so
+  7.0 + 5.0/pattern_size is written as 7.125.
+
+  The helper perform_multi_query_with_bbox of the cases 118 to 126 builds a
+  query with a first has-kv, a second has-kv, no third has-kv because no call
+  passes a third key, and a bbox-query. The flag regex says which values are
+  regular expressions: bit 1 for the first value and bit 2 for the second one.
+  The flag straight2 gives the modv of the second has-kv, which is empty or
+  not. The helper gives the attributes of the bbox-query in the order n, s, e, w.
+  It does not compare sets.
 
   Several cases have the same expected result, so the result cannot tell the
   members of a group apart. The cases 5, 9, 16, 24 and 27 write no element. The
   cases 1, 8, 32 and 33 write the same node. The other groups are 7 and 11,
   17 and 36, 18 and 19, 25, 34 and 35, 30 and 40, 45 and 48, 46 and 49, and 47
-  and 50.
+  and 50. The cases from 91 to 132 join some of these groups. The case 128
+  writes no element, and so does the case 108 of the other feature file. The
+  case 127 writes the same elements as the case 26, the case 132 as the cases 30
+  and 40, the case 129 as the case 37, the case 130 as the case 38, and the case
+  131 as the case 39. The cases 118, 120 and 121, 119 and 124, 122 and 123, and
+  125 and 126 write the same elements. The case 104 writes the same elements as
+  the cases 82, 84, 87, 88 and 89 of the other feature file, and the case 105
+  the same as the cases 86 and 90.
 
   # query.test.cc, line 1211, and the helper perform_query with one key and value,
   # lines 77 to 125.
@@ -1377,3 +1409,840 @@ Feature: Query statements
     Then the query completes
     And standard error is empty
     And the XML elements are generated by "generate_test_file" with the arguments "40 query_50 10000000000"
+
+  # query.test.cc, lines 1584 to 1585, and the helper
+  # perform_query_with_id_query, lines 1109 to 1158.
+  # The helper puts an id-query for the range 10000000001 to 10000000010 into
+  # the query as its first statement. It runs lines 1121 to 1128 for the query
+  # and the first id-query, and then lines 1149 to 1151 for the execution and
+  # the print.
+  # The IDs are 1 + node offset and 10 + node offset, written with to_string.
+  @id:Q0301 @old:statements-query_91
+  Scenario: Select nodes by an ID range
+    Given a base database generated by "generate_test_file" with the arguments "40 '' 10000000000"
+    When I run the query with osm3s_query
+      """
+      <osm-script>
+      <query type="node">
+        <id-query type="node" lower="10000000001" upper="10000000010"/>
+      </query>
+      <print order="id" from="_"/>
+      </osm-script>
+      """
+    Then the query completes
+    And standard error is empty
+    And the XML elements are generated by "generate_test_file" with the arguments "40 query_91 10000000000"
+
+  # query.test.cc, lines 1587 to 1589, and the helper
+  # perform_query_with_id_query, lines 1109 to 1158.
+  # The helper puts an id-query for the range 10000000001 to 10000000010 into
+  # the query as its first statement. It runs lines 1121 to 1128 for the query
+  # and the first id-query, 1130 to 1132 for the key and the value, and then
+  # lines 1149 to 1151 for the execution and the print.
+  # The IDs are 1 + node offset and 10 + node offset, written with to_string.
+  @id:Q0302 @old:statements-query_92
+  Scenario: Select nodes by an ID range with a key and a value
+    Given a base database generated by "generate_test_file" with the arguments "40 '' 10000000000"
+    When I run the query with osm3s_query
+      """
+      <osm-script>
+      <query type="node">
+        <id-query type="node" lower="10000000001" upper="10000000010"/>
+        <has-kv k="node_key_5" v="node_value_5"/>
+      </query>
+      <print order="id" from="_"/>
+      </osm-script>
+      """
+    Then the query completes
+    And standard error is empty
+    And the XML elements are generated by "generate_test_file" with the arguments "40 query_92 10000000000"
+
+  # query.test.cc, lines 1591 to 1593, and the helper
+  # perform_query_with_id_query, lines 1109 to 1158.
+  # The helper puts an id-query for the range 10000000001 to 10000000010 into
+  # the query as its first statement. It runs lines 1121 to 1128 for the query
+  # and the first id-query, 1134 to 1140 for the bounding box, and then lines
+  # 1149 to 1151 for the execution and the print.
+  # The IDs are 1 + node offset and 10 + node offset, written with to_string.
+  # The call passes the bounding box as south, north, west and east. The helper
+  # writes each value with to_string, which gives 14 significant digits: s = 51,
+  # n = 51.5, w = 7, e = 7.0 + 5.0/pattern_size = 7.125.
+  @id:Q0303 @old:statements-query_93
+  Scenario: Select nodes by an ID range with a bounding box
+    Given a base database generated by "generate_test_file" with the arguments "40 '' 10000000000"
+    When I run the query with osm3s_query
+      """
+      <osm-script>
+      <query type="node">
+        <id-query type="node" lower="10000000001" upper="10000000010"/>
+        <bbox-query n="51.5" s="51" w="7" e="7.125"/>
+      </query>
+      <print order="id" from="_"/>
+      </osm-script>
+      """
+    Then the query completes
+    And standard error is empty
+    And the XML elements are generated by "generate_test_file" with the arguments "40 query_93 10000000000"
+
+  # query.test.cc, lines 1595 to 1597, and the helper
+  # perform_query_with_id_query, lines 1109 to 1158.
+  # The helper puts an id-query for the range 10000000001 to 10000000010 into
+  # the query as its first statement. It runs lines 1121 to 1128 for the query
+  # and the first id-query, 1130 to 1132 for the key and the value, 1134 to 1140
+  # for the bounding box, and then lines 1149 to 1151 for the execution and the
+  # print.
+  # The IDs are 1 + node offset and 10 + node offset, written with to_string.
+  # The call passes the bounding box as south, north, west and east. The helper
+  # writes each value with to_string, which gives 14 significant digits: s = 51,
+  # n = 51.5, w = 7, e = 7.0 + 5.0/pattern_size = 7.125.
+  @id:Q0304 @old:statements-query_94
+  Scenario: Select nodes by an ID range with a key and a value and a bounding box
+    Given a base database generated by "generate_test_file" with the arguments "40 '' 10000000000"
+    When I run the query with osm3s_query
+      """
+      <osm-script>
+      <query type="node">
+        <id-query type="node" lower="10000000001" upper="10000000010"/>
+        <has-kv k="node_key_5" v="node_value_5"/>
+        <bbox-query n="51.5" s="51" w="7" e="7.125"/>
+      </query>
+      <print order="id" from="_"/>
+      </osm-script>
+      """
+    Then the query completes
+    And standard error is empty
+    And the XML elements are generated by "generate_test_file" with the arguments "40 query_94 10000000000"
+
+  # query.test.cc, lines 1599 to 1600, and the helper
+  # perform_query_with_id_query, lines 1109 to 1158.
+  # The helper puts an id-query for the range 10000000001 to 10000000010 into
+  # the query as its first statement. It runs lines 1121 to 1128 for the query
+  # and the first id-query, 1142 to 1147 for the second id-query, and then lines
+  # 1149 to 1151 for the execution and the print.
+  # The IDs are 1 + node offset and 10 + node offset, written with to_string.
+  # The second id-query has the range 10000000009 to 10000000012. The two
+  # id-queries make the query an intersection.
+  @id:Q0305 @old:statements-query_95
+  Scenario: Select nodes by two overlapping ID ranges
+    Given a base database generated by "generate_test_file" with the arguments "40 '' 10000000000"
+    When I run the query with osm3s_query
+      """
+      <osm-script>
+      <query type="node">
+        <id-query type="node" lower="10000000001" upper="10000000010"/>
+        <id-query type="node" lower="10000000009" upper="10000000012"/>
+      </query>
+      <print order="id" from="_"/>
+      </osm-script>
+      """
+    Then the query completes
+    And standard error is empty
+    And the XML elements are generated by "generate_test_file" with the arguments "40 query_95 10000000000"
+
+  # query.test.cc, lines 1604 to 1605, and the helper
+  # perform_query_with_id_query, lines 1109 to 1158.
+  # The helper puts an id-query for the range 1 to 10 into the query as its
+  # first statement. It runs lines 1121 to 1128 for the query and the first
+  # id-query, and then lines 1149 to 1151 for the execution and the print.
+  # The IDs of ways have no offset.
+  @id:Q0306 @old:statements-query_96
+  Scenario: Select ways by an ID range
+    Given a base database generated by "generate_test_file" with the arguments "40 '' 10000000000"
+    When I run the query with osm3s_query
+      """
+      <osm-script>
+      <query type="way">
+        <id-query type="way" lower="1" upper="10"/>
+      </query>
+      <print order="id" from="_"/>
+      </osm-script>
+      """
+    Then the query completes
+    And standard error is empty
+    And the XML elements are generated by "generate_test_file" with the arguments "40 query_96 10000000000"
+
+  # query.test.cc, lines 1607 to 1609, and the helper
+  # perform_query_with_id_query, lines 1109 to 1158.
+  # The helper puts an id-query for the range 1 to 10 into the query as its
+  # first statement. It runs lines 1121 to 1128 for the query and the first
+  # id-query, 1130 to 1132 for the key and the value, and then lines 1149 to
+  # 1151 for the execution and the print.
+  # The IDs of ways have no offset.
+  @id:Q0307 @old:statements-query_97
+  Scenario: Select ways by an ID range with a key and a value
+    Given a base database generated by "generate_test_file" with the arguments "40 '' 10000000000"
+    When I run the query with osm3s_query
+      """
+      <osm-script>
+      <query type="way">
+        <id-query type="way" lower="1" upper="10"/>
+        <has-kv k="way_key_5" v="way_value_5"/>
+      </query>
+      <print order="id" from="_"/>
+      </osm-script>
+      """
+    Then the query completes
+    And standard error is empty
+    And the XML elements are generated by "generate_test_file" with the arguments "40 query_97 10000000000"
+
+  # query.test.cc, lines 1611 to 1613, and the helper
+  # perform_query_with_id_query, lines 1109 to 1158.
+  # The helper puts an id-query for the range 1 to 10 into the query as its
+  # first statement. It runs lines 1121 to 1128 for the query and the first
+  # id-query, 1134 to 1140 for the bounding box, and then lines 1149 to 1151 for
+  # the execution and the print.
+  # The IDs of ways have no offset.
+  # The call passes the bounding box as south, north, west and east. The helper
+  # writes each value with to_string, which gives 14 significant digits: s = 51,
+  # n = 51.5, w = 7, e = 7.0 + 5.0/pattern_size = 7.125.
+  @id:Q0308 @old:statements-query_98
+  Scenario: Select ways by an ID range with a bounding box
+    Given a base database generated by "generate_test_file" with the arguments "40 '' 10000000000"
+    When I run the query with osm3s_query
+      """
+      <osm-script>
+      <query type="way">
+        <id-query type="way" lower="1" upper="10"/>
+        <bbox-query n="51.5" s="51" w="7" e="7.125"/>
+      </query>
+      <print order="id" from="_"/>
+      </osm-script>
+      """
+    Then the query completes
+    And standard error is empty
+    And the XML elements are generated by "generate_test_file" with the arguments "40 query_98 10000000000"
+
+  # query.test.cc, lines 1615 to 1617, and the helper
+  # perform_query_with_id_query, lines 1109 to 1158.
+  # The helper puts an id-query for the range 1 to 10 into the query as its
+  # first statement. It runs lines 1121 to 1128 for the query and the first
+  # id-query, 1130 to 1132 for the key and the value, 1134 to 1140 for the
+  # bounding box, and then lines 1149 to 1151 for the execution and the print.
+  # The IDs of ways have no offset.
+  # The call passes the bounding box as south, north, west and east. The helper
+  # writes each value with to_string, which gives 14 significant digits: s = 51,
+  # n = 51.5, w = 7, e = 7.0 + 5.0/pattern_size = 7.125.
+  @id:Q0309 @old:statements-query_99
+  Scenario: Select ways by an ID range with a key and a value and a bounding box
+    Given a base database generated by "generate_test_file" with the arguments "40 '' 10000000000"
+    When I run the query with osm3s_query
+      """
+      <osm-script>
+      <query type="way">
+        <id-query type="way" lower="1" upper="10"/>
+        <has-kv k="way_key_5" v="way_value_5"/>
+        <bbox-query n="51.5" s="51" w="7" e="7.125"/>
+      </query>
+      <print order="id" from="_"/>
+      </osm-script>
+      """
+    Then the query completes
+    And standard error is empty
+    And the XML elements are generated by "generate_test_file" with the arguments "40 query_99 10000000000"
+
+  # query.test.cc, lines 1619 to 1620, and the helper
+  # perform_query_with_id_query, lines 1109 to 1158.
+  # The helper puts an id-query for the range 1 to 10 into the query as its
+  # first statement. It runs lines 1121 to 1128 for the query and the first
+  # id-query, 1142 to 1147 for the second id-query, and then lines 1149 to 1151
+  # for the execution and the print.
+  # The IDs of ways have no offset.
+  # The second id-query has the range 9 to 12. The two id-queries make the query
+  # an intersection.
+  @id:Q0310 @old:statements-query_100
+  Scenario: Select ways by two overlapping ID ranges
+    Given a base database generated by "generate_test_file" with the arguments "40 '' 10000000000"
+    When I run the query with osm3s_query
+      """
+      <osm-script>
+      <query type="way">
+        <id-query type="way" lower="1" upper="10"/>
+        <id-query type="way" lower="9" upper="12"/>
+      </query>
+      <print order="id" from="_"/>
+      </osm-script>
+      """
+    Then the query completes
+    And standard error is empty
+    And the XML elements are generated by "generate_test_file" with the arguments "40 query_100 10000000000"
+
+  # query.test.cc, lines 1624 to 1625, and the helper
+  # perform_query_with_id_query, lines 1109 to 1158.
+  # The helper puts an id-query for the range 1 to 10 into the query as its
+  # first statement. It runs lines 1121 to 1128 for the query and the first
+  # id-query, and then lines 1149 to 1151 for the execution and the print.
+  # The IDs of relations have no offset.
+  @id:Q0311 @old:statements-query_101
+  Scenario: Select relations by an ID range
+    Given a base database generated by "generate_test_file" with the arguments "40 '' 10000000000"
+    When I run the query with osm3s_query
+      """
+      <osm-script>
+      <query type="relation">
+        <id-query type="relation" lower="1" upper="10"/>
+      </query>
+      <print order="id" from="_"/>
+      </osm-script>
+      """
+    Then the query completes
+    And standard error is empty
+    And the XML elements are generated by "generate_test_file" with the arguments "40 query_101 10000000000"
+
+  # query.test.cc, lines 1627 to 1629, and the helper
+  # perform_query_with_id_query, lines 1109 to 1158.
+  # The helper puts an id-query for the range 1 to 10 into the query as its
+  # first statement. It runs lines 1121 to 1128 for the query and the first
+  # id-query, 1130 to 1132 for the key and the value, and then lines 1149 to
+  # 1151 for the execution and the print.
+  # The IDs of relations have no offset.
+  @id:Q0312 @old:statements-query_102
+  Scenario: Select relations by an ID range with a key and a value
+    Given a base database generated by "generate_test_file" with the arguments "40 '' 10000000000"
+    When I run the query with osm3s_query
+      """
+      <osm-script>
+      <query type="relation">
+        <id-query type="relation" lower="1" upper="10"/>
+        <has-kv k="relation_key_5" v="relation_value_5"/>
+      </query>
+      <print order="id" from="_"/>
+      </osm-script>
+      """
+    Then the query completes
+    And standard error is empty
+    And the XML elements are generated by "generate_test_file" with the arguments "40 query_102 10000000000"
+
+  # query.test.cc, lines 1631 to 1633, and the helper
+  # perform_query_with_id_query, lines 1109 to 1158.
+  # The helper puts an id-query for the range 1 to 10 into the query as its
+  # first statement. It runs lines 1121 to 1128 for the query and the first
+  # id-query, 1134 to 1140 for the bounding box, and then lines 1149 to 1151 for
+  # the execution and the print.
+  # The IDs of relations have no offset.
+  # The call passes the bounding box as south, north, west and east. The helper
+  # writes each value with to_string, which gives 14 significant digits: s = 51,
+  # n = 51.5, w = 7, e = 7.0 + 6.0/pattern_size = 7.15.
+  @id:Q0313 @old:statements-query_103
+  Scenario: Select relations by an ID range with a bounding box
+    Given a base database generated by "generate_test_file" with the arguments "40 '' 10000000000"
+    When I run the query with osm3s_query
+      """
+      <osm-script>
+      <query type="relation">
+        <id-query type="relation" lower="1" upper="10"/>
+        <bbox-query n="51.5" s="51" w="7" e="7.15"/>
+      </query>
+      <print order="id" from="_"/>
+      </osm-script>
+      """
+    Then the query completes
+    And standard error is empty
+    And the XML elements are generated by "generate_test_file" with the arguments "40 query_103 10000000000"
+
+  # query.test.cc, lines 1635 to 1637, and the helper
+  # perform_query_with_id_query, lines 1109 to 1158.
+  # The helper puts an id-query for the range 1 to 10 into the query as its
+  # first statement. It runs lines 1121 to 1128 for the query and the first
+  # id-query, 1130 to 1132 for the key and the value, 1134 to 1140 for the
+  # bounding box, and then lines 1149 to 1151 for the execution and the print.
+  # The IDs of relations have no offset.
+  # The call passes the bounding box as south, north, west and east. The helper
+  # writes each value with to_string, which gives 14 significant digits: s = 51,
+  # n = 51.5, w = 7, e = 7.0 + 6.0/pattern_size = 7.15.
+  @id:Q0314 @old:statements-query_104
+  Scenario: Select relations by an ID range with a key and a value and a bounding box
+    Given a base database generated by "generate_test_file" with the arguments "40 '' 10000000000"
+    When I run the query with osm3s_query
+      """
+      <osm-script>
+      <query type="relation">
+        <id-query type="relation" lower="1" upper="10"/>
+        <has-kv k="relation_key_5" v="relation_value_5"/>
+        <bbox-query n="51.5" s="51" w="7" e="7.15"/>
+      </query>
+      <print order="id" from="_"/>
+      </osm-script>
+      """
+    Then the query completes
+    And standard error is empty
+    And the XML elements are generated by "generate_test_file" with the arguments "40 query_104 10000000000"
+
+  # query.test.cc, lines 1639 to 1640, and the helper
+  # perform_query_with_id_query, lines 1109 to 1158.
+  # The helper puts an id-query for the range 1 to 10 into the query as its
+  # first statement. It runs lines 1121 to 1128 for the query and the first
+  # id-query, 1142 to 1147 for the second id-query, and then lines 1149 to 1151
+  # for the execution and the print.
+  # The IDs of relations have no offset.
+  # The second id-query has the range 9 to 12. The two id-queries make the query
+  # an intersection.
+  @id:Q0315 @old:statements-query_105
+  Scenario: Select relations by two overlapping ID ranges
+    Given a base database generated by "generate_test_file" with the arguments "40 '' 10000000000"
+    When I run the query with osm3s_query
+      """
+      <osm-script>
+      <query type="relation">
+        <id-query type="relation" lower="1" upper="10"/>
+        <id-query type="relation" lower="9" upper="12"/>
+      </query>
+      <print order="id" from="_"/>
+      </osm-script>
+      """
+    Then the query completes
+    And standard error is empty
+    And the XML elements are generated by "generate_test_file" with the arguments "40 query_105 10000000000"
+
+  # query.test.cc, lines 1688 to 1689, and the helper
+  # perform_multi_query_with_bbox, lines 816 to 888.
+  # The helper runs lines 828 to 844 for the query and the first has-kv, lines
+  # 846 to 859 for the second has-kv, and lines 876 to 879 for the bounding box
+  # and the execution, and line 881 for the print.
+  # The call passes the flag regex = 0 and straight2 = true.
+  # The first has-kv gets the key and, because the value is empty, no value. The
+  # second has-kv gets the key, the value as v and modv="". The third key is
+  # empty, so the helper adds no third has-kv.
+  # The call passes the bounding box as south, north, west and east: 30.0 +
+  # 9.9/pattern_size, 30.0 + 10.1/pattern_size, -120 and -60. The helper writes
+  # each value with to_string, which gives 14 significant digits: s = 30.2475, n
+  # = 30.2525, w = -120, e = -60. It gives the attributes in the order n, s, e,
+  # w.
+  @id:Q0328 @old:statements-query_118
+  Scenario: Select nodes with two different keys in a bounding box
+    Given a base database generated by "generate_test_file" with the arguments "40 '' 10000000000"
+    When I run the query with osm3s_query
+      """
+      <osm-script>
+      <query type="node">
+        <has-kv k="node_key_5"/>
+        <has-kv k="node_key_7" v="" modv=""/>
+        <bbox-query n="30.2525" s="30.2475" e="-60" w="-120"/>
+      </query>
+      <print order="id" from="_"/>
+      </osm-script>
+      """
+    Then the query completes
+    And standard error is empty
+    And the XML elements are generated by "generate_test_file" with the arguments "40 query_118 10000000000"
+
+  # query.test.cc, lines 1691 to 1692, and the helper
+  # perform_multi_query_with_bbox, lines 816 to 888.
+  # The helper runs lines 828 to 844 for the query and the first has-kv, lines
+  # 846 to 859 for the second has-kv, and lines 876 to 879 for the bounding box
+  # and the execution, and line 881 for the print.
+  # The call passes the flag regex = 0 and straight2 = true.
+  # The first has-kv gets the key and, because the value is empty, no value. The
+  # second has-kv gets the key, the value as v and modv="". The third key is
+  # empty, so the helper adds no third has-kv.
+  # The call passes the bounding box as south, north, west and east: 30.0 +
+  # 9.9/pattern_size, 30.0 + 10.1/pattern_size, -120 and -60. The helper writes
+  # each value with to_string, which gives 14 significant digits: s = 30.2475, n
+  # = 30.2525, w = -120, e = -60. It gives the attributes in the order n, s, e,
+  # w.
+  @id:Q0329 @old:statements-query_119
+  Scenario: Select nodes with the same key twice in a bounding box
+    Given a base database generated by "generate_test_file" with the arguments "40 '' 10000000000"
+    When I run the query with osm3s_query
+      """
+      <osm-script>
+      <query type="node">
+        <has-kv k="node_key_7"/>
+        <has-kv k="node_key_7" v="" modv=""/>
+        <bbox-query n="30.2525" s="30.2475" e="-60" w="-120"/>
+      </query>
+      <print order="id" from="_"/>
+      </osm-script>
+      """
+    Then the query completes
+    And standard error is empty
+    And the XML elements are generated by "generate_test_file" with the arguments "40 query_119 10000000000"
+
+  # query.test.cc, lines 1694 to 1695, and the helper
+  # perform_multi_query_with_bbox, lines 816 to 888.
+  # The helper runs lines 828 to 844 for the query and the first has-kv, lines
+  # 846 to 859 for the second has-kv, and lines 876 to 879 for the bounding box
+  # and the execution, and line 881 for the print.
+  # The call passes the flag regex = 0 and straight2 = true.
+  # The first has-kv gets the key and, because the value is empty, no value. The
+  # second has-kv gets the key, the value as v and modv="". The third key is
+  # empty, so the helper adds no third has-kv.
+  # The call passes the bounding box as south, north, west and east: 30.0 +
+  # 9.9/pattern_size, 30.0 + 10.1/pattern_size, -120 and -60. The helper writes
+  # each value with to_string, which gives 14 significant digits: s = 30.2475, n
+  # = 30.2525, w = -120, e = -60. It gives the attributes in the order n, s, e,
+  # w.
+  @id:Q0330 @old:statements-query_120
+  Scenario: Select nodes with two different keys in the other order in a bounding box
+    Given a base database generated by "generate_test_file" with the arguments "40 '' 10000000000"
+    When I run the query with osm3s_query
+      """
+      <osm-script>
+      <query type="node">
+        <has-kv k="node_key_7"/>
+        <has-kv k="node_key_5" v="" modv=""/>
+        <bbox-query n="30.2525" s="30.2475" e="-60" w="-120"/>
+      </query>
+      <print order="id" from="_"/>
+      </osm-script>
+      """
+    Then the query completes
+    And standard error is empty
+    And the XML elements are generated by "generate_test_file" with the arguments "40 query_120 10000000000"
+
+  # query.test.cc, lines 1697 to 1698, and the helper
+  # perform_multi_query_with_bbox, lines 816 to 888.
+  # The helper runs lines 828 to 844 for the query and the first has-kv, lines
+  # 846 to 859 for the second has-kv, and lines 876 to 879 for the bounding box
+  # and the execution, and line 881 for the print.
+  # The call passes the flag regex = 2 and straight2 = true.
+  # The first has-kv gets the key and, because the value is empty, no value. The
+  # second has-kv gets the key, the value as regv and modv="". The third key is
+  # empty, so the helper adds no third has-kv.
+  # The call passes the bounding box as south, north, west and east: 30.0 +
+  # 9.9/pattern_size, 30.0 + 10.1/pattern_size, -120 and -60. The helper writes
+  # each value with to_string, which gives 14 significant digits: s = 30.2475, n
+  # = 30.2525, w = -120, e = -60. It gives the attributes in the order n, s, e,
+  # w.
+  @id:Q0331 @old:statements-query_121
+  Scenario: Select nodes with a key and a second key with a value that matches any character in a bounding box
+    Given a base database generated by "generate_test_file" with the arguments "40 '' 10000000000"
+    When I run the query with osm3s_query
+      """
+      <osm-script>
+      <query type="node">
+        <has-kv k="node_key_7"/>
+        <has-kv k="node_key_5" regv="." modv=""/>
+        <bbox-query n="30.2525" s="30.2475" e="-60" w="-120"/>
+      </query>
+      <print order="id" from="_"/>
+      </osm-script>
+      """
+    Then the query completes
+    And standard error is empty
+    And the XML elements are generated by "generate_test_file" with the arguments "40 query_121 10000000000"
+
+  # query.test.cc, lines 1700 to 1701, and the helper
+  # perform_multi_query_with_bbox, lines 816 to 888.
+  # The helper runs lines 828 to 844 for the query and the first has-kv, lines
+  # 846 to 859 for the second has-kv, and lines 876 to 879 for the bounding box
+  # and the execution, and line 881 for the print.
+  # The call passes the flag regex = 0 and straight2 = false.
+  # The first has-kv gets the key and, because the value is empty, no value. The
+  # second has-kv gets the key, the value as v and modv="not". The third key is
+  # empty, so the helper adds no third has-kv.
+  # The call passes the bounding box as south, north, west and east: 30.0 +
+  # 9.9/pattern_size, 30.0 + 10.1/pattern_size, -120 and -60. The helper writes
+  # each value with to_string, which gives 14 significant digits: s = 30.2475, n
+  # = 30.2525, w = -120, e = -60. It gives the attributes in the order n, s, e,
+  # w.
+  @id:Q0332 @old:statements-query_122
+  Scenario: Select nodes with a key and not a value of the same key in a bounding box
+    Given a base database generated by "generate_test_file" with the arguments "40 '' 10000000000"
+    When I run the query with osm3s_query
+      """
+      <osm-script>
+      <query type="node">
+        <has-kv k="node_key_7"/>
+        <has-kv k="node_key_7" v="node_value_0" modv="not"/>
+        <bbox-query n="30.2525" s="30.2475" e="-60" w="-120"/>
+      </query>
+      <print order="id" from="_"/>
+      </osm-script>
+      """
+    Then the query completes
+    And standard error is empty
+    And the XML elements are generated by "generate_test_file" with the arguments "40 query_122 10000000000"
+
+  # query.test.cc, lines 1703 to 1704, and the helper
+  # perform_multi_query_with_bbox, lines 816 to 888.
+  # The helper runs lines 828 to 844 for the query and the first has-kv, lines
+  # 846 to 859 for the second has-kv, and lines 876 to 879 for the bounding box
+  # and the execution, and line 881 for the print.
+  # The call passes the flag regex = 2 and straight2 = false.
+  # The first has-kv gets the key and, because the value is empty, no value. The
+  # second has-kv gets the key, the value as regv and modv="not". The third key
+  # is empty, so the helper adds no third has-kv.
+  # The call passes the bounding box as south, north, west and east: 30.0 +
+  # 9.9/pattern_size, 30.0 + 10.1/pattern_size, -120 and -60. The helper writes
+  # each value with to_string, which gives 14 significant digits: s = 30.2475, n
+  # = 30.2525, w = -120, e = -60. It gives the attributes in the order n, s, e,
+  # w.
+  @id:Q0333 @old:statements-query_123
+  Scenario: Select nodes with a key and not a regular expression for the value of the same key in a bounding box
+    Given a base database generated by "generate_test_file" with the arguments "40 '' 10000000000"
+    When I run the query with osm3s_query
+      """
+      <osm-script>
+      <query type="node">
+        <has-kv k="node_key_7"/>
+        <has-kv k="node_key_7" regv="node_value_0" modv="not"/>
+        <bbox-query n="30.2525" s="30.2475" e="-60" w="-120"/>
+      </query>
+      <print order="id" from="_"/>
+      </osm-script>
+      """
+    Then the query completes
+    And standard error is empty
+    And the XML elements are generated by "generate_test_file" with the arguments "40 query_123 10000000000"
+
+  # query.test.cc, lines 1706 to 1707, and the helper
+  # perform_multi_query_with_bbox, lines 816 to 888.
+  # The helper runs lines 828 to 844 for the query and the first has-kv, lines
+  # 846 to 859 for the second has-kv, and lines 876 to 879 for the bounding box
+  # and the execution, and line 881 for the print.
+  # The call passes the flag regex = 2 and straight2 = false.
+  # The first has-kv gets the key and, because the value is empty, no value. The
+  # second has-kv gets the key, the value as regv and modv="not". The third key
+  # is empty, so the helper adds no third has-kv.
+  # The call passes the bounding box as south, north, west and east: 30.0 +
+  # 9.9/pattern_size, 30.0 + 10.1/pattern_size, -120 and -60. The helper writes
+  # each value with to_string, which gives 14 significant digits: s = 30.2475, n
+  # = 30.2525, w = -120, e = -60. It gives the attributes in the order n, s, e,
+  # w.
+  @id:Q0334 @old:statements-query_124
+  Scenario: Select nodes with a key and without a value that matches a regular expression for another key in a bounding box
+    Given a base database generated by "generate_test_file" with the arguments "40 '' 10000000000"
+    When I run the query with osm3s_query
+      """
+      <osm-script>
+      <query type="node">
+        <has-kv k="node_key_7"/>
+        <has-kv k="node_key_11" regv="node_value" modv="not"/>
+        <bbox-query n="30.2525" s="30.2475" e="-60" w="-120"/>
+      </query>
+      <print order="id" from="_"/>
+      </osm-script>
+      """
+    Then the query completes
+    And standard error is empty
+    And the XML elements are generated by "generate_test_file" with the arguments "40 query_124 10000000000"
+
+  # query.test.cc, lines 1709 to 1710, and the helper
+  # perform_multi_query_with_bbox, lines 816 to 888.
+  # The helper runs lines 828 to 844 for the query and the first has-kv, lines
+  # 846 to 859 for the second has-kv, and lines 876 to 879 for the bounding box
+  # and the execution, and line 881 for the print.
+  # The call passes the flag regex = 2 and straight2 = true.
+  # The first has-kv gets the key and, because the value is empty, no value. The
+  # second has-kv gets the key, the value as regv and modv="". The third key is
+  # empty, so the helper adds no third has-kv.
+  # The call passes the bounding box as south, north, west and east: 30.0 +
+  # 9.9/pattern_size, 30.0 + 10.1/pattern_size, -120 and -60. The helper writes
+  # each value with to_string, which gives 14 significant digits: s = 30.2475, n
+  # = 30.2525, w = -120, e = -60. It gives the attributes in the order n, s, e,
+  # w.
+  @id:Q0335 @old:statements-query_125
+  Scenario: Select nodes with a key and a value of the same key that matches an unanchored regular expression in a bounding box
+    Given a base database generated by "generate_test_file" with the arguments "40 '' 10000000000"
+    When I run the query with osm3s_query
+      """
+      <osm-script>
+      <query type="node">
+        <has-kv k="node_key_7"/>
+        <has-kv k="node_key_7" regv="value_0" modv=""/>
+        <bbox-query n="30.2525" s="30.2475" e="-60" w="-120"/>
+      </query>
+      <print order="id" from="_"/>
+      </osm-script>
+      """
+    Then the query completes
+    And standard error is empty
+    And the XML elements are generated by "generate_test_file" with the arguments "40 query_125 10000000000"
+
+  # query.test.cc, lines 1712 to 1713, and the helper
+  # perform_multi_query_with_bbox, lines 816 to 888.
+  # The helper runs lines 828 to 844 for the query and the first has-kv, lines
+  # 846 to 859 for the second has-kv, and lines 876 to 879 for the bounding box
+  # and the execution, and line 881 for the print.
+  # The call passes the flag regex = 3 and straight2 = true.
+  # The first has-kv gets the key and the value as regv. The second has-kv gets
+  # the key, the value as regv and modv="". The third key is empty, so the
+  # helper adds no third has-kv.
+  # The call passes the bounding box as south, north, west and east: 30.0 +
+  # 9.9/pattern_size, 30.0 + 10.1/pattern_size, -120 and -60. The helper writes
+  # each value with to_string, which gives 14 significant digits: s = 30.2475, n
+  # = 30.2525, w = -120, e = -60. It gives the attributes in the order n, s, e,
+  # w.
+  @id:Q0336 @old:statements-query_126
+  Scenario: Select nodes with a key whose value matches two regular expressions in a bounding box
+    Given a base database generated by "generate_test_file" with the arguments "40 '' 10000000000"
+    When I run the query with osm3s_query
+      """
+      <osm-script>
+      <query type="node">
+        <has-kv k="node_key_7" regv="node_....._0"/>
+        <has-kv k="node_key_7" regv="value_" modv=""/>
+        <bbox-query n="30.2525" s="30.2475" e="-60" w="-120"/>
+      </query>
+      <print order="id" from="_"/>
+      </osm-script>
+      """
+    Then the query completes
+    And standard error is empty
+    And the XML elements are generated by "generate_test_file" with the arguments "40 query_126 10000000000"
+
+  # query.test.cc, line 1717, and the helper perform_query_with_around, second
+  # overload, lines 508 to 586.
+  # The radius is the fixed text 200.1. The program computes the latitude as
+  # 47.9 + 0.1/pattern_size = 47.9025 and the longitude as -0.2 +
+  # 0.2/pattern_size = -0.195, each written with to_string, which gives 14
+  # significant digits.
+  # The helper runs lines 511 to 529 for the radius, lines 538 to 566 for the
+  # latitude and the longitude, lines 568 to 577 for the query and line 579 for
+  # the print.
+  # The helper adds a has-kv with the key only, because the value is empty.
+  @id:Q0337 @old:statements-query_127
+  Scenario: Select nodes with a local key within a radius of a point
+    Given a base database generated by "generate_test_file" with the arguments "40 '' 10000000000"
+    When I run the query with osm3s_query
+      """
+      <osm-script>
+      <query type="node">
+        <has-kv k="node_key_11"/>
+        <around radius="200.1" lat="47.9025" lon="-0.195"/>
+      </query>
+      <print order="id" from="_"/>
+      </osm-script>
+      """
+    Then the query completes
+    And standard error is empty
+    And the XML elements are generated by "generate_test_file" with the arguments "40 query_127 10000000000"
+
+  # query.test.cc, lines 1720 to 1721, and the helper perform_query_with_around,
+  # second overload, lines 508 to 586.
+  # The radius is the fixed text 200.1. The program computes the latitude as
+  # 47.9 + 0.1/pattern_size = 47.9025 and the longitude as -0.2 +
+  # 0.2/pattern_size = -0.195, each written with to_string, which gives 14
+  # significant digits.
+  # The helper runs lines 511 to 529 for the radius, lines 538 to 566 for the
+  # latitude and the longitude, lines 568 to 577 for the query and line 579 for
+  # the print.
+  # The helper adds a has-kv with the key and the value.
+  @id:Q0338 @old:statements-query_128
+  Scenario: Select nodes with a key and a value within a radius of a point
+    Given a base database generated by "generate_test_file" with the arguments "40 '' 10000000000"
+    When I run the query with osm3s_query
+      """
+      <osm-script>
+      <query type="node">
+        <has-kv k="node_key_7" v="node_value_1"/>
+        <around radius="200.1" lat="47.9025" lon="-0.195"/>
+      </query>
+      <print order="id" from="_"/>
+      </osm-script>
+      """
+    Then the query completes
+    And standard error is empty
+    And the XML elements are generated by "generate_test_file" with the arguments "40 query_128 10000000000"
+
+  # query.test.cc, line 1725, and the helper perform_query_with_around, second
+  # overload, lines 508 to 586.
+  # The program computes the radius as
+  # (120.0/pattern_size)/360.0*40*1000*1000*cos(-10.0/90.0*acos(0))*0.1 and
+  # writes it with an ostringstream, which gives 6 significant digits: 32826.9.
+  # It computes the latitude as -10.0 + 45.0/pattern_size = -8.875 and the
+  # longitude as 105.0 - 60.0/pattern_size*3 = 100.5, each written with
+  # to_string, which gives 14 significant digits.
+  # The helper runs lines 511 to 529 for the radius, lines 538 to 566 for the
+  # latitude and the longitude, lines 568 to 577 for the query and line 579 for
+  # the print.
+  # The helper adds no has-kv, because the key is empty.
+  @id:Q0339 @old:statements-query_129
+  Scenario: Select ways within a small radius of a point
+    Given a base database generated by "generate_test_file" with the arguments "40 '' 10000000000"
+    When I run the query with osm3s_query
+      """
+      <osm-script>
+      <query type="way">
+        <around radius="32826.9" lat="-8.875" lon="100.5"/>
+      </query>
+      <print order="id" from="_"/>
+      </osm-script>
+      """
+    Then the query completes
+    And standard error is empty
+    And the XML elements are generated by "generate_test_file" with the arguments "40 query_129 10000000000"
+
+  # query.test.cc, line 1728, and the helper perform_query_with_around, second
+  # overload, lines 508 to 586.
+  # The program computes the radius as
+  # (120.0/pattern_size)/360.0*40*1000*1000*cos(-10.0/90.0*acos(0))*0.5 and
+  # writes it with an ostringstream, which gives 6 significant digits: 164135.
+  # It computes the latitude as -10.0 + 45.0/pattern_size*3 = -6.625 and the
+  # longitude as 105.0 - 60.0/pattern_size = 103.5, each written with to_string,
+  # which gives 14 significant digits.
+  # The helper runs lines 511 to 529 for the radius, lines 538 to 566 for the
+  # latitude and the longitude, lines 568 to 577 for the query and line 579 for
+  # the print.
+  # The helper adds no has-kv, because the key is empty.
+  @id:Q0340 @old:statements-query_130
+  Scenario: Select ways within a big radius of a point
+    Given a base database generated by "generate_test_file" with the arguments "40 '' 10000000000"
+    When I run the query with osm3s_query
+      """
+      <osm-script>
+      <query type="way">
+        <around radius="164135" lat="-6.625" lon="103.5"/>
+      </query>
+      <print order="id" from="_"/>
+      </osm-script>
+      """
+    Then the query completes
+    And standard error is empty
+    And the XML elements are generated by "generate_test_file" with the arguments "40 query_130 10000000000"
+
+  # query.test.cc, line 1732, and the helper perform_query_with_around, second
+  # overload, lines 508 to 586.
+  # The program computes the radius as
+  # (120.0/pattern_size)/360.0*40*1000*1000*cos(-10.0/90.0*acos(0))*1.2 and
+  # writes it with an ostringstream, which gives 6 significant digits: 393923.
+  # It computes the latitude as -10.0 + 45.0/pattern_size = -8.875 and the
+  # longitude as -15.0 + 60.0/pattern_size*3 = -10.5, each written with
+  # to_string, which gives 14 significant digits.
+  # The helper runs lines 511 to 529 for the radius, lines 538 to 566 for the
+  # latitude and the longitude, lines 568 to 577 for the query and line 579 for
+  # the print.
+  # The helper adds no has-kv, because the key is empty.
+  @id:Q0341 @old:statements-query_131
+  Scenario: Select relations within a radius of a point
+    Given a base database generated by "generate_test_file" with the arguments "40 '' 10000000000"
+    When I run the query with osm3s_query
+      """
+      <osm-script>
+      <query type="relation">
+        <around radius="393923" lat="-8.875" lon="-10.5"/>
+      </query>
+      <print order="id" from="_"/>
+      </osm-script>
+      """
+    Then the query completes
+    And standard error is empty
+    And the XML elements are generated by "generate_test_file" with the arguments "40 query_131 10000000000"
+
+  # query.test.cc, line 1735, and the helper perform_query_with_around, second
+  # overload, lines 508 to 586.
+  # The program computes the radius as
+  # (120.0/pattern_size)/360.0*40*1000*1000*cos(-10.0/90.0*acos(0))*0.9 and
+  # writes it with an ostringstream, which gives 6 significant digits: 295442.
+  # It computes the latitude as -10.0 + 45.0/pattern_size = -8.875 and the
+  # longitude as 45.0 + 60.0/pattern_size = 46.5, each written with to_string,
+  # which gives 14 significant digits.
+  # The helper runs lines 511 to 529 for the radius, lines 538 to 566 for the
+  # latitude and the longitude, lines 568 to 577 for the query and line 579 for
+  # the print.
+  # The helper adds no has-kv, because the key is empty.
+  @id:Q0342 @old:statements-query_132
+  Scenario: Select relations within a smaller radius of a point
+    Given a base database generated by "generate_test_file" with the arguments "40 '' 10000000000"
+    When I run the query with osm3s_query
+      """
+      <osm-script>
+      <query type="relation">
+        <around radius="295442" lat="-8.875" lon="46.5"/>
+      </query>
+      <print order="id" from="_"/>
+      </osm-script>
+      """
+    Then the query completes
+    And standard error is empty
+    And the XML elements are generated by "generate_test_file" with the arguments "40 query_132 10000000000"
