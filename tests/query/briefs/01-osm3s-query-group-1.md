@@ -27,7 +27,7 @@ output byte for byte, after it removes the version and hash from
 | 11 | `<<` | Empty | `line 3: parse error: not well-formed (invalid token)` |
 | 15 | `<id-query type="node"/>` | Empty | `line 3: static error: For the attribute "ref" of the element "id-query" the only allowed values are positive integers.` |
 
-Sources: the runner, lines 36 to 40 and 239 to 260, and the files in
+Sources: the runner, lines 36 to 40 and 141 to 166, and the files in
 `osm-3s_testing/input/` and `osm-3s_testing/expected/`.
 
 A run on the build v0.7.62.11 87bfad18 gave these results. The main session
