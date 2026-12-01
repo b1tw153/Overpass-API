@@ -1,13 +1,14 @@
 """pytest configuration: the `--bin-dir` option and shared fixtures."""
 
 import math
-from collections.abc import Callable
+from collections.abc import Callable, Generator, Iterator
 from pathlib import Path
 
 import pytest
 from pytest_bdd.parser import Step
 
 from lib.database import Database
+from lib.dispatcher import Dispatcher, DispatcherError, stop_dispatcher
 from lib.osm3s import read_build_id
 from lib.run_settings import RunSettings
 from lib.runner import DEFAULT_TIME_LIMIT_SECONDS, RunLimits
@@ -125,6 +126,19 @@ def database() -> Database:
     )
 
 
+@pytest.fixture
+def running_dispatchers() -> Iterator[list[Dispatcher]]:
+    """The dispatchers that the steps of the current scenario started.
+
+    The scenario stops them at its end, also when it failed, and then reports
+    a dispatcher that does not stop as an error.
+    """
+    dispatchers: list[Dispatcher] = []
+    yield dispatchers
+    for dispatcher in reversed(dispatchers):
+        stop_dispatcher(dispatcher)
+
+
 @pytest.fixture(scope="session")
 def build_id(bin_dir: Path, default_limits: RunLimits) -> str:
     """The version and source hash prefix of the build, read once."""
@@ -164,3 +178,19 @@ def pytest_bdd_step_error(
     exception.add_note(
         f'{describe_scenario(request.node.obj)}, step "{step.keyword} {step.name}"'
     )
+
+
+@pytest.hookimpl(wrapper=True)
+def pytest_runtest_makereport(
+    item: pytest.Item, call: pytest.CallInfo[None]
+) -> Generator[None, pytest.TestReport, pytest.TestReport]:
+    """Report a dispatcher that did not start as an error in the scenario setup.
+
+    The dispatcher is started by a step, so the error occurs in the call phase.
+    A report in the setup phase keeps a broken environment apart from a failed
+    check.
+    """
+    report = yield
+    if call.excinfo is not None and call.excinfo.errisinstance(DispatcherError):
+        report.when = "setup"
+    return report

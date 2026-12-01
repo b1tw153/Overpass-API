@@ -5,6 +5,7 @@ from pathlib import Path
 from pytest_bdd import given, parsers, when
 
 from lib.database import Database, DatabaseType, apply_change, build_database
+from lib.dispatcher import Dispatcher, start_dispatcher
 from lib.generator import run_generator
 from lib.run_settings import RunSettings
 
@@ -58,4 +59,16 @@ def _import(
     """Import `osm_xml` into the database directory of the scenario."""
     return build_database(
         bin_dir, tmp_path / "db", db_type, osm_xml, run_settings.start_run()
+    )
+
+
+@given("a dispatcher for the database")
+def a_dispatcher_for_the_database(
+    bin_dir: Path,
+    tmp_path: Path,
+    database: Database,
+    running_dispatchers: list[Dispatcher],
+) -> None:
+    running_dispatchers.append(
+        start_dispatcher(bin_dir, database.path, tmp_path / "dispatcher.log")
     )
