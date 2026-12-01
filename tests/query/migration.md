@@ -735,6 +735,12 @@ are written with an `ostringstream`, so with 6 significant digits, such as
 32 and 33; 7 and 11; 17 and 36; 18 and 19; 25, 34 and 35; 30 and 40; 45 and
 48; 46 and 49; 47 and 50.
 
+Cases 51 to 90 are migrated as Q0261 to Q0300, with the brief
+`briefs/06d2-statements-query-2.md`. They all call
+`perform_query_with_recurse`, which compares no sets. Identical expected
+results: 61 and 65; 69 and 79; 78 and 80; 81, 83 and 85; 82, 84, 87, 88 and
+89; 86 and 90.
+
 | Case | Old test |
 | - | - |
 | 1 | Test a key and value which appears only locally. `perform_query("node", "node_key_11", "node_value_2");` |
