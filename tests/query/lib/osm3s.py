@@ -25,7 +25,8 @@ def classify_osm3s_query(record: RunRecord) -> RunRecord:
     For the other runs the rules are:
 
     - Exit status 0, empty standard output and a static error line:
-      `STATIC_FAILURE`.
+      `STATIC_FAILURE`. Empty means no non-blank character, or, for a run that
+      discarded its output, no byte.
     - A non-zero exit status and a runtime error line: `RUNTIME_FAILURE`.
     - Exit status 0 and no error line: `COMPLETED`. The output can be empty.
     - Exit status 0, output and a runtime error line, but no static error
@@ -45,7 +46,11 @@ def classify_osm3s_query(record: RunRecord) -> RunRecord:
     lines = record.stderr.split("\n")
     evidence = _Evidence(
         exit_status=record.exit_status,
-        has_output=bool(record.stdout.strip()),
+        has_output=(
+            record.stdout_bytes > 0
+            if record.stdout_discarded
+            else bool(record.stdout.strip())
+        ),
         has_static=any(_STATIC_ERROR.match(line) for line in lines),
         has_runtime=any(_RUNTIME_ERROR.match(line) for line in lines),
     )

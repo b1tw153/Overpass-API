@@ -41,6 +41,14 @@ class RunSettings:
             )
         self._limits = dataclasses.replace(self._limits, time_seconds=seconds)
 
+    def discard_stdout(self) -> None:
+        """Throw away the standard output of every later run in the scenario.
+
+        The step belongs after the database step, because a generator run
+        needs its standard output.
+        """
+        self._limits = dataclasses.replace(self._limits, discard_stdout=True)
+
     def start_run(self) -> RunLimits:
         """Count a run that is about to start and return its limits."""
         self._runs_started += 1

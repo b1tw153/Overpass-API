@@ -35,8 +35,9 @@ def run_generator(
 
     Raises:
         GeneratorError: If the name or the table is not valid, or if the
-            generator does not complete, including when it reaches a limit. The
-            message holds the diagnosis of the run.
+            generator does not complete, including when it reaches a limit, or
+            if the limits discard its standard output. The message holds the
+            diagnosis of the run.
     """
     size = _read_size(parameters)
     program = bin_dir / "test-bin" / name
@@ -48,6 +49,12 @@ def run_generator(
     if record.outcome is not Outcome.COMPLETED:
         raise GeneratorError(
             f"The generator {name} {size} did not complete.\n{record.diagnosis()}"
+        )
+    if record.stdout_discarded:
+        raise GeneratorError(
+            f"The generator {name} {size} ran with its standard output "
+            "discarded. The step 'Given the standard output of each run is "
+            "discarded' must come after the database step."
         )
     return record.stdout
 

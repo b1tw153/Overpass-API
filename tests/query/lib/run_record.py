@@ -41,6 +41,11 @@ class RunRecord:
     `TIMED_OUT` or `OUTPUT_LIMIT_REACHED`, or reading an output failed or
     ended too late. For the outcome `UNCLASSIFIED` it holds the evidence that
     no rule fitted.
+
+    `stdout_bytes` is the number of bytes of standard output that the suite
+    read. If `stdout_discarded` is true, the run threw its standard output
+    away, so `stdout` is empty and only the count says whether the run wrote
+    anything.
     """
 
     outcome: Outcome
@@ -50,6 +55,8 @@ class RunRecord:
     stdout: str
     stderr: str
     stop_reason: str = ""
+    stdout_bytes: int = 0
+    stdout_discarded: bool = False
 
     def __post_init__(self) -> None:
         """Check that exactly one of `exit_status` and `signal` is set."""
@@ -83,8 +90,13 @@ class RunRecord:
             f"{self.describe_outcome()}\n"
             f"The process ended with {self.describe_ending()}.\n"
             f"Standard error:\n{_excerpt(self.stderr, limit)}\n"
-            f"Standard output:\n{_excerpt(self.stdout, limit)}"
+            f"Standard output:\n{self._describe_stdout(limit)}"
         )
+
+    def _describe_stdout(self, limit: int) -> str:
+        if self.stdout_discarded:
+            return f"{self.stdout_bytes} bytes, discarded."
+        return _excerpt(self.stdout, limit)
 
 
 def _excerpt(text: str, limit: int) -> str:
@@ -108,6 +120,23 @@ def require_outcome(record: RunRecord, expected: Outcome) -> None:
         f"The query was expected to end as {expected.value}, but the outcome "
         f"was {record.outcome.value}.\n{record.diagnosis()}"
     )
+
+
+def require_stdout_kept(record: RunRecord) -> None:
+    """Fail if the run threw its standard output away.
+
+    Every check of the output calls this, because there is no output to check.
+
+    Raises:
+        AssertionError: If the run discarded its standard output. The message
+            says so and names the step that did it.
+    """
+    if record.stdout_discarded:
+        raise AssertionError(
+            "The step checks the standard output, but the scenario discards it "
+            "('Given the standard output of each run is discarded'), so there "
+            f"is no output to check.\n{record.diagnosis()}"
+        )
 
 
 def require_no_abnormal_outcome(record: RunRecord) -> None:
