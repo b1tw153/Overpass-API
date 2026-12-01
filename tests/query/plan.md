@@ -778,13 +778,28 @@ in one of these ways:
   runners pass `--version=mock-up-init` to every import and change, or no
   `--version` at all, which gives an empty value. The generators that write
   expected results, such as `generate_test_file_interpreter` and
-  `generate_test_file_meta`, write `mock-up-init`. The suite passes
-  `--version=mock-up-init` to every import and change, so that these generated
-  results apply unchanged. The expected result writes the value literally. In a
-  copied expected file whose old value is empty, the copy says `mock-up-init`.
+  `generate_test_file_meta`, write `mock-up-init`. The suite passes the version
+  as the old runner of the case did. By default it passes
+  `--version=mock-up-init` to every import and change, so that the generated
+  results apply unchanged. A scenario whose old runner passed no version starts
+  with the step `Given the imports have no database timestamp`. Its imports and
+  changes then get no `--version`, and its expected results keep the empty
+  value. The old `implicit_areas`, `attic` and `vlt` runners pass no version.
+  The expected result writes the value literally.
+
+  An earlier version of this plan passed `mock-up-init` everywhere and changed
+  the empty values in the copied files. That changed the input of the old
+  cases, not only the expected text. The build then writes an `areas`
+  attribute that the old cases never saw, as the next point describes.
 - **`areas`** is written when areas are built. It is the `osm_base` value at
   that time, so `mock-up-init`. A run of `osm3s_query --db-dir --rules` showed
-  this. The expected result writes the value literally.
+  this. The expected result writes the value literally. The build also writes
+  `areas` for queries at area level when no areas were built, with the value
+  of `osm_base`, but only if that value is not empty. The cause is the line
+  `area_timestamp = de_escape(timestamp);` in
+  `src/overpass_api/dispatch/dispatcher_stub.cc`, line 336, which should read
+  `area_timestamp`. The `implicit_areas` scenarios have no timestamp, as their
+  old cases, so they do not show it.
 - **`generator`** holds the version and source hash of the build, as in
   `Overpass API 0.7.62.11 1a2b3c4d`. A scenario cannot know these in advance. The
   expected result writes the placeholder `{build}` instead. Before parsing the
