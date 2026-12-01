@@ -1,7 +1,11 @@
 """Compares an expected and an actual Overpass XML result."""
 
 from lib.differences import describe_differences
-from lib.run_record import RunRecord, require_no_abnormal_outcome
+from lib.run_record import (
+    RunRecord,
+    require_no_abnormal_outcome,
+    require_stdout_kept,
+)
 from lib.xml_checks import XmlResultError
 from lib.xml_result import parse_xml_result
 
@@ -24,12 +28,14 @@ def check_xml_result(expected_text: str, record: RunRecord, build_id: str) -> No
 
     Raises:
         AssertionError: If the run crashed, timed out or reached the output
-            limit, if the output is not Overpass XML, or if it differs from the
-            expected result. The message holds the outcome or the report of
-            the differences, and the diagnosis of the run.
+            limit, if it discarded its output, if the output is not Overpass
+            XML, or if it differs from the expected result. The message holds
+            the outcome or the report of the differences, and the diagnosis of
+            the run.
         XmlResultError: If the expected text is not Overpass XML.
     """
     require_no_abnormal_outcome(record)
+    require_stdout_kept(record)
     try:
         expected = parse_xml_result(expand_placeholders(expected_text, build_id))
     except XmlResultError as error:
