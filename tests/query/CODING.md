@@ -3,7 +3,7 @@
 This guide applies to all Python code in `tests/query/`: the support code in
 `lib/`, the step definitions in `steps/` and the generators in `generators/`.
 Code reviews check the code against this guide. "Writing" also applies to the
-documents of the suite, such as `plan.md`, which describes the suite, and
+documents of the suite, such as `design.md`, which describes the suite, and
 `migration.md`.
 
 ## Checks
@@ -86,7 +86,7 @@ Some lines matter most for this suite:
 
 - **Explicit is better than implicit.** A test states its data, its query and
   its expected result. Nothing comes from hidden defaults except the ones the
-  plan names.
+  design names.
 - **Errors should never pass silently.** A check that cannot run fails. It does
   not pass. An unknown tag, a missing ID or output in the wrong format stops the
   test with a clear message.
@@ -168,5 +168,6 @@ expected, what happened and where.
 
 ## Tests of the suite
 
-The suite has no unit tests of its own. The migrated cases of the old suite run
-every part of it against the build, and they are its tests.
+The suite has no unit tests of its own. Its scenarios run every part of it
+against the build, and they are its tests. A maintainer adds code for the
+scenarios that need it, and those scenarios test it.

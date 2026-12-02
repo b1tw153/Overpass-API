@@ -1,26 +1,30 @@
-# Query Results Test Suite: Plan
+# Query Results Test Suite: Design
 
-Status: every case of the old suite that checks query results is migrated, as
-"Migration from the old suite" lists. CI runs this suite instead of the old
-one, and it still runs the old runners that test other parts of the system.
-Code that no scenario uses was removed. The known-failure list is
-described but not built, as "Order of work" says.
+This suite tests the results of Overpass queries. It lives in `tests/query/`.
+It is the place where new tests of query results go. "Adding a scenario"
+describes how to add one. This document describes the suite as it is and gives
+the reason for each decision. `summary.md` is a shorter introduction, and
+`migration.md` records how the suite began, with the cases of the old test
+suite.
 
 ## Purpose
 
-This suite tests the results of Overpass QL queries. It will replace the parts
-of the old test suite that check query results.
+This suite tests the results of Overpass QL queries. It replaces the runners of
+the old test suite that check query results.
 
 The old suite is the upstream test suite in `src/test-bin/` and
-`osm-3s_testing/`. The fork restored it, and CI ran it until this suite
-replaced it there. It is written in bash. It compares output byte for byte
+`osm-3s_testing/`. It is written in bash. It compares output byte for byte
 against stored files. CI decided whether it passed by searching the log for
-words such as `FAILED`. This makes the suite
-brittle. A harmless change in output, such as whitespace, fails a test. A
-change in a log message can hide a real failure.
+words such as `FAILED`. This makes the suite brittle. A harmless change in
+output, such as whitespace, fails a test. A change in a log message can hide a
+real failure.
 
 The new suite checks the meaning of the output instead of its exact bytes. It
 reports a clear pass or fail for each test case.
+
+CI runs this suite and no longer runs the old runners that it replaced. It
+still runs the old runners that test other parts of the system, as "CI" says.
+The whole old suite stays in the repository and can be run by hand.
 
 ## Scope
 
@@ -62,8 +66,8 @@ public API, in `lib/scenario_tags.py` and `lib/automatic_markers.py`. They were
 checked against version 9.0.1, so the version is pinned below 10. Collection
 fails with a message if they no longer give a scenario its steps.
 
-We chose pytest-bdd over behave, the other common Python runner for Gherkin.
-pytest-bdd gives us pytest's test selection, fixtures, command-line options,
+The suite uses pytest-bdd and not behave, the other common Python runner for
+Gherkin. pytest-bdd keeps pytest's test selection, fixtures, command-line options,
 parallel runs and reports. Nominatim made the same move from behave to
 pytest-bdd in its release 5.2.0. osm2pgsql uses behave. OSRM uses cucumber-js,
 which is JavaScript. All of these use the same Gherkin format, so maintainers
@@ -73,7 +77,7 @@ All support code is Python. The tests run with `uv run pytest`.
 
 ## Layout
 
-The suite lives in the fork at `tests/query/`.
+The suite lives in `tests/query/`.
 
 | Path | Contents |
 | - | - |
@@ -83,17 +87,33 @@ The suite lives in the fork at `tests/query/`.
 | `test_features.py` | Collects every feature file |
 | `features/` | The `.feature` files |
 | `steps/` | Step definitions |
-| `generators/` | Python programs that generate test data |
-| `tools/` | Scripts that write files of the suite from the old suite, such as the queries and expected results of the old `areas` cases. They are checked like the other code |
+| `tools/` | Scripts that wrote files of the suite from the old suite, such as the queries and expected results of the old `areas` cases. They are checked like the other code |
 | `lib/` | Support code: the query runner, the database builder, the output parsers and the comparison. It holds no Gherkin |
-| `known-failures/` | Lists of test cases that are known to fail |
+| `design.md` | This document: the design of the suite and the reason for each decision |
 | `summary.md` | An introduction to the suite and a comparison with the old suite, for maintainers new to it |
+| `migration.md` | The record of the migration from the old suite: every old case, the scenario that replaced it, and the cases that were not migrated |
 | `coverage.md` | A measurement of the code that the old `statements` runner executes at data sizes 40, 200 and 2000 |
-| `briefs/` | The brief of each migration step, kept as a record of what each implementer was asked to do |
+| `CODING.md` | The coding and writing guide |
+
+The directories `generators/` and `known-failures/` do not exist yet. A
+Python generator goes into `generators/` when a scenario needs one, as "Test
+data" says. The known-failure list goes into `known-failures/`, as "Known
+failures" says.
+
+### Overpass binaries
 
 The tests use Overpass binaries that are already built. The option `--bin-dir`
 names the directory that holds them. In CI, this is the install directory of the
 existing build step.
+
+A maintainer who runs the suite on a development machine builds Overpass once
+with the same steps as CI: `osm-3s_testing/turn_testing_on.sh`, `autoreconf`,
+`configure` and `make install`. `turn_testing_on.sh` turns on the test
+programs in `test-bin`, whose data generators the scenarios use. It edits
+tracked files, so the build runs in a copy of the source outside the working
+tree. The install directory of that build is the value of `--bin-dir`.
+
+### Running a subset
 
 To run a subset, select scenarios with `-m` and the automatic markers of
 "Automatic markers". Pytest then collects all scenarios and runs only the
@@ -107,9 +127,8 @@ uv run pytest --bin-dir=<install directory> -m "areas and not interpreter"
 uv run pytest --bin-dir=<install directory> -m "not slow"
 ```
 
-On one machine, the whole suite of 690 scenarios took 150 seconds. Two
-scenarios have been removed since. `-m csv`
-took 9 seconds for 30 scenarios, `-m attic` 49 seconds for 70, and
+On one machine, the whole suite took about 150 seconds. `-m csv` took 9
+seconds for 30 scenarios, `-m attic` 49 seconds for 70, and
 `-m "areas and not interpreter"` 8 seconds for 38. `pytest --markers` lists
 the markers.
 
@@ -120,26 +139,30 @@ Each directory holds one feature file per topic. For example:
 
 ```
 features/
-  output/       modes.feature, formats-json.feature, formats-csv.feature, count.feature
-  filters/      tags.feature, bbox.feature, ids.feature, users.feature
-  recursion/    members.feature, way-links.feature
-  sets/         union.feature, difference.feature
-  areas/        area-filter.feature, is-in.feature
-  history/      date.feature, diff.feature, adiff.feature
-  derived/      make.feature, convert.feature
-  limits/       maxsize.feature, run-time-limit.feature
-  syntax/       static-errors.feature
+  output/       print.feature, meta.feature, interpreter-json.feature, interpreter-csv.feature
+  filters/      tags.feature, bbox.feature, user.feature, newer.feature
+  recursion/    recurse.feature, recurse-statements.feature
+  sets/         union-statements.feature, difference-statements.feature
+  areas/        area-filter.feature, is-in.feature, make-area.feature
+  history/      attic-after-import.feature, attic-after-first-change.feature
+  derived/      make-statements.feature, convert-statements.feature
+  limits/       element-limit.feature, timeout.feature
+  syntax/       parse-errors.feature, static-errors.feature
 ```
 
 `syntax/` holds parse errors and static errors. `limits/` holds the query's own
-limits, such as `[maxsize:]`, and the run time limit. A check that a query
-completes stays in the feature of the language element under test. The other
-names are examples. The directories will settle as the old runners migrate.
+limits, such as `[maxsize:]`, and the run time limit. `invocation/` holds how
+`osm3s_query` is started: with or without a database directory, through a
+dispatcher, and with `--clone`. `control/` holds `foreach`, `complete` and
+`if`. A check that a query completes stays in the feature of the language
+element under test. A feature file outside these directories fails collection, as
+"Automatic markers" says.
 
 This grouping lets a maintainer who changes a feature find its tests in one
 place. The old suite is grouped by runner instead. One runner mixes many
-features, and one feature appears in several runners. The migration is also
-temporary, so the grouping should not follow it.
+features, and one feature appears in several runners. The grouping does not
+follow the old runners, because they are the origin of the suite and not its
+structure.
 
 There are no directories for the binary or the database type. The same feature
 can be tested with both binaries and with all three database types. The steps
@@ -158,23 +181,24 @@ The suite allows four tags and no others:
 | Tag | Number per scenario | Purpose |
 | - | - | - |
 | `@id:Q0001` | Exactly one | A stable ID for reports and for the known-failure list |
-| `@old:osm3s_query-22` | Zero or more | The case or cases in the old suite that this scenario replaces |
-| `@issue:807` | Zero or more | The issue whose bug this scenario tests |
+| `@old:osm3s_query-22` | Zero or more | The case or cases in the old suite that this scenario replaces. Only migrated scenarios have it |
+| `@issue:807` | Zero or more | The issue whose bug this scenario tests. A bug-fix scenario has it |
 | `@slow` | Zero or one | Marks a long scenario for selection |
 
 pytest-bdd merges identical tags before the suite sees them, so a tag written
-twice on one scenario counts once. An unknown tag fails collection. Collection is the phase in which pytest gathers
-the tests before it runs them. This keeps a misspelled tag from doing nothing
-without notice.
+twice on one scenario counts once. An unknown tag fails collection. Collection
+is the phase in which pytest gathers the tests before it runs them. This keeps
+a misspelled tag from doing nothing without notice.
 
 `@id`, `@old` and `@issue` are data, not markers. The hook reads them into the
 properties of the scenario. Without the hook, every ID would become its own
 pytest marker, and each would need to be registered.
 
 - `@id` names the scenario in reports and in the known-failure list.
-- `@old` keeps the link to the old suite. An option such as
-  `--old-runner=osm3s_query` selects or reports all scenarios that replace one
-  runner. This helps decide when the runner can be retired.
+- `@old` names the old case of a migrated scenario, so that a maintainer can
+  trace the scenario back to it. A new scenario replaces no old case and has no
+  `@old` tag. The tags also show which old runners have all their cases
+  covered, which helps to decide when a runner can be retired.
 - `@issue` links a bug-fix scenario to its issue. Tests from pull requests build
   up over time, and the tag traces each one back to its bug.
 
@@ -185,10 +209,11 @@ A number is never reused, even after its scenario is deleted. An ID carries no
 meaning. A scenario keeps its ID when its file moves or its title changes. A new
 scenario takes the next free number.
 
-Collection fails if a scenario has no ID, if two scenarios share an ID, or if
-the known-failure list names an ID that does not exist. Two pull requests can
-pick the same next number. The duplicate check in CI catches this, and one of
-the pull requests renumbers before it merges.
+Collection fails if a scenario has no ID or if two scenarios share an ID. Once
+the known-failure list exists, collection also fails if the list names an ID
+that does not exist. Two pull requests can pick the same next number. The
+duplicate check in CI catches this, and one of the pull requests renumbers
+before it merges.
 
 Two scenarios in one feature file must not share a title. pytest-bdd 9.0.1
 collects them as one test, and the later scenario replaces the earlier one
@@ -263,8 +288,9 @@ How the markers are built:
 ## Test data
 
 Each scenario builds its own database in a temporary directory. Scenarios do not
-share databases. This keeps each scenario independent of the others. If imports
-turn out to be slow, we can add sharing later, based on a measurement.
+share databases. This keeps each scenario independent of the others. Sharing
+would need a measurement that shows that imports are too slow. An import of
+the data of size 40 takes about 0.4 s.
 
 A scenario describes its starting data in one of three ways.
 
@@ -305,8 +331,12 @@ When the change generated by "generate_test_file_meta" with the arguments "40 di
 A generator can be a Python program in `generators/`. It can also be one of the
 generator binaries from the old suite, such as `generate_test_file` or
 `generate_test_file_meta`. These binaries are built in CI with the rest of the
-code, and they depend on almost none of the code under test. We will not write
-new generators in C++.
+code, and they depend on almost none of the code under test. The suite writes
+no new generators in C++.
+
+The migrated scenarios use data size 40, the size that CI ran the old suite
+with, which `coverage.md` reports on. A new scenario uses the data it needs. A
+docstring shows the data in the scenario itself, so it fits a small database.
 
 The third way names a file beside the feature file, for data too long for a
 docstring:
@@ -363,7 +393,7 @@ does not exist, so the step creates it.
 Area queries need an area database. A step builds it from a rules file, with `osm3s_query --rules`, as `src/bin/rules_loop.sh` does on a server.
 The suite does not build areas with a C++ test program, as the old `areas`
 runner does with `make_area create`. A C++ generator for area fixtures would
-be new C++ test code, and this plan writes no new generators in C++.
+be new C++ test code, and the suite writes no new generators in C++.
 `rules_loop.sh` runs `osm3s_query --rules` without `--db-dir`, so through the
 dispatchers. The step runs `osm3s_query --db-dir --rules` instead, without
 dispatchers, because a run on the build v0.7.62.11 showed that this works and
@@ -451,8 +481,9 @@ When I run the query with osm3s_query
 
 A query can also come from a file beside the feature file, as in
 `When I run the query from the file "nesting-limit.ql" with osm3s_query through the dispatcher`.
-The file is passed unchanged as standard input. Only the forms that a case needs
-exist. The form with `--db-dir` works as the docstring form does, with the same
+The file is passed unchanged as standard input. Only the forms that the
+migrated cases needed exist. A scenario that needs another form adds a step, as
+"Adding a scenario" describes. The form with `--db-dir` works as the docstring form does, with the same
 optional `--verbose`, `--concise` or `--quiet`, as in
 `When I run the query from the file "delta_test.ql" with osm3s_query --concise`.
 
@@ -483,19 +514,23 @@ dispatcher that the scenario started.
 The steps that check results read only the run record, so they do not depend on
 the binary.
 
-No test builds C++ statement objects directly. The cases of the old
-`statements` runner become queries in the XML query language that run with
+No scenario builds C++ statement objects directly. The cases of the old
+`statements` runner became queries in the XML query language that run with
 `osm3s_query --db-dir`. The old test programs read the database files directly,
 without a dispatcher and without CGI, and this is the way of running a query
 that comes closest to them. They test statement classes, and each XML element
 builds one statement class with its attributes, so a C++ statement translates
 to XML one to one. QL does not: for example, `way(1000);` builds a query with an
-ID filter, not the `Id_Query_Statement` that the old program builds.
+ID filter, not the `Id_Query_Statement` that the old program builds. The
+migrated scenarios therefore keep the XML query language of their old case. A
+new scenario can use either language. OverpassQL is the recommended one,
+because it is the language that users write. This is a recommendation of this
+document and not a rule that a check enforces.
 
 The old programs often loop over a range of IDs, with bounds that depend on the
 data size. At size 40 most of these IDs do not exist, and every query for a
 missing ID takes the same path that finds nothing. The translation therefore
-keeps the IDs that exist at size 40, plus one ID that the loop probes and that
+kept the IDs that exist at size 40, plus one ID that the loop probes and that
 does not exist, so that the path for a missing ID is still covered once. A
 comment above the scenario names the C++ lines it translates and says that the
 loop is reduced to size 40. `coverage.md` shows that the loop bounds are the
@@ -505,14 +540,14 @@ Some programs, mostly in `query.test.cc`, build the same set a second way into
 named sets, for example through `<item set="a"/>`, and compare the two sets in
 C++ code. If they differ, the program prints `Sets "_" and "b" differ:` and the
 second set, which the expected result never contains, so the old case fails.
-XML has no statement that compares two sets. The translation keeps the second
-form exactly as the program builds it. Then it computes the symmetric
+XML has no statement that compares two sets. The translation kept the second
+form exactly as the program builds it. Then it computed the symmetric
 difference of the two sets with two `<difference>` statements and a `<union>`,
-and prints it. When the sets are equal, that print writes nothing, so the
+and printed it. When the sets are equal, that print writes nothing, so the
 expected result stays the generator's. When they differ, it writes the elements
 that differ, and the scenario fails as the old case does. The failure shows the
-differing elements instead of the whole second set. This keeps one query and one
-scenario per old case and needs no new step.
+differing elements instead of the whole second set. This kept one query and one
+scenario per old case and needed no new step.
 
 The old cases `make_area_1` to `make_area_3` of the `areas` runner call
 `evaluate_grid` in `make_area.test.cc` for a list of grids. For each grid
@@ -520,7 +555,8 @@ point it runs a `Coord_Query_Statement` and counts the areas of the result.
 At the first point of a grid whose result holds an area, it also prints the
 result. At the end of the grid it writes the counts as rows, with the north row
 first. No query writes this format, so the translation is a query with the
-same steps, and the expected result has one `count` element for each point:
+same steps, and the expected result has one `count` element for each point.
+The query of each point is:
 
 ```xml
 <coord-query lat="1.0000000" lon="2.0000000" into="c"/>
@@ -702,9 +738,9 @@ Runs on the build, with `osm3s_query --db-dir`, gave these sizes:
 | 68 | 41 MB | 0.5 s | Completed |
 
 So 63 and 64 would reach the limit, and the size of 62 and 68 depends on the
-speed of the machine. The sizes vary between runs. In later runs, 62 wrote 43 to
-84 MB, 63 wrote 229 to 250 MB and 64 wrote 153 to 185 MB. Case 68 was later
-removed, as `migration.md` describes, because whether it completes within its
+speed of the machine. The sizes vary between runs. In other runs, 62 wrote 43 to
+84 MB, 63 wrote 229 to 250 MB and 64 wrote 153 to 185 MB. Case 68 is not
+migrated, as `migration.md` describes, because whether it completes within its
 one-second timeout depends on the speed of the machine.
 
 A scenario can therefore discard standard output, as the old runner does. This
@@ -846,6 +882,11 @@ runs of the interpreter. A file for another run is compared as it is.
 Files and generators are for large results. Some cases in the old suite expect
 thousands of elements. These results still get the strict check.
 
+The expected files and generated results of the migrated scenarios come from
+the old suite. The expected files are kept as copies, as "Migration from the
+old suite" says. A new scenario writes its expected result in a docstring where
+it fits, so that the data, the query and the result are in one place.
+
 If the output is not in the named format, the step fails. This catches a
 scenario whose step names the wrong format. Interpreter output without a block of
 response headers also fails.
@@ -884,7 +925,7 @@ decimal places, a coordinate in exponent form such as `1e3`, and a value that is
 not a finite number are errors. The comparison does not round them. The rule applies to every coordinate
 in the output: node positions, way and relation geometry, bounds and centers.
 
-There are three exceptions so far.
+There are three exceptions.
 
 - In the CGI headers, names are compared without regard to case, and the order
   of the headers is not compared. HTTP gives no meaning to either.
@@ -908,6 +949,11 @@ There are three exceptions so far.
   and no generator writes that order. The step
   `Then the XML elements in any order are generated by "<name>" with the arguments "<args>"`
   compares the elements and their content, and not their order.
+
+The two exceptions for the old cases exist because those cases compared less
+than `Then the XML result is` does. A new scenario uses `Then the XML result
+is`, which checks the header fields and the order, unless it has a stated
+reason for an exception.
 
 XML and JSON share one model of elements, because they carry the same content.
 Each has its own parser, because they differ in a few ways, such as where
@@ -1043,7 +1089,8 @@ be valid JSON. A duplicate key in an object, a value of the wrong JSON type, a
 key that the model does not carry, a missing key, `NaN` and infinite values
 fail the parse. So do an empty `tags` object and an empty `nodes` or `members`
 array, which Overpass never writes. The model holds nodes, ways and relations.
-A derived element in JSON fails the parse until a case needs it.
+A derived element in JSON fails the parse, because the suite has no scenario
+that checks one.
 
 The order of the keys in an object is form, like the order of XML attributes,
 and is not compared. The order of the elements and of `nodes`, `members`,
@@ -1149,8 +1196,8 @@ turned off. The code that writes the page is `write_html_header` in
 
 The parser in `lib/html_error_page.py` accepts only this form. It checks the
 frame and reads the copyright note and the text of each error paragraph. A
-paragraph of any other form, such as a remark or the timestamp, fails the parse
-until a case needs it. The comparison is by meaning, as "Comparison by meaning"
+paragraph of any other form, such as a remark or the timestamp, fails the parse,
+because no scenario checks one. The comparison is by meaning, as "Comparison by meaning"
 describes. The note and each error paragraph are compared, and so is their
 order. The white space between the elements is not. The report counts the
 missing, extra and changed paragraphs, and names each with its position and
@@ -1187,12 +1234,13 @@ in one of these ways:
   with the step `Given the imports have no database timestamp`. Its imports and
   changes then get no `--version`, and its expected results keep the empty
   value. The old `implicit_areas`, `attic` and `vlt` runners pass no version.
-  The expected result writes the value literally.
+  The expected result writes the value literally. A new scenario takes the
+  default, `mock-up-init`, unless its expected result needs an empty value.
 
-  An earlier version of this plan passed `mock-up-init` everywhere and changed
-  the empty values in the copied files. That changed the input of the old
-  cases, not only the expected text. The build then writes an `areas`
-  attribute that the old cases never saw, as the next point describes.
+  The suite does not pass `mock-up-init` to every run, because that would
+  change the input of the old cases and not only the expected text. The build
+  then writes an `areas` attribute that the old cases never saw, as the next
+  point describes.
 - **`areas`** is written when areas are built. It is the `osm_base` value at
   that time, so `mock-up-init`. A run of `osm3s_query --db-dir --rules` showed
   this. The expected result writes the value literally. The build also writes
@@ -1214,7 +1262,7 @@ in one of these ways:
 The old suite removes the version and hash from its output with `sed` before
 comparing. The new suite checks them instead.
 
-`{build}` is the only placeholder for now.
+`{build}` is the only placeholder.
 
 ### Failure indications
 
@@ -1339,9 +1387,9 @@ old suite.
 
 ## Known failures
 
-A known failure is a test case that fails for a reason we accept for now. A case
-goes on the known-failure list only when the query, the data and the expected
-result are correct, the code fails, and the maintainers agree.
+A known failure is a test case that fails for a reason the maintainers accept
+for now. A case goes on the known-failure list only when the query, the data
+and the expected result are correct, the code fails, and the maintainers agree.
 
 The list names each case by a stable ID, not by its title. Titles may change.
 The ID is a Gherkin tag on the scenario.
@@ -1349,6 +1397,9 @@ The ID is a Gherkin tag on the scenario.
 We do not mark known failures inside the test, for example with pytest's
 `xfail` marker. Such a marker would need an edit when the code is fixed. The
 list for the old code stays correct after a fix.
+
+No scenario fails today, so the list does not exist yet. "Future work" says
+when it is built.
 
 ## CI
 
@@ -1397,7 +1448,8 @@ machine.
 
 ## Migration from the old suite
 
-These runners from the old suite will move to the new suite:
+The first scenarios of the suite came from the old suite. The migration moved
+these runners to the new suite:
 
 | Runner | What it covers |
 | - | - |
@@ -1412,8 +1464,12 @@ These runners from the old suite will move to the new suite:
 | `regressions` | The nesting limit and user-touched relations cases |
 | `statements` | 13 statement types. See below |
 
-The `statements` runner builds C++ statement objects directly and skips the
-query parser. Each of its cases will become an XML query that runs with
+`migration.md` is the record of the migration. It lists every old case, the
+scenario that replaced it and the cases that were not migrated, with the
+reason.
+
+The `statements` runner built C++ statement objects directly and skipped the
+query parser. Each of its cases became an XML query that runs with
 `osm3s_query --db-dir`. Its expected results come from `generate_test_file`.
 
 The other runners test other parts of the system, such as storage, the
@@ -1421,227 +1477,118 @@ dispatcher, the updaters and the XAPI translator. They stay in the old suite,
 and CI still runs them, as "CI" describes.
 The CGI cases from `interpreter` and `regressions` also stay.
 
-We migrate the simplest cases first, across all runners. A case is simple when
-the framework can already run it, or nearly so: for example, an XML query with
-`osm3s_query` on a small database. Cases that need a new part of the framework,
-such as the interpreter, a generator or areas, come later. That part is built
-when the first case that needs it is migrated.
+The migration began with the simplest cases, across all runners. A case was
+simple when the framework could already run it, or nearly so: for example, an
+XML query with `osm3s_query` on a small database. Cases that needed a new part
+of the framework, such as the interpreter, a generator or areas, came later.
+That part was built when the first case that needed it was migrated.
 
-The scenarios use data size 40, as CI ran the old suite. `coverage.md` reports
-what the old `statements` runner executes at larger sizes. Size 40 already
-executes almost all the statement code. The larger sizes add mostly code that
-writes the database during the import.
+The migrated scenarios use data size 40, as CI ran the old suite. `coverage.md`
+reports what the old `statements` runner executes at larger sizes. Size 40
+already executes almost all the statement code. The larger sizes add mostly
+code that writes the database during the import. A new scenario uses the data
+it needs.
 
-Each migration starts with a list of the cases, with what each one needs. The
-list decides the order.
+A migrated scenario has an `@old` tag that names its old runner and case, so
+that a maintainer can trace it back. A new scenario has no `@old` tag.
 
-A migrated case keeps a tag that names its old runner and case, so that a
-maintainer can trace it back.
+Each migrated query kept the language of its old case. The old `osm3s_query`
+cases are written in the XML query language, which few users write today. So
+they test the compact QL syntax less than they could. They were migrated as
+they were, because the migration had to be faithful to the old suite. A
+translation would have changed what some cases test: the build's own
+`osm3s_query --dump-compact-ql` turns case 15 into `node();`, which gives a
+parse error instead of the old static error, and case 11 has no QL form at
+all. A new scenario can use either language, and OverpassQL is recommended.
+Translating the migrated queries is future work.
 
-Each query keeps the language of its old case. The old `osm3s_query` cases are
-written in the XML query language, which few users write today. So they test the
-compact QL syntax less than they could. They are still migrated as they are,
-because the migration must be faithful to the old suite. A translation would
-change what some cases test: the build's own `osm3s_query --dump-compact-ql`
-turns case 15 into `node();`, which gives a parse error instead of the old static
-error, and case 11 has no QL form at all. Whether to translate cases to QL is
-for later, after the migration.
+Large files were copied as they were. The largest are the expected results of
+the old `attic` runner: 56 files of 27 MB, up to 14,189 lines each, with 28
+distinct contents. Each case keeps its own copy, uncompressed, in a directory
+beside its feature file, even where two copies are identical. Git stores
+identical files once and similar files as deltas: the 56 files packed into
+125 KB in a trial repository. Compression would make the copies impossible to
+diff in a review. Sharing one file between scenarios would couple cases that
+only happen to agree. Nobody can review such a file by reading it, so a script
+compared each copy with the old file and the documented changes, `{build}` and
+`mock-up-init`.
 
-Large files are copied as they are. The largest are the expected results of the
-old `attic` runner: 56 files of 27 MB, up to 14,189 lines each, with 28 distinct
-contents. Each case keeps its own copy, uncompressed, in a directory beside its
-feature file, even where two copies are identical. Git stores identical files
-once and similar files as deltas: the 56 files packed into 125 KB in a trial repository.
-Compression would make the copies impossible to diff in a review. Sharing one
-file between scenarios would couple cases that only happen to agree. Nobody can
-review such a file by reading it, so a script compares each copy with the old
-file and the documented changes, `{build}` and `mock-up-init`.
+The migration did not change, move or remove any runner, input or expected
+result of the old suite. A migrated scenario uses its own copy of any file it
+needs from the old suite. The maintainers decide whether the old suite is
+removed.
 
-The old suite stays as it is. This work does not change, move or remove any of
-its runners, inputs or expected results. The maintainers decide whether the new
-suite replaces it. Until then, a migrated case uses its own copy of any file it
-needs from the old suite.
+## Adding a scenario
 
-## Implementation
+A new scenario goes into the suite as follows.
 
-Subagents write the code. A subagent is a separate Claude instance that a main
-session starts for one task. The main session plans the work and checks the
-result. Implementers and reviewers are Sonnet subagents.
+1. Choose the feature file. Scenarios are grouped by feature of the query
+   language, as "Feature files" describes. Add the scenario to the feature
+   file of the language element it tests, or create a feature file in the
+   directory of that feature. The directory must be one of those in
+   "Automatic markers". Data and expected files that a scenario reads go
+   beside its feature file.
+2. Give the scenario an ID. The next free ID is one above the highest ID in
+   `features/`. Find it with
+   `grep -rhoE '@id:Q[0-9]{4}' features | sort | tail -1`. An ID is never
+   reused, even for a scenario that was deleted, so do not fill gaps.
+3. Add the tags from "Tags and markers". A scenario has exactly one `@id`. A
+   bug-fix scenario has an `@issue` tag with the number of its issue. A new
+   scenario has no `@old` tag. `@slow` marks a long scenario. No other tag is
+   allowed.
+4. Write the steps with the existing steps. "Test data", "Running queries"
+   and "Checking results" describe them. A scenario states its data, its query
+   and its expected result, as in the example of `summary.md`. The outcome
+   step comes first, because a scenario stops at its first failed check.
+5. Run the scenario, as the commands below show.
 
-### What went wrong
+Collection fails in these cases, and the message names the scenario or the
+file:
 
-The task was to migrate the old suite. The main session did not do that task.
-It set its own direction instead, without checking it with the user. It planned
-six passes that built the framework one feature at a time: outcomes, limits,
-change steps, standard error, `diff` and `adiff`, and geometry. Each pass added
-its own hand-written scenarios and unit tests. After six passes the suite had
-about 400 tests, and none of them was a migrated case. A branch that adds
-hundreds of tests that the old suite does not have cannot be offered as its
-replacement.
+- A scenario has no `@id`, or two scenarios share one.
+- A tag is not one of the four that the suite allows.
+- Two scenarios in one feature file have the same title.
+- A feature file is outside the directories of the marker table.
+- A step matches no step definition or more than one.
+- A step definition has no entry in `STEP_MARKERS`.
 
-The correction:
+To add a step, write its step definition in `steps/` and add an entry for it
+to the table `STEP_MARKERS` in `lib/automatic_markers.py`. The entry lists
+the markers that the step gives, or none. Keep the step definition thin and put
+the logic in `lib/`, as `CODING.md` says.
 
-- The hand-written scenarios and the unit tests are removed. They remain in the
-  commit history.
-- The migrated cases are the suite's tests. They also prove that the framework
-  works, so the framework has no unit tests of its own.
-- The framework code stayed until the migration was complete. The sweep for
-  unused code then removed the code that no scenario reaches, on a pass or on a
-  failure.
-- From now on, the work is driven by the cases. Each step migrates a group of
-  cases, simplest first, and builds only what those cases need.
+To run one scenario or a group, select it by test name or by marker. All
+commands run from `tests/query`:
 
-The plan itself also went wrong. Much of its design came from assumptions
-about the old suite, not from reading it. A later session checked it against
-the old runners and expected files and found:
+```
+uv run pytest --bin-dir=<install directory> test_features.py::test_an_idquery_without_a_ref_fails_with_a_static_error
+uv run pytest --bin-dir=<install directory> -k idquery_without_a_ref
+uv run pytest --bin-dir=<install directory> -m "attic and not slow"
+```
 
-- It said that no step checks standard error, that the text of an interpreter
-  error is never checked, and that CGI headers are checked only when relevant.
-  The old suite compares all three in almost every case.
-- It derived `osm_base` from the timestamps in the data, with format checks
-  and an override step. The old runners simply pass `mock-up-init`. The
-  mechanism solved a problem that the old suite does not have, and
-  `tests/CLAUDE.md` excused it with the false claim that the old suite does not
-  check `osm_base`.
-- It decided, without a reason, that the `statements` cases run through the
-  interpreter.
-- It said that the suite runs `osm3s_query` only with `--db-dir`. Two old cases
-  run it otherwise.
-- It planned parts that no old case needs: the popup format, header-only
-  checks, GET requests and CGI request headers. The sweep for unused code at the
-  end of the migration removed them.
-- It never listed the old cases. So it missed cases that the old runners skip,
-  a check that is commented out, and cases that check less than they seem to.
+pytest-bdd names each test after the title of its scenario: lower case, with
+underscores for spaces and without punctuation such as the hyphen of
+`id-query`. The ID is not part of the name. `uv run pytest --collect-only -q`
+lists the names. The first command runs one test, and the second runs every
+test whose name contains the text.
 
-These points are corrected in this plan.
+## Future work
 
-All of these failures have one cause. The work started from an idea of what a
-good test suite should be, not from the old suite. The design came first, and
-the list of old cases was never made. With no migrated case, nothing tested the
-design against the old suite. The framework's own tests were written to the
-design, so they confirmed it instead of checking it. The plan described the
-suite in the present tense, with no mark of what was decided, read, observed or
-assumed. So each assumption, once written, became an authority for later
-decisions and later sessions.
+This work is named in the documents of the suite and is not done.
 
-### Order of work
-
-1. List the cases of the old runners, with what each one needs.
-2. Migrate the cases that the framework can already run.
-3. For the next group of cases, build the part of the framework they need, then
-   migrate them. Repeat until every runner is migrated.
-
-Every runner in "Migration from the old suite" is migrated, and CI runs the
-new suite, as "CI" describes.
-
-One part is described in this plan but not built, because no old case needs it:
-the known-failure list, because no scenario fails today. It is built when the
-first known failure is agreed.
-
-### For the next session
-
-The session that wrote the framework failed its task and was replaced. This
-section is for the session that takes over. Your work earns a place in this
-repository only if the maintainers can accept it as a replacement for the old
-suite. They will not accept new tests they did not ask for, and they will not
-accept a migration they cannot check.
-
-To earn that place:
-
-- **Do the task you were given.** The task is to migrate the old cases. Do not
-  replace it with a plan of your own. Before you start any work, say how it
-  serves the task and get the user's confirmation. Bring every change of
-  direction to the user before you act on it.
-- **Migrate, do not invent.** Each scenario comes from one old case and carries
-  a tag that names the old runner and case. Add no scenario that has no old
-  case behind it. Write no unit tests for the framework.
-- **Build only what a case needs.** Add framework code only when a case you are
-  migrating needs it. Do not build ahead.
-- **Leave the old suite alone.** Do not change, move or remove anything in
-  `src/test-bin/` or `osm-3s_testing/`. Copy the files a case needs.
-- **Prove each migration.** Run the old and the new case on the same build and
-  show that both pass. Then break the data or the expected result on purpose
-  and show that the new case fails where the old one fails. Where the new case
-  is stricter, say exactly how. Report what you ran. Label anything you only
-  read as unconfirmed.
-- **Keep each step small enough to review.** A maintainer should be able to read
-  one migrated group of cases and its framework changes in one sitting.
-- **Ask only real questions.** Do not invent issues. Do not ask the user to
-  decide what the build or the old suite can answer.
-- **Keep evidence ahead of design.** Every statement in this plan about the old
-  suite or the build names its source: an old case, a source file or a run.
-  A statement without a source is marked as an assumption. Write no framework
-  code until a case being migrated needs it.
-
-The list of cases is in `migration.md`. Its "Proposed order" names the next
-group to migrate. The brief of each step so far is in `briefs/`.
-
-The state of the framework:
-
-- It runs `osm3s_query`, with `--db-dir` and the options `--verbose`,
-  `--concise` and `--quiet`, or through a dispatcher that the scenario starts.
-  It runs the interpreter with a form-encoded POST request, and it checks the
-  CGI headers and the HTML error page. The classification of the interpreter
-  handles XML, JSON and CSV results so far. Any other result is unclassified.
-- It builds base, meta and attic databases from docstrings, from files beside
-  the feature file and from generators in `test-bin/`, and applies changes from
-  files and generators. It builds the areas of a database from rules in
-  a docstring.
-- It checks the outcome, standard error, empty standard output, the XML
-  result, including `diff`, `adiff` and geometry, the JSON result of generated
-  output and the CSV result of files. Expected results and standard error can
-  come from docstrings or files, and expected XML results also from
-  generators. Expected XML elements without a header can also come from a
-  file.
-- Imports pass `--version=mock-up-init`, or no version where the old runner
-  passed none.
-- It can discard standard output, and it can create an empty area database.
-- It checks the tags of each scenario at collection, and a failed step names
-  its scenario and the step.
-- The output limits are 10 MiB.
-
-### Roles in each pass
-
-1. The main session writes a brief for the step. The brief names the sections of
-   this plan that apply, the acceptance criteria, the files in scope and what is
-   out of scope.
-   A copy of each brief is kept in `briefs/`, numbered in the order of the
-   steps.
-   The main session writes the brief from reading the old runner and its
-   files. It does not run the old cases itself. Running them is
-   straightforward work, so it goes to a smaller model. The brief marks what
-   it says about the old cases as read, not run.
-2. An implementer subagent first runs the old cases on the build, as the old
-   runner does, and checks that they behave as the brief says. If they do not,
-   it stops and reports. If the main session needs the results of such a run
-   before it can write the brief, a Haiku subagent runs the cases first.
-   The implementer then migrates the cases, writes any framework code they
-   need, and runs them. If it
-   meets a design question that this plan does not answer, it stops and reports
-   the question. It does not decide design on its own.
-3. A reviewer subagent reviews the change. It starts with no context from the
-   implementation, so it reads the code as a new maintainer would. It reviews
-   against this plan and against `CODING.md`, for style, maintainability and
-   readability.
-4. The implementer fixes the findings. The reviewer checks the fixes once.
-5. The main session runs the checks and the tests and compares the change with
-   this plan.
-
-The main session commits and pushes after each step: the implementation, each
-round of fixes and the final check. The user squashes the commits later.
-
-Design questions go to the user. The main session reports to the user after each
-step. Step wordings that are still open are settled in the step that needs them.
-The implementer proposes a wording, and the user decides.
-
-### Overpass binaries
-
-The tests need built Overpass binaries. A development session builds them once
-with the same steps as CI: `osm-3s_testing/turn_testing_on.sh`, `autoreconf`,
-`configure` and `make install`. The build runs in a copy of the source outside
-the working tree, because `turn_testing_on.sh` edits tracked files. The tests
-then use the install directory through `--bin-dir`.
-
-## Open questions
-
-None at present.
+- **The known-failure list.** The list is built when the first known failure
+  is agreed, as "Known failures" describes. No scenario fails today.
+- **Translating migrated XML queries to OverpassQL.** The migrated queries
+  keep the XML query language of their old case. A translation would test the
+  compact syntax that users write. It can change what a case tests, as
+  "Migration from the old suite" says for cases 11 and 15 of `osm3s_query`.
+- **A separate CGI test group.** The suite does not test the CGI programs as
+  such, as "Scope" says. JSONP callbacks, redirects and the other CGI cases of
+  the old suite belong to a test group of their own.
+- **Replacing the old runners that CI still runs.** The runners `template_db`,
+  `osm_backend`, `map_ql`, `diff_updater` and `translate_xapi` test other parts
+  of the system, and nothing else tests them yet, as "CI" says.
+- **Scenarios with larger data.** `coverage.md` shows that data size 2000
+  reaches code that size 40 does not: the binary search in the block index and
+  the limits for large ID sets and results. Covering it takes scenarios with
+  large data on purpose.

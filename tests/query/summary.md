@@ -1,10 +1,13 @@
 # Query Results Test Suite: Summary
 
 This document introduces the query results test suite in `tests/query/` and
-compares it with the old test suite that it replaces in CI. It is written for
-maintainers who have not followed the work on this suite. It stays at a high
-level. `plan.md` describes the design in detail, and `migration.md` lists every
-old case and its scenario.
+compares it with the old test suite that it replaces in CI. New tests of query
+results go into this suite. "Adding a scenario" in `design.md` describes how to
+add one, and "How a scenario adds to the suite" below gives the short form. This
+document is written for maintainers who are new to the suite. It stays at a
+high level. `design.md` describes the design in detail, `migration.md` is the
+record of the migration from the old suite, with every old case and its
+scenario, and `CODING.md` is the coding and writing guide.
 
 ## The new suite
 
@@ -62,11 +65,10 @@ test, so pytest's selection, reports and options all apply.
 | `steps/` | The step definitions, the Python functions behind each Gherkin step |
 | `lib/` | The support code: running binaries, building databases, parsing and comparing output |
 | `tools/` | Scripts that wrote files of the suite from the old suite |
-| `plan.md` | The design and the reason for each decision |
-| `migration.md` | Every old case, the scenario that replaces it, and the cases that were not migrated, with the reason |
+| `design.md` | The design, the reason for each decision, and how to add a scenario |
+| `migration.md` | The record of the migration: every old case, the scenario that replaced it, and the cases that were not migrated, with the reason |
 | `CODING.md` | The coding and writing guide |
-| `coverage.md` | A measurement of how much the data size of the old `statements` cases matters |
-| `briefs/` | A record of the instructions for each step of the migration |
+| `coverage.md` | A measurement, made during the migration, of how much the data size of the old `statements` cases matters |
 
 ### How to run it
 
@@ -94,10 +96,12 @@ covered" describes.
 ### How a scenario adds to the suite
 
 A new scenario takes the next free ID, uses the existing steps and goes into
-the feature file of the language feature it tests. A bug fix can carry an
-`@issue` tag that names its issue. Collection fails on a missing or repeated
-ID, an unknown tag, or a step that no code matches, so these mistakes cannot
-pass without notice.
+the feature file of the language feature it tests. A bug fix has an `@issue`
+tag that names its issue. A new scenario has no `@old` tag, because that tag
+names the old case that a migrated scenario replaced. Collection fails on a
+missing or repeated ID, an unknown tag, or a step that no code matches, so these
+mistakes cannot pass without notice. "Adding a scenario" in `design.md` has the
+full steps, including how to add a step and how to run one scenario.
 
 ## Comparison with the old suite
 
@@ -106,9 +110,9 @@ pass without notice.
 The old suite is the upstream suite in `src/test-bin/` and `osm-3s_testing/`.
 It is a set of bash scripts called runners. Each runner builds a database,
 runs a group of cases and compares each output byte for byte with a stored
-file, after `sed` and `awk` remove the parts that vary. Until now, CI ran it
-through `run_testsuite.sh` and decided whether it passed by searching the log
-for words such as `FAILED` and `differ`.
+file, after `sed` and `awk` remove the parts that vary. CI ran it through
+`run_testsuite.sh` until the new suite replaced it. CI decided whether it
+passed by searching the log for words such as `FAILED` and `differ`.
 
 ### Approach
 
@@ -199,8 +203,9 @@ that the new suite replaces are not run either. The whole old suite stays in
 the repository and can still be run by hand with `run_testsuite.sh`, for
 example to compare a case with its scenario.
 
-### What is not built yet
+### Future work
 
-The plan describes a list of known failures, which names scenarios that fail
-for an accepted reason so that CI can still pass. No scenario fails today, so
-the list is built when the first known failure is agreed.
+"Future work" in `design.md` lists the work that is named in the documents and
+not done: the list of known failures, the translation of migrated XML queries
+to OverpassQL, a separate CGI test group, a replacement for the old runners
+that CI still runs, and scenarios with larger data.
