@@ -123,6 +123,11 @@ STEP_MARKERS: dict[str, StepMarkers] = {
 
 def _contexts_matching(step: Step) -> list[StepFunctionContext]:
     """Return the step definitions that match the type and the text of a step."""
+    if not step_function_context_registry:
+        raise ValueError(
+            "pytest-bdd's step_function_context_registry holds no step "
+            "definition, so pytest-bdd has changed. See lib/automatic_markers.py."
+        )
     contexts = [
         context
         for context in step_function_context_registry.values()
@@ -136,8 +141,8 @@ def markers_of_step(step: Step) -> set[str]:
 
     This reads the step definition that pytest-bdd matches to the step, through
     `pytest_bdd.steps.step_function_context_registry`, which is not public API.
-    It was checked against pytest-bdd 9.0.1. This is the only place in the
-    suite that reads it.
+    It was checked against pytest-bdd 9.0.1. This module is the only place in
+    the suite that reads it.
 
     Raises:
         ValueError: If no step definition or more than one matches the step,

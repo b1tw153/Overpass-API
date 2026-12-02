@@ -6,7 +6,6 @@ from pathlib import Path
 
 import pytest
 from pytest_bdd.parser import Step
-from pytest_bdd.scenario import scenario_wrapper_template_registry
 
 from lib.automatic_markers import MARKER_DESCRIPTIONS, markers_of_scenario
 from lib.database import Database
@@ -20,6 +19,7 @@ from lib.scenario_tags import (
     describe_scenario,
     find_repeated_titles,
     source_of,
+    steps_of,
     tags_of,
 )
 
@@ -188,13 +188,17 @@ def _add_automatic_markers(scenario_items: list[pytest.Function]) -> list[str]:
     """
     problems: list[str] = []
     for item in scenario_items:
-        template = scenario_wrapper_template_registry.get(item.obj)
+        steps = steps_of(item.obj)
         source = source_of(item.obj)
-        if template is None or source is None:
+        if steps is None or source is None:
+            problems.append(
+                f"Test {item.name}: pytest-bdd gives no scenario for it, so its "
+                "markers cannot be derived. pytest-bdd may have changed."
+            )
             continue
         try:
             markers = markers_of_scenario(
-                template.steps, source.feature_file, source.features_dir
+                steps, source.feature_file, source.features_dir
             )
         except ValueError as error:
             problems.append(f"Scenario {describe_scenario(item.obj)}: {error}")
