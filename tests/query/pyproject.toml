@@ -1,0 +1,45 @@
+[project]
+name = "overpass-query-tests"
+version = "0.1.0"
+description = "Gherkin tests for the results of Overpass API queries"
+requires-python = ">=3.12"
+dependencies = [
+    "pytest",
+    "pytest-bdd>=9,<10",
+]
+
+[dependency-groups]
+dev = [
+    "mypy",
+    "ruff",
+]
+
+[tool.uv]
+# The suite is a set of tests, not an installable package.
+package = false
+
+[tool.pytest.ini_options]
+testpaths = ["test_features.py"]
+# The markers that come from the path and the steps of a scenario are
+# registered in conftest.py, from the table in lib/automatic_markers.py.
+markers = [
+    "slow: the scenario takes long and can be left out with -m 'not slow'",
+]
+
+[tool.ruff]
+line-length = 88
+
+[tool.ruff.lint]
+select = ["E", "W", "F", "I", "N", "UP", "B", "SIM", "D"]
+
+[tool.ruff.lint.per-file-ignores]
+# Step functions and tests are named after what they check. Their names
+# document them, and pytest-bdd reads the step text from the decorator.
+"steps/*" = ["D103"]
+
+[tool.ruff.lint.pydocstyle]
+convention = "google"
+
+[tool.mypy]
+strict = true
+files = ["conftest.py", "test_features.py", "lib", "steps", "tools"]
