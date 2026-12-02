@@ -290,6 +290,11 @@ The change step works as a `Given` or a `When`, so a scenario can run a query,
 apply a change and run the query again. A step that needs a database fails with
 a clear message when no database step came before it.
 
+A change can also come from a file beside the feature file, as in
+`And the change from the file "vlt/diff_1.osc"`. It works as a `Given` or a
+`When`, like the docstring form, and applies the file unchanged. A missing file
+fails the step with a message that names the file.
+
 Area queries need an area database. A step builds it from a rules file, with `osm3s_query --rules`, as `src/bin/rules_loop.sh` does on a server.
 The suite does not build areas with a C++ test program, as the old `areas`
 runner does with `make_area create`. A C++ generator for area fixtures would
@@ -378,7 +383,9 @@ When I run the query with osm3s_query
 A query can also come from a file beside the feature file, as in
 `When I run the query from the file "nesting-limit.ql" with osm3s_query through the dispatcher`.
 The file is passed unchanged as standard input. Only the forms that a case needs
-exist.
+exist. The form with `--db-dir` works as the docstring form does, with the same
+optional `--verbose`, `--concise` or `--quiet`, as in
+`When I run the query from the file "delta_test.ql" with osm3s_query --concise`.
 
 The other forms are `When I run the query with the interpreter` and
 `When I run the query with the interpreter using GET`. Each form has its own

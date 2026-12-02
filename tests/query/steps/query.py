@@ -36,6 +36,27 @@ def run_query_with_osm3s_query(
 
 
 @when(
+    parsers.re(
+        r'I run the query from the file "(?P<name>[^"]+)" with osm3s_query'
+        rf"(?: (?P<option>{_OPTION_PATTERN}))?"
+    ),
+    target_fixture="run_record",
+)
+def run_query_from_the_file_with_osm3s_query(
+    request: pytest.FixtureRequest,
+    bin_dir: Path,
+    database: Database,
+    run_settings: RunSettings,
+    name: str,
+    option: str | None = None,
+) -> RunRecord:
+    query = read_scenario_file(request.node.obj, name, "query")
+    return run_osm3s_query(
+        bin_dir, database.path, query, run_settings.start_run(), option
+    )
+
+
+@when(
     "I run the query with osm3s_query through the dispatcher",
     target_fixture="run_record",
 )

@@ -109,6 +109,19 @@ def the_change_generated_by(
     apply_change(bin_dir, database, osc, run_settings.start_run())
 
 
+@given(parsers.parse('the change from the file "{name}"'))
+@when(parsers.parse('the change from the file "{name}"'))
+def the_change_from_the_file(
+    request: pytest.FixtureRequest,
+    name: str,
+    bin_dir: Path,
+    database: Database,
+    run_settings: RunSettings,
+) -> None:
+    osc = read_scenario_file(request.node.obj, name, "change")
+    apply_change(bin_dir, database, osc, run_settings.start_run())
+
+
 def _import(
     bin_dir: Path,
     tmp_path: Path,
