@@ -52,9 +52,7 @@ def parse_json_result(text: str) -> XmlResult:
     - `nodes` of a way are its node references. `geometry` of a way gives the
       position of each of them, and `null` is a node without a position.
     - `members` of a relation are its members. A node member has `lat` and
-      `lon`, and a way member has `geometry`, as for a way. If every entry of
-      that `geometry` is `null`, the member has no geometry in the model,
-      because the XML output writes none for it.
+      `lon`, and a way member has `geometry`, as for a way.
     - `bounds` and `center` are the bounds and the center of an element.
 
     The order of the keys of an object does not matter. The order of the
@@ -280,10 +278,6 @@ def _parse_member(entry: object, where: str) -> Member:
                 '"geometry" only on a way member.'
             )
         geometry = _positions(member["geometry"], f'{where} key "geometry"')
-        if all(position is None for position in geometry):
-            # The XML output writes no `nd` child for such a member, so the
-            # model, which both parsers share, holds no entry either.
-            geometry = ()
     return Member(member_type, ref, role, position, geometry)
 
 
