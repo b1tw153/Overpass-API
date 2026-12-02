@@ -1383,17 +1383,35 @@ list for the old code stays correct after a fix.
 
 ## CI
 
-A new step after the existing build runs:
+The CI workflow, `.github/workflows/ci.yml`, builds Overpass and installs it
+with the prefix `$GITHUB_WORKSPACE`, so the binaries are in
+`$GITHUB_WORKSPACE/bin`, `cgi-bin` and `test-bin`. After the build, two steps
+run the two suites:
 
-```
-uv run pytest tests/query --bin-dir=<install directory>
-```
+1. The old `run_testsuite.sh` step, unchanged apart from its name. The
+   maintainers decide whether and when the new suite replaces it.
+2. The new suite, from `tests/query`:
 
-The old `run_testsuite.sh` step stays. The maintainers decide whether and when
-the new suite replaces it.
+   ```
+   uv run --locked pytest --bin-dir="$GITHUB_WORKSPACE"
+   ```
 
-The CI job sets `timeout-minutes` as a last limit on the whole run. Without it,
-GitHub stops a hung job only after six hours.
+   The step `astral-sh/setup-uv` installs uv before it. uv installs Python and
+   the locked packages. `--locked` makes the step fail if `uv.lock` does not
+   match `pyproject.toml`, instead of updating the lock in CI.
+
+The new suite runs when the build succeeded, even if the old suites failed. A
+failure of one suite does not hide the result of the other. Neither runs when
+the build failed, because there is nothing to test.
+
+The upload of the outputs of failed tests stays for the old suites only. The
+new suite reports each failure in the job log, with the message of the step
+that failed, as "Checking results" describes, so it has no upload.
+
+The CI job sets `timeout-minutes: 45` as a last limit on the whole run. Without
+it, GitHub stops a hung job only after six hours. Recent runs took 8 to 12
+minutes before the new suite was added, and the new suite takes about 2.5
+minutes on a development machine.
 
 ## Migration from the old suite
 
@@ -1529,8 +1547,8 @@ decisions and later sessions.
 3. For the next group of cases, build the part of the framework they need, then
    migrate them. Repeat until every runner is migrated.
 
-Every runner in "Migration from the old suite" is migrated. One part of this
-plan is still to build: the CI step, as "CI" describes.
+Every runner in "Migration from the old suite" is migrated, and CI runs the
+new suite, as "CI" describes.
 
 Three kinds of part are described in this plan but not built, because no old
 case needs them:
