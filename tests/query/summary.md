@@ -160,9 +160,9 @@ Most cases test the same thing as before. A few groups changed in how they
 reach the code:
 
 - **`statements`.** The old runner ran C++ test programs that build statement
-  objects directly and skip the query parser. Each case is now the same query
-  written in the XML query language and run with `osm3s_query`. The cases now
-  go through the parser too. A few queries needed small changes where the
+  objects directly and skip the query parser. Each scenario runs the same query
+  written in the XML query language with `osm3s_query`, so the scenarios go
+  through the parser too. A few queries needed small changes where the
   C++ program does something that no query can, and `migration.md` records
   each one. The C++ test programs themselves are no longer run.
 - **`areas`.** The old runner built areas with a C++ test program. The new
@@ -177,8 +177,8 @@ reach the code:
 
 Each query keeps the query language of its old case. Most are written in the
 XML query language, so the compact QL syntax that most users write is tested
-less than it could be. Translating them was left for later, because it would
-change what some cases test.
+less than it could be. Translating them would change what some cases test,
+so it is listed under "Future work" in `design.md`.
 
 ### What is not covered
 

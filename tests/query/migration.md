@@ -106,7 +106,8 @@ That makes 691 old cases in 688 scenarios. Three pairs of `statements` cases,
 share one scenario each, as the section on `make` describes.
 
 The scenario IDs of each runner are in its section. The IDs `Q0022` and
-`Q0049` are not in use, as the notes on `osm3s_query` say. A runner can have more than one range of IDs.
+`Q0049` are not in use, as the notes on `osm3s_query` say. A runner can have
+more than one range of IDs.
 
 ## Directories
 
@@ -1004,6 +1005,8 @@ Findings:
 
 ### `foreach`, directory `control/`
 
+The cases are the scenarios Q0389 to Q0392.
+
 | Case | Old test |
 | - | - |
 | 1 | Inline C++ in `src/overpass_api/statements/foreach.test.cc:108` |
@@ -1012,6 +1015,8 @@ Findings:
 | 4 | Inline C++ in `src/overpass_api/statements/foreach.test.cc:137` |
 
 ### `union`, directory `sets/`
+
+The cases are the scenarios Q0393 to Q0398.
 
 | Case | Old test |
 | - | - |
@@ -1023,6 +1028,8 @@ Findings:
 | 6 | Test whether union doesn't affect other sets - part 3. Inline C++ in `src/overpass_api/statements/union.test.cc:259` |
 
 ### `difference`, directory `sets/`
+
+The cases are the scenarios Q0399 to Q0404.
 
 | Case | Old test |
 | - | - |
@@ -1041,6 +1048,8 @@ ID 1600, the size times the size for size 40. No node has either ID, so the set
 is empty in both.
 
 ### `complete`, directory `control/`
+
+The cases are the scenarios Q0405 to Q0411.
 
 | Case | Old test |
 | - | - |
@@ -1063,6 +1072,8 @@ is empty in both.
 | 5 | Inline C++ in `src/overpass_api/statements/polygon_query.test.cc:161` |
 
 ### `make`, directory `derived/`
+
+The cases are the scenarios Q0418 to Q0547.
 
 `make_71`, `make_73` and `make_75` repeat the call of `make_70`, `make_72` and
 `make_74`. The generator writes the same expected result for each pair. Each
@@ -1216,6 +1227,8 @@ id-queries for the same reason.
 
 ### `convert`, directory `derived/`
 
+The cases are the scenarios Q0548 to Q0562.
+
 | Case | Old test |
 | - | - |
 | 1 | `just_copy_test("just-copy", "_", 7, 14, "1000");` |
@@ -1235,6 +1248,8 @@ id-queries for the same reason.
 | 15 | Inline C++ in `src/overpass_api/statements/convert.test.cc:517` |
 
 ### `if`, directory `control/`
+
+The cases are the scenarios Q0412 to Q0417.
 
 | Case | Old test |
 | - | - |
