@@ -6,7 +6,9 @@ from pathlib import Path
 
 import pytest
 from pytest_bdd.parser import Step
+from pytest_bdd.scenario import scenario_wrapper_template_registry
 
+from lib.automatic_markers import MARKER_DESCRIPTIONS, markers_of_scenario
 from lib.database import Database
 from lib.dispatcher import Dispatcher, DispatcherError, stop_dispatcher
 from lib.osm3s import read_build_id
@@ -74,10 +76,12 @@ def _parse_time_limit(text: str) -> float:
 
 
 def pytest_configure(config: pytest.Config) -> None:
-    """Check `--bin-dir` and `--query-timeout` and store them.
+    """Register the automatic markers, then check `--bin-dir` and `--query-timeout`.
 
-    Nothing is checked if the user only asks for help.
+    Nothing else is done if the user only asks for help.
     """
+    for name, description in MARKER_DESCRIPTIONS.items():
+        config.addinivalue_line("markers", f"{name}: {description}")
     if config.option.help:
         return
     config.stash[TIME_LIMIT_KEY] = _parse_time_limit(
@@ -157,20 +161,47 @@ def pytest_bdd_apply_tag(tag: str, function: Callable[..., object]) -> bool:
 
 @pytest.hookimpl(tryfirst=True)
 def pytest_collection_modifyitems(items: list[pytest.Item]) -> None:
-    """Fail collection if a scenario has no ID, a repeated ID or an unknown tag.
+    """Add the automatic markers and check the tags of the scenarios.
 
-    It also fails if a feature file has two scenarios with the same title.
+    Collection fails if a scenario has no ID, a repeated ID or an unknown tag,
+    if a feature file has two scenarios with the same title, or if a step has
+    no entry in the table of step markers.
     """
     scenario_items = [item for item in items if isinstance(item, pytest.Function)]
     problems = check_scenario_tags(
         (describe_scenario(item.obj), tags_of(item.obj)) for item in scenario_items
     )
+    problems += _add_automatic_markers(scenario_items)
     sources = (source_of(item.obj) for item in scenario_items)
     features_dirs = {source.features_dir for source in sources if source is not None}
     for features_dir in sorted(features_dirs):
         problems += find_repeated_titles(features_dir)
     if problems:
         raise pytest.UsageError("Invalid scenarios:\n" + "\n".join(problems))
+
+
+def _add_automatic_markers(scenario_items: list[pytest.Function]) -> list[str]:
+    """Mark each scenario with the markers of its path and steps.
+
+    Returns:
+        One message for each scenario whose markers cannot be derived.
+    """
+    problems: list[str] = []
+    for item in scenario_items:
+        template = scenario_wrapper_template_registry.get(item.obj)
+        source = source_of(item.obj)
+        if template is None or source is None:
+            continue
+        try:
+            markers = markers_of_scenario(
+                template.steps, source.feature_file, source.features_dir
+            )
+        except ValueError as error:
+            problems.append(f"Scenario {describe_scenario(item.obj)}: {error}")
+            continue
+        for marker in sorted(markers):
+            item.add_marker(marker)
+    return problems
 
 
 def pytest_bdd_step_error(
