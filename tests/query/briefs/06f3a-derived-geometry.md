@@ -66,10 +66,10 @@ result of step 6f3 has both, so this order cannot be checked by a case.
 
 1. **Parsing.** In `lib/xml_result.py`, let a derived element, any type other
    than `node`, `way` and `relation`, hold one geometry, read as a tree of the
-   four forms above. The geometry comes before the tags. Positions go through the existing position parser, so
-   `51.25` and `51.2500000` parse alike, as for nodes. The model of the
-   geometry goes where the other geometry types are, in `lib/xml_geometry.py`,
-   unless `CODING.md` says otherwise.
+   four forms above. The geometry comes before the tags. Positions go through
+   the existing position parser, so `51.25` and `51.2500000` parse alike, as
+   for nodes. The model of the geometry goes where the other geometry types
+   are, in `lib/xml_geometry.py`, unless `CODING.md` says otherwise.
 2. **Strictness.** An unknown child still raises an error, as does a geometry
    child of a `node`, a `way` or a `relation`, and a child in a place the format
    does not allow, such as a `point` inside a `linestring`, or children of two
