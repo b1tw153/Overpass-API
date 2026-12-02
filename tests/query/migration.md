@@ -987,6 +987,13 @@ Cases 133 to 178 are migrated as Q0343 to Q0388, with the brief
 | 5 | Test whether all relevant statements declare properly their output sets. Inline C++ in `src/overpass_api/statements/difference.test.cc:220` |
 | 6 | Test whether copy omission works. Inline C++ in `src/overpass_api/statements/difference.test.cc:254` |
 
+The runner gives the `difference` program no size, but the program reads its
+second argument, the database directory, as the size and gets 0. The cases 1
+and 2 therefore pass the ID 0 to an id-query. `osm3s_query` rejects that ID
+with a static error, while the program ignores static errors. Step 6e gives the
+ID 1600, the size times the size for size 40. No node has either ID, so the set
+is empty in both.
+
 ### `complete`, directory `control/`
 
 | Case | Old test |
