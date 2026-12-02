@@ -32,6 +32,20 @@ ABNORMAL_OUTCOMES = frozenset(
 
 
 @dataclass(frozen=True)
+class CgiResponse:
+    """The output of a CGI program, split into its headers and its body.
+
+    `header_text` is the block of header lines as written, without the blank
+    line that ends it. `headers` holds the same lines as names and values, in
+    the order written. `body` is everything after the blank line.
+    """
+
+    header_text: str
+    headers: tuple[tuple[str, str], ...]
+    body: str
+
+
+@dataclass(frozen=True)
 class RunRecord:
     """What one run of a binary produced.
 
@@ -45,6 +59,9 @@ class RunRecord:
     If `stdout_discarded` is true, the run threw its standard output away. Then
     `stdout` is empty and `discarded_stdout_bytes` is the number of bytes the run
     wrote to it. For any other run, `discarded_stdout_bytes` is 0.
+
+    `cgi` is set for a run of the interpreter that wrote a block of CGI
+    headers. Then `stdout` holds the headers and the body as written.
     """
 
     outcome: Outcome
@@ -56,6 +73,7 @@ class RunRecord:
     stop_reason: str = ""
     discarded_stdout_bytes: int = 0
     stdout_discarded: bool = False
+    cgi: CgiResponse | None = None
 
     def __post_init__(self) -> None:
         """Check that exactly one of `exit_status` and `signal` is set.
@@ -69,6 +87,15 @@ class RunRecord:
             )
         if self.stdout_discarded and self.stdout:
             raise ValueError("A run that discarded its standard output has none.")
+
+    @property
+    def output(self) -> str:
+        """The result that the output steps parse.
+
+        This is the body for a run with CGI headers, and the standard output
+        for any other run.
+        """
+        return self.cgi.body if self.cgi is not None else self.stdout
 
     @property
     def wrote_output(self) -> bool:

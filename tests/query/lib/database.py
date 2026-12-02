@@ -42,6 +42,23 @@ class DatabaseType(enum.Enum):
         """The `update_database` arguments for this type."""
         return [self.value] if self.value else []
 
+    @property
+    def dispatcher_options(self) -> list[str]:
+        """The `dispatcher` options for a database of this type.
+
+        A meta database needs `--meta`. A base database needs no option. No
+        old case runs a dispatcher on an attic database, so none is supported.
+
+        Raises:
+            ValueError: For an attic database.
+        """
+        if self is DatabaseType.ATTIC:
+            raise ValueError(
+                "The suite starts no dispatcher for an attic database, "
+                "because no old case needs one."
+            )
+        return ["--meta"] if self is DatabaseType.META else []
+
 
 @dataclass
 class Database:

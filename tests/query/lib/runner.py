@@ -6,6 +6,7 @@ import signal
 import subprocess
 import threading
 import time
+from collections.abc import Mapping
 from dataclasses import dataclass
 from typing import IO
 
@@ -187,7 +188,10 @@ def _supervise(
 
 
 def run_binary(
-    args: list[str], stdin: str, limits: RunLimits | None = None
+    args: list[str],
+    stdin: str,
+    limits: RunLimits | None = None,
+    env: Mapping[str, str] | None = None,
 ) -> RunRecord:
     """Run a binary with `stdin` as its standard input and record the run.
 
@@ -201,6 +205,8 @@ def run_binary(
         args: The program and its arguments. They are passed without a shell.
         stdin: The text sent to the standard input of the program.
         limits: The time and output limits. The defaults apply if None.
+        env: The whole environment of the program. If None, the program
+            inherits the environment of the suite.
 
     Returns:
         The run record. The outcome is `COMPLETED` for exit status 0,
@@ -221,6 +227,7 @@ def run_binary(
         stdout=subprocess.PIPE,
         stderr=subprocess.PIPE,
         start_new_session=True,
+        env=env,
     )
     wakeup = threading.Event()
     stdout = _Capture(

@@ -22,7 +22,9 @@ from lib.scenario_tags import (
 )
 
 pytest_plugins = [
+    "steps.cgi",
     "steps.database",
+    "steps.html_error_page",
     "steps.limits",
     "steps.query",
     "steps.standard_error",
