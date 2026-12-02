@@ -57,7 +57,7 @@ def check_xml_result(
     except XmlResultError as error:
         raise XmlResultError(f"The expected result is invalid. {error}") from error
     try:
-        actual = parse_xml_result(record.stdout)
+        actual = parse_xml_result(record.output)
     except XmlResultError as error:
         raise AssertionError(
             f"The output is not Overpass XML. {error}\n{record.diagnosis()}"

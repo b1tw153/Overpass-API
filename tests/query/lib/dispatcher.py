@@ -5,6 +5,7 @@ import os
 import signal
 import subprocess
 import time
+from collections.abc import Sequence
 from dataclasses import dataclass
 from pathlib import Path
 from typing import IO
@@ -64,7 +65,12 @@ def _program(bin_dir: Path) -> str:
     return str(bin_dir / "bin" / "dispatcher")
 
 
-def start_dispatcher(bin_dir: Path, db_dir: Path, log_path: Path) -> Dispatcher:
+def start_dispatcher(
+    bin_dir: Path,
+    db_dir: Path,
+    log_path: Path,
+    options: Sequence[str] = (),
+) -> Dispatcher:
     """Start `dispatcher --osm-base` on `db_dir` and wait until it accepts clients.
 
     The client programs find the dispatcher through its shared memory object,
@@ -75,6 +81,8 @@ def start_dispatcher(bin_dir: Path, db_dir: Path, log_path: Path) -> Dispatcher:
         db_dir: The database directory. It must exist.
         log_path: The file that receives the standard output and the standard
             error of the dispatcher. It must not be inside `db_dir`.
+        options: Further options of `dispatcher`, such as `--meta` for a meta
+            database. They go between `--osm-base` and `--db-dir`.
 
     Returns:
         The running dispatcher. The caller must call `stop_dispatcher`.
@@ -87,7 +95,7 @@ def start_dispatcher(bin_dir: Path, db_dir: Path, log_path: Path) -> Dispatcher:
     """
     log = log_path.open("wb")
     process = subprocess.Popen(
-        [_program(bin_dir), "--osm-base", f"--db-dir={db_dir}/"],
+        [_program(bin_dir), "--osm-base", *options, f"--db-dir={db_dir}/"],
         stdin=subprocess.DEVNULL,
         stdout=log,
         stderr=subprocess.STDOUT,

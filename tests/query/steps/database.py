@@ -169,5 +169,10 @@ def a_dispatcher_for_the_database(
     running_dispatchers: list[Dispatcher],
 ) -> None:
     running_dispatchers.append(
-        start_dispatcher(bin_dir, database.path, tmp_path / "dispatcher.log")
+        start_dispatcher(
+            bin_dir,
+            database.path,
+            tmp_path / "dispatcher.log",
+            database.db_type.dispatcher_options,
+        )
     )
