@@ -86,7 +86,7 @@ into a file beside the feature file (`file-exp`).
 
 | Runner | Cases | Migrated | Not migrated |
 | - | - | - | - |
-| `osm3s_query` | 69 | 63 | 6 skipped by the old runner |
+| `osm3s_query` | 69 | 61 | 8 skipped by the old runner |
 | `interpreter` | 47 | 25 | 21 custom format, 1 JSONP |
 | `output_csv` | 30 | 30 | |
 | `meta` | 39 comparisons in 1 case | 39 | |
@@ -97,7 +97,7 @@ into a file beside the feature file (`file-exp`).
 | `regressions` | 5 | 2 | 3 CGI cases |
 | `statements` | 428 | 427 | `query_42`, skipped by the old runner |
 
-That makes 693 old cases in 690 scenarios. Three pairs of `statements` cases,
+That makes 691 old cases in 688 scenarios. Three pairs of `statements` cases,
 `make_70` and `make_71`, `make_72` and `make_73`, and `make_74` and `make_75`,
 share one scenario each, as the section on `make` describes. Questions that the list raises are collected under
 "Open questions" at the end.
@@ -134,7 +134,8 @@ groups find them in place.
 Group 1 is migrated, as scenarios Q0001 to Q0004. Its brief is
 `briefs/01-osm3s-query-group-1.md`. Group 2 is migrated, as scenarios Q0005 to
 Q0020. Its brief is `briefs/02-osm3s-query-group-2.md`. The limit cases of group 3 are
-migrated, as scenarios Q0021 to Q0049. Their brief is
+migrated, as scenarios Q0021 to Q0049, apart from Q0022 and Q0049, which were
+later removed, as the notes on `osm3s_query` say. Their brief is
 `briefs/03a-osm3s-query-limits.md`. The option cases of group 3 are migrated, as
 scenarios Q0050 to Q0061. Their brief is `briefs/03b-osm3s-query-options.md`. Cases 1 and 18 are migrated, as
 scenarios Q0062 and Q0063. Their brief is
@@ -181,7 +182,7 @@ The runner imports `generate_test_file 40` into a base database with
 `--version=mock-up-init`. Each case pipes `input/osm3s_query_<n>/stdin.log`
 into `osm3s_query`, mostly with `--db-dir`. It compares standard output byte
 for byte, and standard error after it removes remarks and timings. For cases 58
-to 60, 62 to 64 and 68 it throws standard output away and compares only
+to 60, 62 to 64 and 68 it threw standard output away and compares only
 standard error.
 
 All queries are in the XML query language. They go into the scenario as a
@@ -208,7 +209,7 @@ the error that standard error must show after remarks are removed.
 | 19 | `foreach` over nodes with a nested tag query, `timeout="1"` | Skipped by the runner. Not migrated | | |
 | 20 | Nodes with four keys, `element-limit="1024"` | Completes, 38 lines | | `limits/` |
 | 21 | Nodes with five keys | Completes, 14 lines | | `filters/` |
-| 22 | `foreach` over ways with a nested tag query, `timeout="1"` | Completes, 3958 lines | `file-exp` | `limits/` |
+| 22 | `foreach` over ways with a nested tag query, `timeout="1"` | Skipped by the runner. Not migrated | | |
 | 23 | Ways with five keys, `element-limit="1024"` | Completes | | `limits/` |
 | 24 | Ways with six keys | Completes | | `filters/` |
 | 25 | Nested `foreach` over relations with a tag query, `timeout="1"` | Completes, empty result | | `limits/` |
@@ -249,18 +250,23 @@ the error that standard error must show after remarks are removed.
 | 62 to 64 | Ways with `way_key=way_few`, then `print` in four nested `foreach`, the same three modes, `timeout="1"` | Standard output not compared. Runtime error: timeout | `discard` | `limits/` |
 | 65 | Ways with `way_key=way_few`, `print ids_only` | Completes, 106 lines | `file-exp` | `filters/` |
 | 66, 67 | Relations 9, 20, 31, `recurse relation-relation`, `print` in four nested `foreach`, modes body and `skeleton`, `timeout="1"` | Skipped by the runner. Not migrated | | |
-| 68 | As 66, mode `ids_only` | Standard output not compared. No error | `discard` | `limits/` |
+| 68 | As 66, mode `ids_only` | Skipped by the runner. Not migrated | | |
 | 69 | Relations 9, 20, 31, `recurse relation-relation`, `print ids_only` | Completes | | `recursion/` |
 
 Notes:
 
-- The runner skips 19, 28, 31, 34, 66 and 67 with this comment: their queries
-  take less than ten seconds, so whether they hit their one second timeout
-  depends on the speed of the machine.
+- The runner skips 19, 22, 28, 31, 34, 66, 67 and 68 with this comment: their
+  queries take less than ten seconds, so whether they hit their one second
+  timeout depends on the speed of the machine.
+- The runner skipped only 19, 28, 31, 34, 66 and 67 at first, and 22 and 68
+  were migrated as Q0022 and Q0049. Upstream pull request #23 of
+  `fossgis/Overpass-API` then skipped 22 and 68 too, because they failed on
+  busy machines. Q0022 and Q0049 were removed to match, with the expected file
+  of 22. Their IDs are not reused.
 - Cases 40, 43, 46, 49, 52, 55 and 62 to 64 expect a timeout after one second,
   and the runner does run them. They depend on the speed of the machine in the
   same way, only less often. The new suite runs them as the old one does.
-- For 58 to 60, 62 to 64 and 68, the old runner throws standard output away.
+- For 58 to 60 and 62 to 64, the old runner throws standard output away.
   Cases 63 and 64 write up to 229 MB before their timeout. The new scenarios
   discard standard output too, with the step `plan.md` describes under "Time
   and output limits", and check the outcome and standard error.
