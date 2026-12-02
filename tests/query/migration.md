@@ -125,7 +125,8 @@ groups find them in place.
 6. `statements`. It needs `gen-exp` and the step that compares elements only, as `plan.md` "Comparison by meaning" describes.
 7. `vlt` and `attic`. They need `file-exp`, `file-query` and `derived-geom`.
 8. `interpreter` and `output_csv`. They need `interp`, `json`, `csv` and
-   `html-error`.
+   `html-error`. The group is migrated in three steps: 8a, cases 1 to 10
+   of `interpreter`, 8b, its JSON cases, and 8c, `output_csv`.
 9. `areas`. It needs `areas`.
 
 Group 1 is migrated, as scenarios Q0001 to Q0004. Its brief is
