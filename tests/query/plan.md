@@ -78,6 +78,7 @@ The suite lives in the fork at `tests/query/`.
 | `features/` | The `.feature` files |
 | `steps/` | Step definitions |
 | `generators/` | Python programs that generate test data |
+| `tools/` | Scripts that write files of the suite from the old suite, such as the queries and expected results of the old `areas` cases. They are checked like the other code |
 | `lib/` | Support code: the query runner, the database builder, the output parsers and the comparison. It holds no Gherkin |
 | `known-failures/` | Lists of test cases that are known to fail |
 | `coverage.md` | A measurement of the code that the old `statements` runner executes at data sizes 40, 200 and 2000 |
@@ -362,7 +363,12 @@ The rules in this example are shortened. The step works as follows:
 - The areas get the database timestamp `mock-up-init`, so an expected result
   writes `areas="mock-up-init"` in its header.
 
-The rules of the old `areas` cases are 21 lines long, so a docstring is enough.
+The scenarios of the old `areas` cases use the same rules. They are the
+`make-area` part of `make_area create` in
+`src/overpass_api/statements/make_area.test.cc`, lines 112 to 153, translated
+to XML with one element for each C++ statement and the same attributes. They
+build an area for each way tagged `triangle` or `shapes` and for each relation
+tagged `multpoly`. The rules are 22 lines long, so a docstring is enough.
 Reading rules from a file waits until a case needs it.
 
 ## Running queries
@@ -455,6 +461,63 @@ expected result stays the generator's. When they differ, it writes the elements
 that differ, and the scenario fails as the old case does. The failure shows the
 differing elements instead of the whole second set. This keeps one query and one
 scenario per old case and needs no new step.
+
+The old cases `make_area_1` to `make_area_3` of the `areas` runner call
+`evaluate_grid` in `make_area.test.cc` for a list of grids. For each grid
+point it runs a `Coord_Query_Statement` and counts the areas of the result.
+At the first point of a grid whose result holds an area, it also prints the
+result. At the end of the grid it writes the counts as rows, with the north row
+first. No query writes this format, so the translation is a query with the
+same steps, and the expected result has one `count` element for each point:
+
+```xml
+<coord-query lat="1.0000000" lon="2.0000000" into="c"/>
+<difference into="a">
+  <item set="c"/>
+  <query type="way"><item set="c"/></query>
+</difference>
+<print mode="count" from="a"/>
+<if>
+  <eval-and>
+    <eval-not><eval-set-count from="printed" type="deriveds"/></eval-not>
+    <eval-set-count from="c" type="deriveds"/>
+  </eval-and>
+  <print from="c"/>
+  <item from="c" into="printed"/>
+</if>
+```
+
+- The block is repeated for each point, in the order of the C++ loops. Before
+  the points of each grid, `<union into="printed"/>` empties the set `printed`.
+  It records whether the grid has printed, as `areas_printed` does.
+- The result of `coord-query` holds the areas that contain the point and also
+  the closed ways that cover it. A run on the build showed that a point can have
+  a covering way and no area, and that the old grids count areas only. So the
+  query keeps the result in the set `c` and counts the set `a`, which is the
+  result without its ways. The `query` inside the `difference` writes the
+  default set, which is why the result is not kept there. The `count`
+  element has 0 for `nodes`, `ways` and `relations`, and the same number
+  for `areas` and `total`. The whole element follows from the old grid. This
+  adds no check that the old case did not have. The `print` still writes the
+  whole result, ways and areas, as the C++ `Print_Statement` does.
+- The condition is `!areas_printed && !default_->areas.empty()`. The
+  `eval-set-count` with the type `deriveds` counts the areas and the derived
+  elements of a set. The result of `coord-query` holds no derived element, so
+  the count is the number of areas. `eval-not` and `eval-and` treat 0 as false
+  and any other number as true.
+- `osm3s_query` rejects a query of more than 1 MiB. The points of
+  `make_area_1` need 1.5 MiB, so the scenario runs one query for each of the 7
+  scales of the old case, one after the other, with one expected file for each
+  query. The scenario stays one scenario. The queries of `make_area_2` and
+  `make_area_3` are one file each.
+- The script `tools/make_area_queries.py` writes the queries. It repeats the
+  `double` arithmetic of the loops and the seven decimals of the output, and it
+  fails if a query is longer than 1 MiB. The script
+  `tools/convert_make_area_expected.py` converts the old expected files. Each
+  grid becomes one `count` element for each point, from the south row to the
+  north row. The printed elements follow the `count` element of the first
+  point with an area. With the option `--check` it converts the new files back
+  and fails unless this gives the old files byte for byte.
 
 ### The dispatcher
 
@@ -810,7 +873,12 @@ There are three exceptions so far.
   `Then the XML result is`, and ignores the header fields on both sides. The
   wording of the step shows in each scenario that the header is not compared.
   Adding a standard header to the expected results instead would put content
-  into them that no old file has.
+  into them that no old file has. The old `areas` cases are the same. Their
+  outputs are bare elements, with no `osm` root and no header fields. The step
+  `Then the XML elements are the file "<name>"` compares the elements of an
+  expected file in the same way. If the expected text of either form does not
+  start with an `osm` element, the step reads it as the content of one. The
+  output of a run must still have the root and the header.
 - The old case `statements` `print_5` sorts the lines of the output and keeps
   only the lines of the elements, without their children, so it checks neither
   the order nor the content. Its query writes the elements in quadtile order,
@@ -1459,12 +1527,14 @@ The state of the framework:
   handles XML, JSON and CSV results so far. Any other result is unclassified.
 - It builds base, meta and attic databases from docstrings, from files beside
   the feature file and from generators in `test-bin/`, and applies changes from
-  docstrings and generators.
+  docstrings and generators. It builds the areas of a database from rules in
+  a docstring.
 - It checks the outcome, standard error, empty standard output, the XML
   result, including `diff`, `adiff` and geometry, the JSON result of generated
   output and the CSV result of files. Expected results and standard error can
   come from docstrings or files, and expected XML results also from
-  generators.
+  generators. Expected XML elements without a header can also come from a
+  file.
 - Imports pass `--version=mock-up-init`, or no version where the old runner
   passed none.
 - It can discard standard output, and it can create an empty area database.

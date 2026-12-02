@@ -530,7 +530,18 @@ After that it runs `make_area 1` to `make_area 4` and compares their output.
 Every case also needs `stderr`, which must be empty.
 
 The grid of counts in cases 1 to 3 is written by the C++ program, not by
-Overpass. See the open questions.
+Overpass. The user decided to translate these cases into queries. Each query
+visits the grid points in the order of the C++ loops, with a `coord-query` and
+a `print mode="count"` for each point, and the expected result has one `count`
+element for each point. The old grid counts areas only, and the result of
+`coord-query` also holds covering closed ways, so the query counts a set
+without the ways. `plan.md`, "Running queries", describes the translation. The
+scripts `tools/make_area_queries.py` and
+`tools/convert_make_area_expected.py` write the queries and the expected
+results. The 1 MiB limit of `osm3s_query` splits case 1 into 7 queries, one for
+each scale, that run one after the other in the same scenario. The scenarios
+are in `features/areas/make-area.feature`, with the queries and the expected
+results in `features/areas/make-area/`.
 
 The new suite builds the areas with `osm3s_query --db-dir --rules` and the
 same `make-area` statements, not with `make_area create`. A run on the build
@@ -1268,9 +1279,4 @@ them as examples. Two are new:
 
 ## Open questions
 
-1. **The area grid.** `make_area_1` to `make_area_3` compare a grid of area
-   counts that the C++ program prints. No query writes this format. I
-   recommend one QL query per grid with `is_in(lat,lon); out count;` for each
-   point, and an expected result with one `count` element per point, taken
-   from the old grid. The alternative is to leave these three cases in the old
-   suite.
+None at present.

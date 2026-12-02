@@ -1,5 +1,7 @@
 """Compares an expected and an actual Overpass result."""
 
+import re
+
 from lib.csv_differences import describe_csv_differences
 from lib.csv_result import CsvResultError, parse_csv_result
 from lib.differences import describe_differences
@@ -21,6 +23,19 @@ def expand_placeholders(expected_text: str, build_id: str) -> str:
     return expected_text.replace(BUILD_PLACEHOLDER, build_id)
 
 
+_OSM_ROOT = re.compile(r"(<\?xml[^>]*\?>\s*)?<osm[\s>/]")
+
+
+def _with_osm_root(text: str) -> str:
+    """Wrap `text` in an `osm` element unless it starts with one.
+
+    The old outputs of the `statements` and `areas` runners are bare elements.
+    """
+    if _OSM_ROOT.match(text.lstrip()):
+        return text
+    return f"<osm>{text}</osm>"
+
+
 def check_xml_result(
     expected_text: str,
     record: RunRecord,
@@ -38,7 +53,8 @@ def check_xml_result(
             and the expected result may have a root element `osm` without
             attributes. The elements, their order and their content are
             compared as strictly as otherwise. The output must still be
-            Overpass XML with a header.
+            Overpass XML with a header. An expected text that does not start
+            with an `osm` element is read as the content of one.
         ignore_order: If true, the order of the elements is not compared. Which
             elements there are and their content still are.
 
@@ -53,8 +69,9 @@ def check_xml_result(
     require_no_abnormal_outcome(record)
     require_stdout_kept(record)
     try:
+        expected_xml = expand_placeholders(expected_text, build_id)
         expected = parse_xml_result(
-            expand_placeholders(expected_text, build_id),
+            _with_osm_root(expected_xml) if elements_only else expected_xml,
             header_required=not elements_only,
         )
     except XmlResultError as error:

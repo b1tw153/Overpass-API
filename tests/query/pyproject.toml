@@ -40,4 +40,4 @@ convention = "google"
 
 [tool.mypy]
 strict = true
-files = ["conftest.py", "test_features.py", "lib", "steps"]
+files = ["conftest.py", "test_features.py", "lib", "steps", "tools"]
