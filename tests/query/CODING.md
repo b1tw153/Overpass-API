@@ -93,8 +93,8 @@ Some lines matter most for this suite:
 - **In the face of ambiguity, refuse the temptation to guess.** If the parser
   cannot read the output, the step fails. It does not guess what the output
   meant.
-- **Readability counts.** A maintainer who did not write the code should be able
-  to follow it.
+- **Readability counts.** Someone who did not write the code should be able to
+  follow it.
 
 ## Structure
 
@@ -136,7 +136,7 @@ Some lines matter most for this suite:
 ## Writing
 
 Documents, docstrings, comments and error messages in this suite are read by
-maintainers who did not write them. Write so that a reader can follow them
+people who did not write them. Write so that a reader can follow them
 from the text alone.
 
 - Write simple, direct prose.
@@ -169,5 +169,5 @@ expected, what happened and where.
 ## Tests of the suite
 
 The suite has no unit tests of its own. Its scenarios run every part of it
-against the build, and they are its tests. A maintainer adds code for the
-scenarios that need it, and those scenarios test it.
+against the build, and they are its tests. Code is added for the scenarios that
+need it, and those scenarios test it.
