@@ -456,9 +456,14 @@ and `group` children. Every scenario needs `file-data`, `stderr`, `opt` for
 | `delta_test` | `delta_test.ql`, 132 lines, alone | `delta_test.out`, 581 lines | `derived/` |
 
 The attic scenarios use the same expected file as the matching `now`
-scenario. A scenario can apply the changes after its `now` query and run the
-attic query in the same scenario. Then it keeps one expected file and checks
-both queries against it, as the old runner does.
+scenario. Each case is its own scenario. A `now` scenario runs its query on
+the imported data. An attic scenario imports the data, applies both changes and
+runs the dated query, and checks it against a copy of the `now` file in
+`history/vlt/`. The old runner compared the attic output with the actual `now`
+output of the same run. When the `now` case passes, this is the same check.
+The `now` scenarios and `delta_test` are in
+`derived/local-statements.feature`. The attic scenarios are in
+`history/local-attic-statements.feature`.
 
 ## `areas`
 
