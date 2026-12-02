@@ -100,14 +100,6 @@ def a_generated_database(
     return _import(bin_dir, tmp_path, DatabaseType[kind.upper()], osm_xml, run_settings)
 
 
-@given("the change")
-@when("the change")
-def the_change(
-    bin_dir: Path, database: Database, run_settings: RunSettings, docstring: str
-) -> None:
-    apply_change(bin_dir, database, docstring, run_settings.start_run())
-
-
 @given(_CHANGE_FROM_GENERATOR)
 @when(_CHANGE_FROM_GENERATOR)
 def the_change_generated_by(

@@ -109,8 +109,3 @@ def the_query_fails_statically(run_record: RunRecord) -> None:
 @then("the query fails at runtime")
 def the_query_fails_at_runtime(run_record: RunRecord) -> None:
     require_outcome(run_record, Outcome.RUNTIME_FAILURE)
-
-
-@then("the query completes with a runtime error")
-def the_query_completes_with_a_runtime_error(run_record: RunRecord) -> None:
-    require_outcome(run_record, Outcome.COMPLETED_WITH_RUNTIME_ERROR)

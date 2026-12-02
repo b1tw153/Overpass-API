@@ -13,7 +13,7 @@ from typing import IO
 from lib.run_record import Outcome, RunRecord
 
 DEFAULT_TIME_LIMIT_SECONDS = 60.0
-"""The time limit of one run, unless the user or a scenario sets another."""
+"""The time limit of one run, unless the option `--query-timeout` sets another."""
 
 KILL_GRACE_SECONDS = 5.0
 """The time between SIGTERM and SIGKILL when a run is stopped."""

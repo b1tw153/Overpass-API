@@ -42,7 +42,7 @@ becomes one scenario. This gives a clear pass or fail for each query, which
 
 The column "Needs" names the parts of the framework that a case needs beyond
 what exists today. The framework today runs `osm3s_query` on a base, meta or
-attic database built from a docstring, applies changes from docstrings, and
+attic database built from a docstring, applies changes, and
 checks the outcome and the XML result. A case with no entry in "Needs" can be
 migrated now.
 
