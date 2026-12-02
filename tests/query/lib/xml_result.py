@@ -30,8 +30,11 @@ from lib.xml_geometry import (
 UNSUPPORTED_CHILDREN = frozenset({"remark"})
 """Children of `osm` that the parser does not support yet."""
 
-ACTION_TYPES = frozenset({"create", "modify", "delete"})
+ACTION_TYPES = frozenset({"create", "modify", "delete", "show_initial", "show_final"})
 """The values of the `type` attribute of an `action` element."""
+
+_DIRECT_ACTION_TYPES = frozenset({"create", "show_initial", "show_final"})
+"""The action types that hold one element directly, without `old` or `new`."""
 
 _READ_TYPES = ("node", "way", "relation")
 """The element types that a query reads from the database."""
@@ -80,7 +83,8 @@ class Action:
 
     At least one of `old` and `new` is set. `create` has only `new`, the new
     element. `modify` has `old` and `new`, which are the same element in two
-    versions. `delete` has `old`, the last version, and with `adiff` also `new`,
+    versions. `show_initial` and `show_final` have only `new`, like `create`.
+    `delete` has `old`, the last version, and with `adiff` also `new`,
     a deleted element. A deleted element has `visible="false"` and no
     coordinates, tags, node references or members. No other element has
     `visible`.
@@ -224,15 +228,15 @@ def _parse_action(node: ET.Element) -> Action:
     if action_type not in ACTION_TYPES:
         raise XmlResultError(
             f"The type of <action> is {action_type!r}, "
-            "but it must be create, modify or delete."
+            "but it must be create, modify, delete, show_initial or show_final."
         )
-    if action_type == "create":
+    if action_type in _DIRECT_ACTION_TYPES:
         if len(node) != 1 or node[0].tag in ("old", "new"):
             raise XmlResultError(
-                'An <action type="create"> must hold exactly one element '
+                f'An <action type="{action_type}"> must hold exactly one element '
                 "directly, without <old> or <new>."
             )
-        return Action("create", new=_parse_element(node[0]))
+        return Action(action_type, new=_parse_element(node[0]))
     wrappers = [child.tag for child in node]
     allowed = _WRAPPERS[action_type]
     if wrappers not in allowed:
