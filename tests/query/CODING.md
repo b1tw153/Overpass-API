@@ -2,7 +2,9 @@
 
 This guide applies to all Python code in `tests/query/`: the support code in
 `lib/`, the step definitions in `steps/` and the generators in `generators/`.
-Code reviews check the code against this guide.
+Code reviews check the code against this guide. "Writing" also applies to the
+documents of the suite, such as `plan.md`, which describes the suite, and
+`migration.md`.
 
 ## Checks
 
@@ -128,8 +130,31 @@ Some lines matter most for this suite:
 - Comments never contain development narrative. Examples are what an earlier
   version did, what was tried, what changed in a pass, or who asked for a
   change. That history belongs in commit messages.
-- Docstrings, comments and error messages follow the writing guidelines in
-  `tests/CLAUDE.md`: simple, direct prose in complete sentences.
+- Docstrings, comments and error messages follow "Writing" below: simple,
+  direct prose in complete sentences.
+
+## Writing
+
+Documents, docstrings, comments and error messages in this suite are read by
+maintainers who were not part of the discussion that produced them. Write so
+that they can follow it without that context.
+
+- Write simple, direct prose.
+- Use complete sentences. Do not join independent clauses with semicolons. Write
+  two sentences instead.
+- Prefer descriptive phrases over jargon. Write "the database timestamp" rather
+  than a field name alone, unless the name is needed.
+- Define each term at its first use. This includes tool names, file formats and
+  terms that this project uses in a special sense.
+- Explain why, not only what. A decision is easier to accept and to revisit
+  when its reason is written down.
+- Say what is decided and what is still open. Keep open questions in their own
+  section.
+- Use examples where they help. A short code block often explains a format
+  better than a paragraph.
+- Use tables for lists of items that share the same attributes.
+- Do not refer to documents or repositories that readers cannot reach or that
+  are out of scope.
 
 ## Error messages
 

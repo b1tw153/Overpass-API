@@ -1,8 +1,10 @@
 # Working on the tests
 
-These notes are for Claude sessions that work on the test suites in `tests/`.
-They describe how to discuss designs with the user and how to write documents
-for this repository.
+This file holds the user's instructions to Claude sessions about the working
+method for the test suites in `tests/`. No other content belongs in it.
+Project content, such as designs, decisions, conventions and descriptions of
+the suites, goes in the documents of each suite, for example
+`tests/query/plan.md` and `tests/query/CODING.md`.
 
 ## Working method
 
@@ -49,34 +51,32 @@ Design work starts as a discussion. Do not change files until the user asks.
 
 ### Keep the scope
 
-- Do not narrow the scope to make a design easier. If the user said meta and
-  attic data are in scope, they stay in scope.
+- Do not narrow the scope to make a design easier. What the user put in scope
+  stays in scope.
 - Do not drop checks by default. Ignore a part of the output only when there is
   a stated reason. Name each exception and its reason.
 - If something seems out of reach, raise it as a question. Do not leave it out
   quietly.
 
-### Look at the old suite first
+### Look at what exists first
 
-- Before proposing how the new suite handles something, look at how the old
-  suite handles it. Examples are which binaries it runs, whether it starts a
-  dispatcher and how it guards against hangs.
-- Report what the old suite does, then propose what the new suite should do.
+- Before proposing how new code handles something, look at how the existing
+  code and tests handle it.
+- Report what they do, then propose what the new code should do.
 
 ### Check facts
 
 - Check facts against the source before relying on them. For example, read
   another project's repository before saying which tool it uses.
 - Measure before claiming that something is large, slow or rare. For example,
-  count the lines in the expected output files before deciding how to handle
-  large results.
+  count the lines in a set of files before deciding how to handle large ones.
 - Look at the code before describing what it does. If you have not checked
   something, say so.
 - Label findings from reading code as unconfirmed until they have been run.
 
 ### Keep decisions apart from research
 
-- Some questions need evidence, such as the behavior of a build. They are not
+- Some questions need evidence, such as the behavior of a program. They are not
   choices. Mark them open for research or implementation instead of pressing for
   a decision.
 - Ask the user to decide only what can be decided now.
@@ -95,13 +95,13 @@ Design work starts as a discussion. Do not change files until the user asks.
   that the work it saves is slow.
 - When the user questions a choice and there is no good reason for it, drop it.
 - Do not add configuration that nobody needs. A part can be robust without being
-  configurable. For example, dispatcher start and stop limits are fixed in code.
+  configurable. For example, a time limit can be fixed in code.
 
 ### Stay consistent with earlier decisions
 
-- A new mechanism should follow the patterns already chosen. For example, run
-  conditions such as discarding the standard output are Gherkin steps, so a new
-  run condition is a step too, not a tag.
+- A new mechanism should follow the patterns already chosen. For example, if
+  one condition of a test is written in one way, a new condition is written in
+  the same way.
 - If there is a reason to break a pattern, state it.
 
 ### Keep the plan current
@@ -118,29 +118,8 @@ Design work starts as a discussion. Do not change files until the user asks.
 - Do not refer to documents or repositories that are out of scope for the
   current work.
 
-## Writing guidelines
+## Writing
 
-Documents in this repository are read by maintainers who were not part of the
-discussion that produced them. Write so that they can follow it without that
-context.
-
-- Write simple, direct prose.
-- Use complete sentences. Do not join independent clauses with semicolons. Write
-  two sentences instead.
-- Prefer descriptive phrases over jargon. Write "the database timestamp" rather
-  than a field name alone, unless the name is needed.
-- Define each term at its first use. This includes tool names, file formats and
-  terms that this project uses in a special sense.
-- Explain why, not only what. A decision is easier to accept and to revisit
-  when its reason is written down.
-- Say what is decided and what is still open. Keep open questions in their own
-  section.
-- Use examples where they help. A short code block often explains a format
-  better than a paragraph.
-- Use tables for lists of items that share the same attributes.
-- Do not refer to documents or repositories that readers cannot reach or that
-  are out of scope.
-
-## Existing plans
-
-- `tests/query/plan.md` describes the query results test suite.
+Follow the writing guidelines in the coding guide of the suite you work on,
+for example `tests/query/CODING.md`, in documents, docstrings, comments, briefs
+and replies.
