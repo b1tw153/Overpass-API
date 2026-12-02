@@ -295,6 +295,16 @@ A change can also come from a file beside the feature file, as in
 `When`, like the docstring form, and applies the file unchanged. A missing file
 fails the step with a message that names the file.
 
+A database can be cloned with `osm3s_query --db-dir --clone`, without other
+options. The step `When I clone the database with osm3s_query` creates a new
+directory `clone/` in the directory of the scenario, runs the command into it
+and records the run like a query, so that "the query completes", "standard
+output is empty" and "standard error is empty" apply. If the run completes, the
+clone is the database of the later steps. The same step works as a `Given`. It
+then fails and shows the run record unless the run completes with an empty
+standard error once remarks are removed. The program aborts if the directory
+does not exist, so the step creates it.
+
 Area queries need an area database. A step builds it from a rules file, with `osm3s_query --rules`, as `src/bin/rules_loop.sh` does on a server.
 The suite does not build areas with a C++ test program, as the old `areas`
 runner does with `make_area create`. A C++ generator for area fixtures would
@@ -386,6 +396,11 @@ The file is passed unchanged as standard input. Only the forms that a case needs
 exist. The form with `--db-dir` works as the docstring form does, with the same
 optional `--verbose`, `--concise` or `--quiet`, as in
 `When I run the query from the file "delta_test.ql" with osm3s_query --concise`.
+
+The form with `--db-dir` from a file can also put one line in front of the
+file, as in
+`When I run the query from the file "attic/query.ql" with osm3s_query --concise, preceded by the line '[date:"2013-07-01T09:01:00Z"];'`.
+The query is the line, a newline and the file, as `echo` and `cat` write them.
 
 The other forms are `When I run the query with the interpreter` and
 `When I run the query with the interpreter using GET`. Each form has its own

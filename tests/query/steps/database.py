@@ -10,10 +10,13 @@ from lib.database import (
     DatabaseType,
     apply_change,
     build_database,
+    clone_database,
+    clone_database_cleanly,
     create_empty_area_files,
 )
 from lib.dispatcher import Dispatcher, start_dispatcher
 from lib.generator import run_generator
+from lib.run_record import RunRecord
 from lib.run_settings import RunSettings
 from lib.scenario_file import read_scenario_file
 
@@ -120,6 +123,24 @@ def the_change_from_the_file(
 ) -> None:
     osc = read_scenario_file(request.node.obj, name, "change")
     apply_change(bin_dir, database, osc, run_settings.start_run())
+
+
+@given("I clone the database with osm3s_query")
+def given_i_clone_the_database_with_osm3s_query(
+    bin_dir: Path, tmp_path: Path, database: Database, run_settings: RunSettings
+) -> None:
+    clone_database_cleanly(
+        bin_dir, database, tmp_path / "clone", run_settings.start_run()
+    )
+
+
+@when("I clone the database with osm3s_query", target_fixture="run_record")
+def when_i_clone_the_database_with_osm3s_query(
+    bin_dir: Path, tmp_path: Path, database: Database, run_settings: RunSettings
+) -> RunRecord:
+    return clone_database(
+        bin_dir, database, tmp_path / "clone", run_settings.start_run()
+    )
 
 
 def _import(
