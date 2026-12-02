@@ -10,9 +10,10 @@ This suite tests the results of Overpass QL queries. It will replace the parts
 of the old test suite that check query results.
 
 The old suite is the upstream test suite in `src/test-bin/` and
-`osm-3s_testing/`. The fork restored it, and CI runs it. It is written in bash.
-It compares output byte for byte against stored files. CI decides whether it
-passed by searching the log for words such as `FAILED`. This makes the suite
+`osm-3s_testing/`. The fork restored it, and CI ran it until this suite
+replaced it there. It is written in bash. It compares output byte for byte
+against stored files. CI decided whether it passed by searching the log for
+words such as `FAILED`. This makes the suite
 brittle. A harmless change in output, such as whitespace, fails a test. A
 change in a log message can hide a real failure.
 
@@ -668,7 +669,7 @@ while it is parsed, before or after it runs, or while areas are built, because
 `--rules` turns the query timeout off. Issue #807 is an example. A deeply nested
 query made `osm3s_query` repeat a parse error forever. In the old suite, only the
 `regressions` runner limits how long a run can take. A hang in any other runner
-blocks CI.
+blocked CI.
 
 The suite therefore limits every run of a binary. This covers queries, area
 building and generators. The wrapper starts a timer for each run. When the limit
@@ -1385,33 +1386,30 @@ list for the old code stays correct after a fix.
 
 The CI workflow, `.github/workflows/ci.yml`, builds Overpass and installs it
 with the prefix `$GITHUB_WORKSPACE`, so the binaries are in
-`$GITHUB_WORKSPACE/bin`, `cgi-bin` and `test-bin`. After the build, two steps
-run the two suites:
+`$GITHUB_WORKSPACE/bin`, `cgi-bin` and `test-bin`. The build turns on test-bin
+first, because the scenarios use its data generators, such as
+`generate_test_file`. After the build, one step runs this suite from
+`tests/query`:
 
-1. The old `run_testsuite.sh` step, unchanged apart from its name. The
-   maintainers decide whether and when the new suite replaces it.
-2. The new suite, from `tests/query`:
+```
+uv run --locked pytest --bin-dir="$GITHUB_WORKSPACE"
+```
 
-   ```
-   uv run --locked pytest --bin-dir="$GITHUB_WORKSPACE"
-   ```
+The step `astral-sh/setup-uv` installs uv before it. uv installs Python and the
+locked packages. `--locked` makes the step fail if `uv.lock` does not match
+`pyproject.toml`, instead of updating the lock in CI.
 
-   The step `astral-sh/setup-uv` installs uv before it. uv installs Python and
-   the locked packages. `--locked` makes the step fail if `uv.lock` does not
-   match `pyproject.toml`, instead of updating the lock in CI.
-
-The new suite runs when the build succeeded, even if the old suites failed. A
-failure of one suite does not hide the result of the other. Neither runs when
-the build failed, because there is nothing to test.
-
-The upload of the outputs of failed tests stays for the old suites only. The
-new suite reports each failure in the job log, with the message of the step
-that failed, as "Checking results" describes, so it has no upload.
+This step replaces the old `run_testsuite.sh` step, which CI no longer runs.
+Every case of the old runners has a scenario, as "Migration from the old suite"
+lists. The old suite stays in the repository and can still be run by hand, for
+example to compare a case with its scenario. The step that uploaded the outputs
+of failed old tests went with it. This suite reports each failure in the job
+log, with the message of the step that failed, as "Checking results" describes.
 
 The CI job sets `timeout-minutes: 45` as a last limit on the whole run. Without
-it, GitHub stops a hung job only after six hours. Recent runs took 8 to 12
-minutes before the new suite was added, and the new suite takes about 2.5
-minutes on a development machine.
+it, GitHub stops a hung job only after six hours. Recent runs with the old suite
+took 8 to 12 minutes. This suite takes about 2.5 minutes on a development
+machine.
 
 ## Migration from the old suite
 
@@ -1444,7 +1442,7 @@ the framework can already run it, or nearly so: for example, an XML query with
 such as the interpreter, a generator or areas, come later. That part is built
 when the first case that needs it is migrated.
 
-The scenarios use data size 40, as CI runs the old suite. `coverage.md` reports
+The scenarios use data size 40, as CI ran the old suite. `coverage.md` reports
 what the old `statements` runner executes at larger sizes. Size 40 already
 executes almost all the statement code. The larger sizes add mostly code that
 writes the database during the import.
