@@ -2,7 +2,8 @@
 
 Status: every case of the old suite that checks query results is migrated, as
 "Migration from the old suite" lists. CI runs this suite instead of the old
-one. Code that no scenario uses was removed. The known-failure list is
+one, and it still runs the old runners that test other parts of the system.
+Code that no scenario uses was removed. The known-failure list is
 described but not built, as "Order of work" says.
 
 ## Purpose
@@ -1363,12 +1364,28 @@ The step `astral-sh/setup-uv` installs uv before it. uv installs Python and the
 locked packages. `--locked` makes the step fail if `uv.lock` does not match
 `pyproject.toml`, instead of updating the lock in CI.
 
-This step replaces the old `run_testsuite.sh` step, which CI no longer runs.
-Every case of the old runners has a scenario, as "Migration from the old suite"
-lists. The old suite stays in the repository and can still be run by hand, for
-example to compare a case with its scenario. The step that uploaded the outputs
-of failed old tests went with it. This suite reports each failure in the job
-log, with the message of the step that failed, as "Checking results" describes.
+This step replaces the runners of the old suite that it migrated. CI no longer
+runs `run_testsuite.sh`. Every case of the migrated runners has a scenario, as
+"Migration from the old suite" lists. This suite reports each failure in the
+job log, with the message of the step that failed, as "Checking results"
+describes.
+
+The runners that stay in the old suite, `template_db`, `osm_backend`,
+`map_ql`, `diff_updater` and `translate_xapi`, still run in CI, in a step of
+their own after this suite. They test other parts of the system than query
+results, and nothing else tests them yet. The step runs each runner with data
+size 40 from `osm-3s_testing`, in the order of `run_testsuite.sh`. It judges
+them as the old CI step judged the old suite: it fails if no test reports
+success, or if the log has a line such as `FAILED` or `differ`. The step runs
+also when this suite failed, so that each step reports its own result. When it
+fails, the next step uploads its log and its outputs. A local run took about 50
+seconds for the five runners, and all 204 of their tests passed. Two of them,
+`template_db` and `diff_updater`, start a dispatcher, so they fail when run from
+a directory whose path is too long for the dispatcher's socket, as "The
+dispatcher" describes. The path in CI is short.
+
+The whole old suite stays in the repository and can still be run by hand, for
+example to compare a case with its scenario.
 
 The CI job sets `timeout-minutes: 45` as a last limit on the whole run. Without
 it, GitHub stops a hung job only after six hours. Recent runs with the old suite
@@ -1397,7 +1414,8 @@ query parser. Each of its cases will become an XML query that runs with
 `osm3s_query --db-dir`. Its expected results come from `generate_test_file`.
 
 The other runners test other parts of the system, such as storage, the
-dispatcher, the updaters and the XAPI translator. They stay in the old suite.
+dispatcher, the updaters and the XAPI translator. They stay in the old suite,
+and CI still runs them, as "CI" describes.
 The CGI cases from `interpreter` and `regressions` also stay.
 
 We migrate the simplest cases first, across all runners. A case is simple when

@@ -12,7 +12,8 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      # The query results suite uses the data generators in test-bin.
+      # The query results suite uses the data generators in test-bin, and the
+      # old runners use its test programs.
       - name: Turn on test-bin
         run: |
           cd osm-3s_testing
@@ -24,6 +25,7 @@ jobs:
           autoreconf -i -W none
 
       - name: Configure & build
+        id: build
         run: |
           cd build
           # With _GLIBCXX_ASSERTIONS, out-of-bounds indexing into strings and
@@ -38,3 +40,35 @@ jobs:
         run: |
           cd tests/query
           uv run --locked pytest --bin-dir="$GITHUB_WORKSPACE"
+
+      # The old runners that test other parts than query results. The query
+      # results suite replaces the other old runners. Runs also when the query
+      # results suite failed, so that each step reports its own result.
+      - name: Run the other old runners
+        id: old_runners
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: |
+          cd osm-3s_testing
+          for runner in template_db osm_backend map_ql diff_updater translate_xapi; do
+            ../test-bin/run_testsuite_$runner.sh 40
+          done 2>&1 | tee ../old-runners.log
+          echo "Tests reporting success: $(grep -c ' succeeded\.$' ../old-runners.log)"
+          if ! grep -q ' succeeded\.$' ../old-runners.log; then
+            echo "::error::The old runners did not run"
+            exit 1
+          fi
+          # The runners report "Test X N FAILED." and diff -q's "Files A and B differ".
+          if grep -E " FAILED\.$| differ$|doesn't exist\.$|^In Test .*Unexpected file" ../old-runners.log; then
+            echo "::error::Some tests failed"
+            exit 1
+          fi
+
+      - name: Upload the outputs of failed old runners
+        if: ${{ failure() && steps.old_runners.outcome == 'failure' }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: failed-old-runners
+          path: |
+            old-runners.log
+            osm-3s_testing/run/
+          if-no-files-found: ignore

@@ -87,7 +87,9 @@ uv run pytest --bin-dir=<install directory> -m attic
 uv run pytest --bin-dir=<install directory> -m "interpreter and json"
 ```
 
-CI runs the whole suite after the build, in `.github/workflows/ci.yml`.
+CI runs the whole suite after the build, in `.github/workflows/ci.yml`. It
+then runs the old runners that test other parts of the system, as "What is not
+covered" describes.
 
 ### How a scenario adds to the suite
 
@@ -177,7 +179,7 @@ change what some cases test.
 ### What is not covered
 
 The new suite covers query results only. These parts of the old suite were not
-migrated, and CI no longer runs them:
+migrated:
 
 | Part | What it tests | Why it was not migrated |
 | - | - | - |
@@ -187,9 +189,15 @@ migrated, and CI no longer runs them:
 | 6 cases of `osm3s_query` and `statements` `query_42` | | The old runners skip them |
 | The rule processor run of `areas` | | Its check is commented out in the old runner |
 
-The old suite stays in the repository and can still be run by hand with
-`run_testsuite.sh`. Until the runners in the first row get a replacement, CI
-does not test those parts of the system.
+CI still runs the five runners in the first row, in a step of their own after
+the new suite. That step judges them as CI judged the old suite: it searches
+their log for words such as `FAILED` and `differ`, and uploads their outputs
+when one fails. They stay in CI until they have a replacement.
+
+CI no longer runs the other parts in the table. The cases of the old runners
+that the new suite replaces are not run either. The whole old suite stays in
+the repository and can still be run by hand with `run_testsuite.sh`, for
+example to compare a case with its scenario.
 
 ### What is not built yet
 
