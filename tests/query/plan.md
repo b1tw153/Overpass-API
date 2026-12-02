@@ -778,6 +778,11 @@ A `[diff:…]` or `[adiff:…]` query writes actions instead of elements. Each
 `action` element has a type:
 
 - `create` holds the new element directly.
+- `show_initial` and `show_final` hold one element directly, like `create`. The
+  `compare` statement in a `[diff:…]` query writes them: `show_from` writes
+  `<action type="show_initial">` and `show_to` writes
+  `<action type="show_final">`, as `prepend_action` and `append_action` in
+  `src/overpass_api/output_formats/output_xml.cc`, lines 88 to 130, show.
 - `modify` holds `old` and `new`, each with one element of the same type and
   ID.
 - `delete` holds `old` with the last version of the element. With `adiff` it
