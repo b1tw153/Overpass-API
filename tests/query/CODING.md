@@ -136,8 +136,8 @@ Some lines matter most for this suite:
 ## Writing
 
 Documents, docstrings, comments and error messages in this suite are read by
-maintainers who were not part of the discussion that produced them. Write so
-that they can follow it without that context.
+maintainers who did not write them. Write so that a reader can follow them
+from the text alone.
 
 - Write simple, direct prose.
 - Use complete sentences. Do not join independent clauses with semicolons. Write

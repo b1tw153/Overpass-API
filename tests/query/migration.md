@@ -520,7 +520,7 @@ Every case also needs `stderr`, which must be empty.
 The four cases are the scenarios Q0687 to Q0690.
 
 The grid of counts in cases 1 to 3 is written by the C++ program, not by
-Overpass. The user decided to translate these cases into queries. Each query
+Overpass. The scenarios translate these cases into queries. Each query
 visits the grid points in the order of the C++ loops, with a `coord-query` and
 a `print mode="count"` for each point, and the expected result has one `count`
 element for each point. The old grid counts areas only, and the result of
@@ -807,8 +807,8 @@ Findings:
   inner id-query too. The statement records a static error and gets type 0, as
   without the attribute, and the program never checks static errors.
   `osm3s_query` rejects the query, so the scenarios leave the attribute out.
-  The QL parser builds the same statement for these types. The user decided
-  this.
+  The QL parser builds the same statement for these types, so the scenarios
+  test the statement that the program built.
 - Case 170 sets limits on the resource manager. The scenario gives them as the
   attributes `timeout` and `element-limit` of `osm-script`, which set the same
   limits there. `osm3s_query` also sets process limits from them, and it uses

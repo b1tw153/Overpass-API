@@ -1394,8 +1394,8 @@ and the expected result are correct, the code fails, and the maintainers agree.
 The list names each case by a stable ID, not by its title. Titles may change.
 The ID is a Gherkin tag on the scenario.
 
-We do not mark known failures inside the test, for example with pytest's
-`xfail` marker. Such a marker would need an edit when the code is fixed. The
+The suite does not mark known failures inside the test, for example with
+pytest's `xfail` marker. Such a marker would need an edit when the code is fixed. The
 list for the old code stays correct after a fix.
 
 No scenario fails today, so the list does not exist yet. "Future work" says
