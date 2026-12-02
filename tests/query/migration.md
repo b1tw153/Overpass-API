@@ -1028,6 +1028,10 @@ way and relation id-queries, and 0 plus the node offset to the node id-query.
 static errors. Step 6f1 gives the ID 100000 to the way and relation
 id-queries. No way or relation has either ID, so the set is the same.
 
+The case `convert_2` calls `just_copy_test` with the refs 0 and 0, so it has
+the same problem. Step 6g gives the ID 100000 to its way and relation
+id-queries for the same reason.
+
 | Case | Old test |
 | - | - |
 | 1 | `attribute_test("_", "one");` |
