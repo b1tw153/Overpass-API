@@ -147,6 +147,13 @@ Cases 1 to 10 of `interpreter` are migrated, as scenarios Q0632 to Q0641, in
 `features/syntax/interpreter-errors.feature`. Their brief is
 `briefs/08a-interpreter-xml-and-errors.md`.
 
+Cases 11 to 23, 45 and 46 of `interpreter` are migrated, as scenarios Q0642 to
+Q0656, in `features/output/interpreter-json.feature`. Their brief is
+`briefs/08b-interpreter-json.md`. The new scenarios send the query form-encoded.
+The interpreter wrote the same output for it as for the raw body of the old
+runner in all 15 cases. Case 12 writes `node(123)`, which is what the old
+runner's `node($(($DATA_SIZE * 3 + 3)))` gives at size 40.
+
 A run on the build v0.7.62.11 confirmed groups 1 and 2 against the old suite.
 Each case, run as the old runner runs it, gave the old expected standard output,
 and the old expected standard error once remarks were removed.

@@ -1,6 +1,7 @@
 """Runs the CGI program `interpreter` and classifies its outcome."""
 
 import dataclasses
+import json
 import os
 import re
 import urllib.parse
@@ -13,6 +14,9 @@ from lib.runner import RunLimits, run_binary
 
 XML_CONTENT_TYPE = "application/osm3s+xml"
 """The `Content-type` of a result in XML."""
+
+JSON_CONTENT_TYPE = "application/json"
+"""The `Content-type` of a result in JSON."""
 
 _XML_REMARK = re.compile(r"<remark>")
 """The start of a remark element. Text and attribute values never hold a `<`."""
@@ -67,6 +71,10 @@ def classify_interpreter(record: RunRecord) -> RunRecord:
     - No `Status` header and a `remark` element in an XML body:
       `COMPLETED_WITH_RUNTIME_ERROR`.
     - No `Status` header and no remark in an XML body: `COMPLETED`.
+    - No `Status` header, `Content-type: application/json` and a body that is a
+      JSON object with the key `remark`: `COMPLETED_WITH_RUNTIME_ERROR`. An
+      object without it: `COMPLETED`. A body that is not a JSON object:
+      `UNCLASSIFIED`.
     - No `Status` header and another content type: `UNCLASSIFIED`, because the
       suite has no rule for the remarks of that format yet.
 
@@ -115,15 +123,24 @@ def _classify_by_remarks(record: RunRecord, response: CgiResponse) -> RunRecord:
     content_types = [
         value for name, value in response.headers if name.lower() == "content-type"
     ]
-    if content_types != [XML_CONTENT_TYPE]:
+    if content_types == [XML_CONTENT_TYPE]:
+        has_remark = _XML_REMARK.search(response.body) is not None
+    elif content_types == [JSON_CONTENT_TYPE]:
+        try:
+            document = json.loads(response.body)
+        except json.JSONDecodeError as error:
+            return _unclassified(record, f"The JSON body is not valid JSON: {error}")
+        if not isinstance(document, dict):
+            return _unclassified(record, "The JSON body is not an object.")
+        has_remark = "remark" in document
+    else:
         return _unclassified(
             record,
             f"The Content-type is {content_types}. The suite can find remarks "
-            f"only in a body of the type {XML_CONTENT_TYPE}.",
+            f"only in a body of the type {XML_CONTENT_TYPE} or {JSON_CONTENT_TYPE}.",
         )
-    if _XML_REMARK.search(response.body):
-        return dataclasses.replace(record, outcome=Outcome.COMPLETED_WITH_RUNTIME_ERROR)
-    return dataclasses.replace(record, outcome=Outcome.COMPLETED)
+    outcome = Outcome.COMPLETED_WITH_RUNTIME_ERROR if has_remark else Outcome.COMPLETED
+    return dataclasses.replace(record, outcome=outcome)
 
 
 def _unclassified(record: RunRecord, evidence: str) -> RunRecord:

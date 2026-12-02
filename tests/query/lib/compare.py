@@ -1,6 +1,7 @@
-"""Compares an expected and an actual Overpass XML result."""
+"""Compares an expected and an actual Overpass result."""
 
 from lib.differences import describe_differences
+from lib.json_result import JsonResultError, parse_json_result
 from lib.run_record import (
     RunRecord,
     require_no_abnormal_outcome,
@@ -70,3 +71,36 @@ def check_xml_result(
     )
     if report is not None:
         raise AssertionError(f"The XML result differs.\n{report}\n{record.diagnosis()}")
+
+
+def check_json_result(expected_text: str, record: RunRecord) -> None:
+    """Compare the expected JSON with the output of a run and raise on a difference.
+
+    Header fields, elements, their order and their content are all compared, as
+    for `check_xml_result` without its options.
+
+    Raises:
+        AssertionError: If the run crashed, timed out or reached the output
+            limit, if it discarded its output, if the output is not Overpass
+            JSON, or if it differs from the expected result. The message holds
+            the outcome or the report of the differences, and the diagnosis of
+            the run.
+        JsonResultError: If the expected text is not Overpass JSON.
+    """
+    require_no_abnormal_outcome(record)
+    require_stdout_kept(record)
+    try:
+        expected = parse_json_result(expected_text)
+    except JsonResultError as error:
+        raise JsonResultError(f"The expected result is invalid. {error}") from error
+    try:
+        actual = parse_json_result(record.output)
+    except JsonResultError as error:
+        raise AssertionError(
+            f"The output is not Overpass JSON. {error}\n{record.diagnosis()}"
+        ) from error
+    report = describe_differences(expected, actual)
+    if report is not None:
+        raise AssertionError(
+            f"The JSON result differs.\n{report}\n{record.diagnosis()}"
+        )
