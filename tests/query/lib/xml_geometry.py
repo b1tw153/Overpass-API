@@ -242,8 +242,9 @@ def parse_derived_geometry(
     Raises:
         XmlResultError: If the children are of two forms, if there is more than
             one `point`, if a child has an attribute or content that its form
-            does not allow, or if a `linestring` holds anything but `vertex`
-            elements. The message names the parent and the child.
+            does not allow, if a child is not a geometry element, or if a
+            `linestring` holds anything but `vertex` elements. The message
+            names the parent and the child.
     """
     if not children:
         return None
@@ -267,6 +268,11 @@ def parse_derived_geometry(
     if tag == "linestring":
         return GeometryLines(
             tuple(_read_linestring(child, where) for child in children)
+        )
+    if tag != "group":
+        raise XmlResultError(
+            f"The element {where} holds <{tag}>, but a geometry holds only "
+            "<point>, <vertex>, <linestring> or <group> children."
         )
     return GeometryCollection(tuple(_read_group(child, where) for child in children))
 

@@ -839,9 +839,9 @@ derived elements in the order the query creates them, so their order is checked
 like that of any other element. The derived-element scenarios test this
 behavior. The suite's own tests check that the comparison handles duplicates.
 
-A derived element can also have a geometry, which `make` builds from the
-`geometry` property and `print geometry="full"` writes as child elements before
-the tags. A geometry is exactly one of four forms, and all children of one
+A derived element can also have a geometry. A `make` statement gives it one
+with a `set-prop` element that has the attribute `keytype="geometry"`, and a
+`print` with `geometry="full"` writes it as child elements before the tags. A geometry is exactly one of four forms, and all children of one
 parent have the same form:
 
 | Form | Children |
@@ -853,7 +853,7 @@ parent have the same form:
 
 A `group` is read like the derived element itself, so it can hold groups,
 vertices, linestrings or a point. A `group` without children is an empty
-collection. Positions follow the seven-decimal rule above. The parser rejects a
+collection. A `group` and a `linestring` have no attributes and no text. Positions follow the seven-decimal rule above. The parser rejects a
 geometry child of a `node`, a `way` or a `relation`, a child in a place the
 format does not allow, children of two forms side by side, a geometry after the
 first tag, and an attribute other than `lat` and `lon` on a `point` or `vertex`.

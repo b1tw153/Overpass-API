@@ -53,7 +53,8 @@ def describe_differences(
     after the header, a different order of the elements that both results hold,
     the missing elements, the extra elements and the changed elements with the
     parts that changed. These parts include the bounds and the center of an
-    element, and the positions on its `nd` children and members. After a first
+    element, the positions on its `nd` children and members, and the geometry
+    of a derived element. After a first
     line with the counts, it shows at most `line_limit` lines and says how many
     more there are.
 
@@ -529,12 +530,19 @@ def _item_step(
     if len(expected) == len(actual):
         return None
     shortest = min(len(expected), len(actual))
-    plural = "vertices" if noun == "vertex" else f"{noun}s"
     which = "missing" if len(expected) > len(actual) else "extra"
     return (
-        f"{_geometry_place(path)}: expected {len(expected)} {plural}, "
+        f"{_geometry_place(path)}: expected {_count(len(expected), noun)}, "
         f"got {len(actual)}, so {noun} {shortest + 1} is {which}"
     )
+
+
+def _count(number: int, noun: str) -> str:
+    """Write a number with a geometry noun, such as `1 vertex` or `2 groups`."""
+    if number == 1:
+        return f"1 {noun}"
+    plural = "vertices" if noun == "vertex" else f"{noun}s"
+    return f"{number} {plural}"
 
 
 def _geometry_place(path: list[str]) -> str:
@@ -549,7 +557,7 @@ def _geometry_form(geometry: DerivedGeometry | None) -> str:
     if isinstance(geometry, GeometryPoint):
         return "a point"
     if isinstance(geometry, GeometryLine):
-        return f"a line of {len(geometry.vertices)} vertices"
+        return f"a line of {_count(len(geometry.vertices), 'vertex')}"
     if isinstance(geometry, GeometryLines):
-        return f"{len(geometry.lines)} linestrings"
-    return f"{len(geometry.components)} groups"
+        return _count(len(geometry.lines), "linestring")
+    return _count(len(geometry.components), "group")
