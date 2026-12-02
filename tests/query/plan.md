@@ -754,8 +754,8 @@ of the interpreter, which are copied unchanged. The step splits the expected
 text in the same way as the output of the interpreter and compares only the
 body. `Then the CGI headers are` checks the headers in the same scenario.
 Expected text without a block of headers fails the step. This applies to every
-step that compares generated output or a file, and only to runs of the
-interpreter. A file for another run is compared as it is.
+result step that compares generated output or an expected file, and only to
+runs of the interpreter. A file for another run is compared as it is.
 
 Files and generators are for large results. Some cases in the old suite expect
 thousands of elements. These results still get the strict check.
@@ -1031,8 +1031,8 @@ text at 200 characters, with a count of what was left out, as "Comparison by
 meaning" says.
 
 The old suite compares the whole output file, CGI headers included, with
-`diff -q`. The new step compares the body row by row, and `Then the CGI headers
-are` compares the headers.
+`diff -q`. The new step compares the body row by row. The step
+`Then the CGI headers are` compares the headers.
 
 ### The HTML error page
 
