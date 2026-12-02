@@ -6,9 +6,14 @@ jobs:
   build:
     name: Compile project
     runs-on: ubuntu-26.04
+    # A last limit on the whole job. Without it, GitHub stops a hung job only
+    # after six hours.
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v7
 
+      # The query results suite uses the data generators in test-bin, and the
+      # old runners use its test programs.
       - name: Turn on test-bin
         run: |
           cd osm-3s_testing
@@ -20,6 +25,7 @@ jobs:
           autoreconf -i -W none
 
       - name: Configure & build
+        id: build
         run: |
           cd build
           # With _GLIBCXX_ASSERTIONS, out-of-bounds indexing into strings and
@@ -27,29 +33,42 @@ jobs:
           ../src/configure --prefix="$GITHUB_WORKSPACE" CXXFLAGS="-g -O2 -D_GLIBCXX_ASSERTIONS"
           make -j"$(nproc)" install
 
-      - name: Run the test suites
+      - name: Install uv
+        uses: astral-sh/setup-uv@v7
+
+      - name: Run the query results suite
+        run: |
+          cd tests/query
+          uv run --locked pytest --bin-dir="$GITHUB_WORKSPACE"
+
+      # The old runners that test other parts than query results. The query
+      # results suite replaces the other old runners. Runs also when the query
+      # results suite failed, so that each step reports its own result.
+      - name: Run the other old runners
+        id: old_runners
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         run: |
           cd osm-3s_testing
-          ../test-bin/run_testsuite.sh 40 2>&1 | tee ../testsuite.log
-          echo "Tests reporting success: $(grep -c ' succeeded\.$' ../testsuite.log)"
-          if grep -q 'the tests haven.t compiled' ../testsuite.log \
-              || ! grep -q ' succeeded\.$' ../testsuite.log; then
-            echo "::error::The test suites did not run"
+          for runner in template_db osm_backend map_ql diff_updater translate_xapi; do
+            ../test-bin/run_testsuite_$runner.sh 40
+          done 2>&1 | tee ../old-runners.log
+          echo "Tests reporting success: $(grep -c ' succeeded\.$' ../old-runners.log)"
+          if ! grep -q ' succeeded\.$' ../old-runners.log; then
+            echo "::error::The old runners did not run"
             exit 1
           fi
-          # Most suites report "Test X N FAILED." and diff -q's "Files A and B differ";
-          # the attic, vlt and implicit areas suites only report the latter.
-          if grep -E " FAILED\.$| differ$|doesn't exist\.$|^In Test .*Unexpected file" ../testsuite.log; then
+          # The runners report "Test X N FAILED." and diff -q's "Files A and B differ".
+          if grep -E " FAILED\.$| differ$|doesn't exist\.$|^In Test .*Unexpected file" ../old-runners.log; then
             echo "::error::Some tests failed"
             exit 1
           fi
 
-      - name: Upload the outputs of failed tests
-        if: failure()
+      - name: Upload the outputs of failed old runners
+        if: ${{ failure() && steps.old_runners.outcome == 'failure' }}
         uses: actions/upload-artifact@v7
         with:
-          name: failed-tests
+          name: failed-old-runners
           path: |
-            testsuite.log
+            old-runners.log
             osm-3s_testing/run/
           if-no-files-found: ignore
