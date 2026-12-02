@@ -837,7 +837,8 @@ Two derived elements can share a type and an ID. An example is a query with two
 `out count` statements. The comparison keeps such duplicates. Overpass writes
 derived elements in the order the query creates them, so their order is checked
 like that of any other element. The derived-element scenarios test this
-behavior. The suite's own tests check that the comparison handles duplicates.
+behavior. Q0099 in `features/filters/user-touched.feature` runs two `out count`
+statements, so it compares two `count` elements with the ID 0.
 
 A derived element can also have a geometry. A `make` statement gives it one
 with a `set-prop` element that has the attribute `keytype="geometry"`, and a
