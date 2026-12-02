@@ -73,7 +73,7 @@ The suite lives in the fork at `tests/query/`.
 | - | - |
 | `pyproject.toml` | The Python project, with pytest and pytest-bdd, and the settings of ruff and mypy |
 | `uv.lock` | The exact versions of all dependencies, written by uv |
-| `conftest.py` | The `--bin-dir` option and the known-failure list |
+| `conftest.py` | The `--bin-dir` option, the checks of tags and the automatic markers |
 | `test_features.py` | Collects every feature file |
 | `features/` | The `.feature` files |
 | `steps/` | Step definitions |
@@ -87,6 +87,23 @@ The suite lives in the fork at `tests/query/`.
 The tests use Overpass binaries that are already built. The option `--bin-dir`
 names the directory that holds them. In CI, this is the install directory of the
 existing build step.
+
+To run a subset, select scenarios with `-m` and the automatic markers of
+"Automatic markers". Pytest then collects all scenarios and runs only the
+selected ones, so a selection takes the time of its scenarios and not of the
+whole suite. For example:
+
+```
+uv run pytest --bin-dir=<install directory> -m attic
+uv run pytest --bin-dir=<install directory> -m "interpreter and json"
+uv run pytest --bin-dir=<install directory> -m "areas and not interpreter"
+uv run pytest --bin-dir=<install directory> -m "not slow"
+```
+
+On one machine, the whole suite of 690 scenarios took 150 seconds. `-m csv`
+took 9 seconds for 30 scenarios, `-m attic` 49 seconds for 70, and
+`-m "areas and not interpreter"` 8 seconds for 38. `pytest --markers` lists
+the markers.
 
 ### Feature files
 
@@ -178,12 +195,15 @@ because pytest-bdd collects both.
 Some markers come from the scenario itself, not from tags. At collection, a hook
 reads the path and the steps of each scenario and adds:
 
-| Marker | Comes from | Example |
+| Marker | Comes from | Values |
 | - | - | - |
-| The feature directory | The path of the feature file | `filters` |
-| The binary | The `When` steps | `osm3s_query`, `interpreter` |
-| The database type | The `Given` steps | `base`, `meta`, `attic` |
-| The output format | The `Then` steps | `xml`, `json`, `csv`, `popup` |
+| The feature directory | The first directory under `features/` | `areas`, `control`, `derived`, `filters`, `history`, `invocation`, `limits`, `output`, `recursion`, `sets`, `syntax` |
+| The binary | The `When` and `Given` steps that run a binary | `osm3s_query`, `interpreter` |
+| The database type | The database steps | `base`, `meta`, `attic` |
+| The output format | The `Then` steps that check a result | `xml`, `json`, `csv`, `html` |
+
+No step checks popup output, so no scenario has a popup marker. The `html`
+marker comes from the step that checks the HTML error page.
 
 A maintainer can then run the tests that a change affects, for example
 `-m attic` after a change to attic code, or `-m csv` after a change to CSV
@@ -196,6 +216,35 @@ them by directory. The directory marker restores that, as in `-m filters`.
 
 `@slow` is the only hand-written tag for selection. Nothing in the steps shows
 that a scenario is slow.
+
+How the markers are built:
+
+- The hook is `pytest_collection_modifyitems` in `conftest.py`. The code that
+  derives the markers is in `lib/automatic_markers.py`.
+- The hook reads the steps that pytest-bdd parsed for the scenario, background
+  steps included, not the feature file. For each step it finds the step
+  definition that matches the step type and text. The markers come from that
+  definition, not from the words of the step.
+- The table `STEP_MARKERS` in `lib/automatic_markers.py` lists every step
+  definition with the markers it gives. A step that gives none has an entry
+  with no marker. The database steps give the value of the group `kind` of
+  their pattern, which is `base`, `meta` or `attic`.
+- A scenario gets every value that its steps show, each once. The clone step
+  runs `osm3s_query`, so it gives `osm3s_query`. The steps that build a
+  database, such as an import, the areas and the dispatcher, run no query
+  binary and give no binary marker.
+- A scenario whose steps show no value of a kind gets no marker of that kind.
+  A scenario that checks only standard error has no format marker.
+- A step definition that has no entry in the table fails collection. The
+  message names the scenario, the step and the step definition. So a new step
+  cannot be missed without notice. The author of the step must decide which
+  markers it gives. The same happens if a step matches no step definition or
+  more than one.
+- A feature file outside the directories of the marker table also fails
+  collection.
+- The markers are registered with one-line descriptions in `pytest_configure`,
+  so `pytest --markers` lists them and `--strict-markers` accepts them. The
+  marker `slow` is registered in `pyproject.toml`.
 
 ## Test data
 
@@ -1477,11 +1526,8 @@ decisions and later sessions.
 3. For the next group of cases, build the part of the framework they need, then
    migrate them. Repeat until every runner is migrated.
 
-Every runner in "Migration from the old suite" is migrated. Two parts of this
-plan are still to build:
-
-- The automatic markers, as "Automatic markers" describes.
-- The CI step, as "CI" describes.
+Every runner in "Migration from the old suite" is migrated. One part of this
+plan is still to build: the CI step, as "CI" describes.
 
 Three kinds of part are described in this plan but not built, because no old
 case needs them:
