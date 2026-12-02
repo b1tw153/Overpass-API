@@ -78,7 +78,7 @@ generators. From `tests/query`:
 uv run pytest --bin-dir=<install directory>
 ```
 
-uv installs Python and the locked dependencies. The whole suite has 690
+uv installs Python and the locked dependencies. The whole suite has 688
 scenarios and takes about 2.5 minutes on one machine. Each scenario gets
 markers from its own steps and path, so a subset can be selected, for example:
 
@@ -134,7 +134,7 @@ the steps show the data, the query and the expected result in one place.
 
 The new suite covers ten old runners: `osm3s_query`, `interpreter`,
 `output_csv`, `meta`, `attic`, `vlt`, `areas`, `implicit_areas`,
-`regressions` and `statements`. 690 scenarios replace 693 old cases. Three
+`regressions` and `statements`. 688 scenarios replace 691 old cases. Three
 pairs of cases share one scenario, because each pair runs the same query.
 Each scenario checks what its old case checked: the output, standard error
 after remarks are removed, and for the interpreter the response headers. The
@@ -186,7 +186,7 @@ migrated:
 | The runners `template_db`, `osm_backend`, `diff_updater`, `map_ql` and `translate_xapi` | The storage layer, the database backend, the diff updater, the translation between query languages and the XAPI translator | They test other parts of the system than query results |
 | The CGI cases of `interpreter` and `regressions` | JSONP callbacks, redirects and other CGI behavior | They belong to a separate CGI test group |
 | 21 cases of `interpreter` | The custom output format | Its content depends on server templates outside the query |
-| 6 cases of `osm3s_query` and `statements` `query_42` | | The old runners skip them |
+| 8 cases of `osm3s_query` and `statements` `query_42` | | The old runners skip them |
 | The rule processor run of `areas` | | Its check is commented out in the old runner |
 
 CI still runs the five runners in the first row, in a step of their own after

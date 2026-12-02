@@ -107,7 +107,8 @@ uv run pytest --bin-dir=<install directory> -m "areas and not interpreter"
 uv run pytest --bin-dir=<install directory> -m "not slow"
 ```
 
-On one machine, the whole suite of 690 scenarios took 150 seconds. `-m csv`
+On one machine, the whole suite of 690 scenarios took 150 seconds. Two
+scenarios have been removed since. `-m csv`
 took 9 seconds for 30 scenarios, `-m attic` 49 seconds for 70, and
 `-m "areas and not interpreter"` 8 seconds for 38. `pytest --markers` lists
 the markers.
@@ -702,7 +703,9 @@ Runs on the build, with `osm3s_query --db-dir`, gave these sizes:
 
 So 63 and 64 would reach the limit, and the size of 62 and 68 depends on the
 speed of the machine. The sizes vary between runs. In later runs, 62 wrote 43 to
-84 MB, 63 wrote 229 to 250 MB and 64 wrote 153 to 185 MB.
+84 MB, 63 wrote 229 to 250 MB and 64 wrote 153 to 185 MB. Case 68 was later
+removed, as `migration.md` describes, because whether it completes within its
+one-second timeout depends on the speed of the machine.
 
 A scenario can therefore discard standard output, as the old runner does. This
 is a step before the runs it applies to:
