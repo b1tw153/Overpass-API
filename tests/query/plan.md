@@ -802,8 +802,12 @@ A `[diff:…]` or `[adiff:…]` query writes actions instead of elements. Each
 - `modify` holds `old` and `new`, each with one element of the same type and
   ID.
 - `delete` holds `old` with the last version of the element. With `adiff` it
-  also holds `new` with a deleted element: `visible="false"`, no coordinates,
-  no tags or members, and metadata only under `out meta`.
+  also holds `new` with a deleted element: `visible="false"` if the element
+  was deleted, `visible="true"` if it still exists but left the result, as node
+  1401 does when it moves. `print_deleted` in
+  `src/overpass_api/output_formats/output_xml.cc`, lines 444 to 460, writes
+  both. The element has no coordinates, no tags or members, and metadata only
+  under `out meta`.
 
 The output modes `ids`, `skel`, `tags`, `body` and `meta` change only the
 elements inside the actions. A query with no change in its time range writes no
@@ -899,6 +903,11 @@ and `generator` attributes, the `note` element, and the `meta` element with
 `osm_base` and `areas`. In JSON they are `version`, `generator`, and `osm3s` with
 `timestamp_osm_base`, `timestamp_areas_base` and `copyright`. The HTML output of
 the interpreter, such as the popup format, has a "Data included until" line.
+
+In XML, a `meta` element without an `id` is the header field. It appears at most
+once and comes before the body. A `meta` element with an `id` is a derived
+element, such as the result of `make meta`, and is parsed like any other derived
+element.
 
 The strict check compares every header field. Each field gets its expected value
 in one of these ways:

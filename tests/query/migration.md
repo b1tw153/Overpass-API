@@ -409,8 +409,8 @@ The queries:
 | `diff_0902` | `diff_0902.ql`: `[diff:"2013-07-01T09:02:00Z"]` with bbox queries and `out meta geom` |
 | `adiff_0902` | `adiff_0902.ql`: the same with `adiff` |
 | `adiff_0902_03` | `adiff_0902_03.ql`: `[adiff:` 09:02 to 09:03 `]` with `changed` |
-| `changed_<hhmm>` | `changed_<hhmm>.ql`: `[date:` at `<hhmm>]` with `changed` since 09:01 |
-| `changed_fwd_<hhmm>` | `changed_fwd_<hhmm>.ql`: `[date:` 09:01 `]` with `changed` since `<hhmm>` |
+| `changed_<hhmm>` | `changed_<hhmm>.ql`: `node(changed:` one minute before `<hhmm>` `)` at the date `<hhmm>`, except `changed_0905`, which has the date 09:04 and `changed` since 09:04 |
+| `changed_fwd_<hhmm>` | `changed_fwd_<hhmm>.ql`: `node(changed:` `<hhmm>` `)` at the date one minute before `<hhmm>` |
 
 The cases, by the state of the database:
 
@@ -424,6 +424,18 @@ The cases, by the state of the database:
 | On the clone | `diff_clone_query`, `diff_clone_query_0901` to `diff_clone_query_0905`, `diff_clone_diff_0902`, `diff_clone_adiff_0902` | `invocation/` |
 
 That makes 9 + 10 + 10 + 18 + 1 + 8 = 56 cases.
+
+Each case is its own scenario, IDs `Q0576` to `Q0631`, in the order of the
+runner. The history cases are in `history/attic-after-import.feature`,
+`attic-after-first-change.feature`, `attic-after-second-change.feature` and
+`attic-after-third-change.feature`, and the clone cases in
+`invocation/attic-clone.feature`. Each directory has an `attic/` directory with
+the files, and each case has its own expected file, named `<case>.osm`.
+Two new steps are needed: a file query with a line in front, because
+the dated queries pipe a date line and `query.ql`, and the clone step, as a
+`Given` and as a `When`. The expected files hold derived elements of type
+`meta`, from `make meta`, and the `new` of an adiff delete with
+`visible="true"` for an element that left the result, so the parser accepts both.
 
 ## `vlt`
 

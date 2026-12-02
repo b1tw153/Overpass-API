@@ -85,9 +85,11 @@ class Action:
     element. `modify` has `old` and `new`, which are the same element in two
     versions. `show_initial` and `show_final` have only `new`, like `create`.
     `delete` has `old`, the last version, and with `adiff` also `new`,
-    a deleted element. A deleted element has `visible="false"` and no
-    coordinates, tags, node references or members. No other element has
-    `visible`.
+    a deleted element. A deleted element has `visible="false"` if the element
+    was deleted, or `visible="true"` if it still exists but left the result, as
+    `print_deleted` in `src/overpass_api/output_formats/output_xml.cc` writes
+    it for the actions `erase` and `push_away`. It has no coordinates, tags,
+    node references or members. No other element has `visible`.
     """
 
     type: str
@@ -183,9 +185,16 @@ def parse_xml_result(text: str, header_required: bool = True) -> XmlResult:
             check_attributes(child)
             check_leaf(child, allow_text=True)
             note = child.text or ""
-        elif child.tag == "meta":
+        elif child.tag == "meta" and "id" not in child.attrib:
+            # A `meta` element with an id is a derived element, such as the
+            # result of `make meta`, and is parsed below like any other.
             if meta is not None:
                 raise XmlResultError("The element <meta> appears more than once.")
+            if elements or actions:
+                raise XmlResultError(
+                    "The element <meta> in <osm> comes after an element, "
+                    "but Overpass writes it before the body."
+                )
             check_leaf(child, allow_text=False)
             meta = dict(child.attrib)
         elif child.tag == "bounds":
@@ -280,8 +289,8 @@ def _parse_wrapped_element(wrapper: ET.Element, deleted: bool) -> Element:
 def _parse_element(node: ET.Element, deleted: bool = False) -> Element:
     """Parse a node, way, relation or derived element.
 
-    A deleted element needs `visible="false"` and has no coordinates and no
-    children. Any other element must not have `visible`.
+    A deleted element needs `visible="false"` or `visible="true"` and has no
+    coordinates and no children. Any other element must not have `visible`.
     """
     if node.tag in _READ_TYPES:
         check_attributes(
@@ -373,10 +382,12 @@ def _parse_child(
 
 
 def _check_deleted(node: ET.Element) -> None:
-    """Fail if `node` is not a bare element with `visible="false"`."""
+    """Fail if `node` is not a bare element with `visible` true or false."""
     name = f'<{node.tag} id="{node.get("id")}">'
-    if node.get("visible") != "false":
-        raise XmlResultError(f'The deleted element {name} must have visible="false".')
+    if node.get("visible") not in ("false", "true"):
+        raise XmlResultError(
+            f'The deleted element {name} must have visible="false" or visible="true".'
+        )
     if COORDINATE_ATTRIBUTES & node.attrib.keys() or len(node) > 0:
         raise XmlResultError(
             f"The deleted element {name} must have no coordinates "
