@@ -153,14 +153,14 @@ def parse_xml_result(text: str, header_required: bool = True) -> XmlResult:
     Raises:
         XmlResultError: If the text is not well-formed XML, if the root element
             is not `osm`, if it lacks `version` or `generator` and
-            `header_required` is true, if
-            `note`, `meta` or `bounds` appears twice, if `bounds` comes after an
+            `header_required` is true, if `note`, the header `meta` or `bounds`
+            appears twice, if the header `meta` or `bounds` comes after an
             element or an action, if a child of `osm` is not supported, if an
             element has an attribute or a child that the model does not carry,
             if geometry appears where Overpass never writes it or does not
-            follow the forms in `parse_derived_geometry`, if the body
-            mixes elements and actions, or if an action does not follow the
-            rules in `Action`.
+            follow the forms in `parse_derived_geometry`, if the body mixes
+            elements and actions, or if an action does not follow the rules in
+            `Action`.
     """
     try:
         root = ET.fromstring(text.strip())
