@@ -970,11 +970,12 @@ The mapping to the model is:
 | `bounds`, `center` | The bounds or the center |
 
 A coordinate must be a number with a decimal point. The parser keeps its text
-and applies the seven-decimal rule, so no precision is lost on the way. A way
-member whose `geometry` holds only `null` has no geometry in the model, because
-the XML output writes no `nd` child for it. For this case the JSON check is
-looser than the JSON text, which also tells how many nodes the way has. The
-node references of the way itself are compared.
+and applies the seven-decimal rule, so no precision is lost on the way. Each
+`null` in a `geometry` array is kept as a node without a position, so the
+number of entries is compared. This holds also for a way member that lies
+wholly outside the bounding box of `out geom`, whose `geometry` holds only
+`null`. The XML output writes no `nd` child for such a member, but the suite
+never compares XML with JSON.
 
 A key `"remark"` is a remark. The strict check does not support it and fails
 the parse, as it does for a `remark` element in XML. The interpreter
