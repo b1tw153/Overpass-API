@@ -10,7 +10,7 @@ Feature: Areas built with make-area
   those in make_area.test.cc, lines 112 to 153, and they are the same in each
   scenario.
 
-  The cases 1 to 3 call evaluate_grid, lines 41 to 100 of make_area.test.cc, for
+  The cases 1 to 3 call evaluate_grid, lines 41 to 89 of make_area.test.cc, for
   a list of grids. For each grid point, in the order of its loops, the function
   runs a coord-query and counts the areas of the result. At the first point of a
   grid with an area it also prints the whole result, the covering closed ways
@@ -35,7 +35,7 @@ Feature: Areas built with make-area
   scales of the old case, one after the other on the same database, and each
   has its own expected file.
 
-  # make_area.test.cc, lines 154 to 170 for the grids, and lines 41 to 100 for
+  # make_area.test.cc, lines 154 to 170 for the grids, and lines 41 to 89 for
   # evaluate_grid. The runner runs make_area 1 on the areas of make_area create
   # and compares standard output with expected/make_area_1/stdout.log, 1288
   # lines, and standard error with an empty file. The 56 grids of 7 scales, 8
@@ -96,7 +96,7 @@ Feature: Areas built with make-area
     And standard error is empty
     And the XML elements are the file "make-area/make_area_1_7.expected.xml"
 
-  # make_area.test.cc, lines 171 to 187 for the grids, and lines 41 to 100 for
+  # make_area.test.cc, lines 171 to 187 for the grids, and lines 41 to 89 for
   # evaluate_grid. The runner compares standard output with
   # expected/make_area_2/stdout.log, 336 lines, and standard error with an empty
   # file. The 14 grids go to one query.
@@ -132,7 +132,7 @@ Feature: Areas built with make-area
     And standard error is empty
     And the XML elements are the file "make-area/make_area_2.expected.xml"
 
-  # make_area.test.cc, lines 188 to 194 for the grids, and lines 41 to 100 for
+  # make_area.test.cc, lines 188 to 194 for the grids, and lines 41 to 89 for
   # evaluate_grid. The runner compares standard output with
   # expected/make_area_3/stdout.log, 50 lines, and standard error with an empty
   # file. The 4 grids go to one query. Two of them have one point.

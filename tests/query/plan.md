@@ -368,7 +368,7 @@ The scenarios of the old `areas` cases use the same rules. They are the
 `src/overpass_api/statements/make_area.test.cc`, lines 112 to 153, translated
 to XML with one element for each C++ statement and the same attributes. They
 build an area for each way tagged `triangle` or `shapes` and for each relation
-tagged `multpoly`. The rules are 22 lines long, so a docstring is enough.
+tagged `multpoly`. The rules are 21 lines long, so a docstring is enough.
 Reading rules from a file waits until a case needs it.
 
 ## Running queries
@@ -491,8 +491,9 @@ same steps, and the expected result has one `count` element for each point:
   the points of each grid, `<union into="printed"/>` empties the set `printed`.
   It records whether the grid has printed, as `areas_printed` does.
 - The result of `coord-query` holds the areas that contain the point and also
-  the closed ways that cover it. A run on the build showed that a point can have
-  a covering way and no area, and that the old grids count areas only. So the
+  the closed ways that cover it. A run of the query of case 1 on the build gave
+  55 points with a covering way and no area, and 612 with both. The old grids
+  count areas only, as `evaluate_grid` counts `default_->areas`. So the
   query keeps the result in the set `c` and counts the set `a`, which is the
   result without its ways. The `query` inside the `difference` writes the
   default set, which is why the result is not kept there. The `count`
