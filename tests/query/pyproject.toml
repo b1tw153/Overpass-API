@@ -5,7 +5,7 @@ description = "Gherkin tests for the results of Overpass API queries"
 requires-python = ">=3.12"
 dependencies = [
     "pytest",
-    "pytest-bdd>=8",
+    "pytest-bdd>=9,<10",
 ]
 
 [dependency-groups]

@@ -410,7 +410,7 @@ dev = [
 [package.metadata]
 requires-dist = [
     { name = "pytest" },
-    { name = "pytest-bdd", specifier = ">=8" },
+    { name = "pytest-bdd", specifier = ">=9,<10" },
 ]
 
 [package.metadata.requires-dev]

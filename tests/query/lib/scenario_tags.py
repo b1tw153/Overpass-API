@@ -7,6 +7,7 @@ from pathlib import Path
 
 import pytest
 from pytest_bdd.gherkin_parser import Child, get_gherkin_document
+from pytest_bdd.parser import Step
 from pytest_bdd.scenario import scenario_wrapper_template_registry
 
 _ID = re.compile(r"id:(?P<value>Q\d{4})")
@@ -82,8 +83,8 @@ def source_of(function: Callable[..., object]) -> ScenarioSource | None:
     """Return where the scenario of a test function is defined, or None if unknown.
 
     This reads the registry `scenario_wrapper_template_registry` of pytest-bdd,
-    which is not public API. It was checked against pytest-bdd 9.0.1. This is
-    the only place in the suite that reads it.
+    which is not public API. It was checked against pytest-bdd 9.0.1. This
+    module is the only place in the suite that reads it.
     """
     template = scenario_wrapper_template_registry.get(function)
     if template is None:
@@ -94,6 +95,18 @@ def source_of(function: Callable[..., object]) -> ScenarioSource | None:
         return None
     features_dir = Path(absolute.removesuffix(feature.rel_filename))
     return ScenarioSource(Path(absolute), features_dir, template.name)
+
+
+def steps_of(function: Callable[..., object]) -> list[Step] | None:
+    """Return the parsed steps of the scenario of a test function, or None.
+
+    The steps include those of the background. Like `source_of`, this reads
+    the registry `scenario_wrapper_template_registry` of pytest-bdd.
+    """
+    template = scenario_wrapper_template_registry.get(function)
+    if template is None:
+        return None
+    return list(template.steps)
 
 
 def describe_scenario(function: Callable[..., object]) -> str:

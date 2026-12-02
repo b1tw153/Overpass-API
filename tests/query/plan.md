@@ -50,11 +50,14 @@ starts with a keyword:
 `And` and `But` continue the previous kind of step. Scenarios are grouped in
 files with the extension `.feature`.
 
-The runner is pytest-bdd, version 8 or later. pytest-bdd is a plugin for pytest,
+The runner is pytest-bdd, version 9. pytest-bdd is a plugin for pytest,
 the standard Python test runner. It turns each scenario into a pytest test.
 Step definitions are Python functions that carry out each step. Version 8 is
 the first version that supports tables and multi-line text in steps. This suite
-depends on both.
+depends on both. The suite also reads two registries of pytest-bdd that are not
+public API, in `lib/scenario_tags.py` and `lib/automatic_markers.py`. They were
+checked against version 9.0.1, so the version is pinned below 10. Collection
+fails with a message if they no longer give a scenario its steps.
 
 We chose pytest-bdd over behave, the other common Python runner for Gherkin.
 pytest-bdd gives us pytest's test selection, fixtures, command-line options,
