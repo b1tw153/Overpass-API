@@ -86,6 +86,7 @@ The suite lives in the fork at `tests/query/`.
 | `tools/` | Scripts that write files of the suite from the old suite, such as the queries and expected results of the old `areas` cases. They are checked like the other code |
 | `lib/` | Support code: the query runner, the database builder, the output parsers and the comparison. It holds no Gherkin |
 | `known-failures/` | Lists of test cases that are known to fail |
+| `summary.md` | An introduction to the suite and a comparison with the old suite, for maintainers new to it |
 | `coverage.md` | A measurement of the code that the old `statements` runner executes at data sizes 40, 200 and 2000 |
 | `briefs/` | The brief of each migration step, kept as a record of what each implementer was asked to do |
 
