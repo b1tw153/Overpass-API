@@ -5,7 +5,7 @@ import xml.etree.ElementTree as ET
 from dataclasses import dataclass
 from pathlib import Path
 
-from lib.osm3s import run_osm3s_query_clone
+from lib.osm3s import run_osm3s_query_clone, run_osm3s_query_rules
 from lib.run_record import Outcome, RunRecord
 from lib.runner import RunLimits, run_binary
 from lib.standard_error import normalize_stderr
@@ -201,6 +201,40 @@ def create_empty_area_files(database: Database) -> None:
         if path.exists():
             raise DatabaseBuildError(f"The area file {path} exists already.")
         path.touch()
+
+
+def build_areas(
+    bin_dir: Path,
+    database: Database,
+    rules: str,
+    limits: RunLimits | None = None,
+) -> None:
+    """Build the areas of `database` from `rules` with `osm3s_query --rules`.
+
+    The run must complete, and its standard error must hold nothing once
+    remarks are removed. Otherwise a broken area build could be mistaken for a
+    wrong query result.
+
+    Args:
+        bin_dir: The directory that holds `bin/osm3s_query`.
+        database: The database whose areas are built.
+        rules: The rules, as an XML query with `make-area` statements.
+        limits: The time and output limits of the run. The defaults apply if
+            None.
+
+    Raises:
+        DatabaseBuildError: If the run does not complete or its standard error
+            holds more than remarks. The message holds the rules and the
+            diagnosis of the run.
+    """
+    record = run_osm3s_query_rules(bin_dir, database.path, rules, limits)
+    if record.outcome is Outcome.COMPLETED and not normalize_stderr(record.stderr):
+        return
+    raise DatabaseBuildError(
+        "osm3s_query failed to build the areas. The run must complete with an "
+        f"empty standard error, remarks aside.\n{record.diagnosis()}\n"
+        f"Rules:\n{rules}"
+    )
 
 
 def apply_change(

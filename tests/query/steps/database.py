@@ -9,6 +9,7 @@ from lib.database import (
     Database,
     DatabaseType,
     apply_change,
+    build_areas,
     build_database,
     clone_database,
     clone_database_cleanly,
@@ -63,6 +64,14 @@ def the_imports_have_no_database_timestamp(run_settings: RunSettings) -> None:
 @given("an empty area database")
 def an_empty_area_database(database: Database) -> None:
     create_empty_area_files(database)
+
+
+@given("the areas built from the rules")
+@when("the areas built from the rules")
+def the_areas_built_from_the_rules(
+    bin_dir: Path, database: Database, run_settings: RunSettings, docstring: str
+) -> None:
+    build_areas(bin_dir, database, docstring, run_settings.start_run())
 
 
 _CHANGE_FROM_GENERATOR = parsers.re(

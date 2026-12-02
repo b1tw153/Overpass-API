@@ -135,6 +135,34 @@ def run_osm3s_query(
     return classify_osm3s_query(record)
 
 
+def run_osm3s_query_rules(
+    bin_dir: Path,
+    db_dir: Path,
+    rules: str,
+    limits: RunLimits | None = None,
+) -> RunRecord:
+    """Run `osm3s_query --rules` on the database in `db_dir` with `rules` on stdin.
+
+    The program is run with `--db-dir` and `--rules` and no other option, so
+    that it builds the areas in the database directory without a dispatcher.
+
+    Args:
+        bin_dir: The directory that holds `bin/osm3s_query`.
+        db_dir: The database directory.
+        rules: The rules, as an XML query with `make-area` statements.
+        limits: The time and output limits. The defaults apply if None.
+
+    Returns:
+        The run record, classified by `classify_osm3s_query`.
+    """
+    command = [
+        str(bin_dir / "bin" / "osm3s_query"),
+        f"--db-dir={db_dir}/",
+        "--rules",
+    ]
+    return classify_osm3s_query(run_binary(command, rules, limits))
+
+
 def run_osm3s_query_clone(
     bin_dir: Path,
     db_dir: Path,
