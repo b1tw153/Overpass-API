@@ -4,6 +4,9 @@ The geometry is a bounding box (`bounds`), a center, and the positions of
 nodes on `nd` children and on relation members. The parsers check that each
 part appears only where Overpass writes it, and they read every coordinate
 with the rule of `normalize_coordinate`.
+
+A derived element has a different geometry: a tree of groups, vertices,
+linestrings and points. `parse_derived_geometry` reads it.
 """
 
 import xml.etree.ElementTree as ET
@@ -53,6 +56,45 @@ class Member:
     role: str
     position: Position | None = None
     geometry: tuple[Position | None, ...] = ()
+
+
+@dataclass(frozen=True)
+class GeometryPoint:
+    """A geometry that is one `point`."""
+
+    position: Position
+
+
+@dataclass(frozen=True)
+class GeometryLine:
+    """A geometry that is a line: `vertex` children in order."""
+
+    vertices: tuple[Position, ...]
+
+
+@dataclass(frozen=True)
+class GeometryLines:
+    """A geometry that is a set of lines: `linestring` children in order."""
+
+    lines: tuple[GeometryLine, ...]
+
+
+@dataclass(frozen=True)
+class GeometryCollection:
+    """A geometry that is a collection: `group` children in order.
+
+    Each group holds one geometry. A group without children gives an empty
+    collection.
+    """
+
+    components: tuple["DerivedGeometry", ...]
+
+
+DerivedGeometry = GeometryPoint | GeometryLine | GeometryLines | GeometryCollection
+"""The geometry of a derived element, or of one `group` inside it."""
+
+GEOMETRY_TAGS = frozenset({"group", "vertex", "linestring", "point"})
+"""The children that make up the geometry of a derived element."""
 
 
 @dataclass
@@ -178,3 +220,95 @@ def parse_optional_position(node: ET.Element) -> Position | None:
     if "lat" not in node.attrib and "lon" not in node.attrib:
         return None
     return parse_position(node)
+
+
+def parse_derived_geometry(
+    where: str, children: list[ET.Element]
+) -> DerivedGeometry | None:
+    """Read the geometry children of a derived element or of a `group`.
+
+    The children are all of one form: `group` elements, `vertex` elements,
+    `linestring` elements or exactly one `point`. A `group` is read in the same
+    way, so groups can nest.
+
+    Args:
+        where: Names the parent in error messages, such as `<trace id="2">`.
+        children: The geometry children of the parent, in order.
+
+    Returns:
+        None if there are no children. A group without children is the empty
+        collection, which the caller gets from this function for a group.
+
+    Raises:
+        XmlResultError: If the children are of two forms, if there is more than
+            one `point`, if a child has an attribute or content that its form
+            does not allow, or if a `linestring` holds anything but `vertex`
+            elements. The message names the parent and the child.
+    """
+    if not children:
+        return None
+    tags = {child.tag for child in children}
+    if len(tags) > 1:
+        names = " and ".join(f"<{tag}>" for tag in sorted(tags))
+        raise XmlResultError(
+            f"The element {where} holds {names} side by side, "
+            "but Overpass writes children of one form."
+        )
+    tag = children[0].tag
+    if tag == "point":
+        if len(children) > 1:
+            raise XmlResultError(
+                f"The element {where} holds {len(children)} <point> children, "
+                "but Overpass writes one."
+            )
+        return GeometryPoint(_read_vertex(children[0], where))
+    if tag == "vertex":
+        return GeometryLine(tuple(_read_vertex(child, where) for child in children))
+    if tag == "linestring":
+        return GeometryLines(
+            tuple(_read_linestring(child, where) for child in children)
+        )
+    return GeometryCollection(tuple(_read_group(child, where) for child in children))
+
+
+def _read_vertex(node: ET.Element, where: str) -> Position:
+    """Read a `point` or `vertex`: a leaf with exactly `lat` and `lon`."""
+    if set(node.attrib) != {"lat", "lon"}:
+        found = ", ".join(sorted(node.attrib)) or "none"
+        raise XmlResultError(
+            f"The element <{node.tag}> in {where} must have the attributes "
+            f"lat and lon and no others, but it has: {found}."
+        )
+    check_leaf(node, allow_text=False)
+    return parse_position(node)
+
+
+def _read_linestring(node: ET.Element, where: str) -> GeometryLine:
+    """Read a `linestring`, which holds only `vertex` elements."""
+    _check_no_attributes(node, where)
+    check_wrapper(node)
+    for child in node:
+        if child.tag != "vertex":
+            raise XmlResultError(
+                f"The element <linestring> in {where} holds <{child.tag}>, "
+                "but a linestring holds only <vertex> children."
+            )
+    geometry = parse_derived_geometry(f"<linestring> in {where}", list(node))
+    return geometry if isinstance(geometry, GeometryLine) else GeometryLine(())
+
+
+def _read_group(node: ET.Element, where: str) -> DerivedGeometry:
+    """Read a `group`, which holds one geometry or nothing."""
+    _check_no_attributes(node, where)
+    check_wrapper(node)
+    geometry = parse_derived_geometry(f"<group> in {where}", list(node))
+    return GeometryCollection(()) if geometry is None else geometry
+
+
+def _check_no_attributes(node: ET.Element, where: str) -> None:
+    """Fail if `node` has an attribute."""
+    if node.attrib:
+        raise XmlResultError(
+            f"The element <{node.tag}> in {where} has the attribute "
+            f"{sorted(node.attrib)[0]}, but it has no attributes."
+        )

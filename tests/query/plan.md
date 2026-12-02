@@ -839,6 +839,30 @@ derived elements in the order the query creates them, so their order is checked
 like that of any other element. The derived-element scenarios test this
 behavior. The suite's own tests check that the comparison handles duplicates.
 
+A derived element can also have a geometry, which `make` builds from the
+`geometry` property and `print geometry="full"` writes as child elements before
+the tags. A geometry is exactly one of four forms, and all children of one
+parent have the same form:
+
+| Form | Children |
+| - | - |
+| A collection | one `group` for each component, each holding one geometry |
+| A line | `vertex` elements |
+| A set of lines | `linestring` elements, each holding `vertex` elements |
+| A point | one `point` |
+
+A `group` is read like the derived element itself, so it can hold groups,
+vertices, linestrings or a point. A `group` without children is an empty
+collection. Positions follow the seven-decimal rule above. The parser rejects a
+geometry child of a `node`, a `way` or a `relation`, a child in a place the
+format does not allow, children of two forms side by side, a geometry after the
+first tag, and an attribute other than `lat` and `lon` on a `point` or `vertex`.
+The comparison checks the geometry as one part of the element, in order at every
+level. The report names the first place where the expected and the actual
+geometry differ, with its path, such as `geometry: linestring 1, vertex 3`. If
+the shapes differ, it names the first place where they part, such as a missing
+vertex or a point in place of a line.
+
 ### Header fields
 
 The output of a query starts with header fields. In XML these are the `version`

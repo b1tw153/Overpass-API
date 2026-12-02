@@ -4,7 +4,16 @@ from collections import defaultdict
 from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass, fields
 
-from lib.xml_geometry import Bounds, Member, Position
+from lib.xml_geometry import (
+    Bounds,
+    DerivedGeometry,
+    GeometryCollection,
+    GeometryLine,
+    GeometryLines,
+    GeometryPoint,
+    Member,
+    Position,
+)
 from lib.xml_result import Action, Element, Header, XmlResult
 
 REPORT_LINE_LIMIT = 20
@@ -282,6 +291,8 @@ def _element_changes(expected: Element, actual: Element) -> str:
             parts.append(
                 f"{name}: expected {_describe(wanted)}, got {_describe(found)}."
             )
+    if expected.geometry != actual.geometry:
+        parts.append(f"{_geometry_difference(expected.geometry, actual.geometry)}.")
     parts += _position_lines(
         _node_position_changes(expected, actual)
         + _member_geometry_changes(expected.members, actual.members)
@@ -444,3 +455,101 @@ def _cut(text: str) -> str:
     if len(text) <= VALUE_LIMIT:
         return text
     return f"{text[:VALUE_LIMIT]}... ({len(text) - VALUE_LIMIT} more characters)"
+
+
+def _geometry_difference(
+    expected: DerivedGeometry | None, actual: DerivedGeometry | None
+) -> str:
+    """Describe the first place where two different geometries part.
+
+    The geometries must differ. The text starts with `geometry:` and names the
+    path to the place, such as `linestring 1, vertex 3`.
+    """
+    difference = _geometry_step(expected, actual, [])
+    if difference is None:
+        raise ValueError("The geometries do not differ.")
+    return difference
+
+
+def _geometry_step(
+    expected: DerivedGeometry | None,
+    actual: DerivedGeometry | None,
+    path: list[str],
+) -> str | None:
+    """Return the first difference below `path`, or None if there is none."""
+    if expected is None or actual is None or type(expected) is not type(actual):
+        return (
+            f"{_geometry_place(path)}: expected {_geometry_form(expected)}, "
+            f"got {_geometry_form(actual)}"
+        )
+    if isinstance(expected, GeometryPoint) and isinstance(actual, GeometryPoint):
+        if expected == actual:
+            return None
+        return (
+            f"{_geometry_place([*path, 'point'])}: "
+            f"expected {_describe(expected.position)}, "
+            f"got {_describe(actual.position)}"
+        )
+    if isinstance(expected, GeometryLine) and isinstance(actual, GeometryLine):
+        return _item_step("vertex", expected.vertices, actual.vertices, path)
+    if isinstance(expected, GeometryLines) and isinstance(actual, GeometryLines):
+        return _item_step("linestring", expected.lines, actual.lines, path)
+    if isinstance(expected, GeometryCollection) and isinstance(
+        actual, GeometryCollection
+    ):
+        return _item_step("group", expected.components, actual.components, path)
+    raise TypeError("Unknown geometry form.")
+
+
+def _item_step(
+    noun: str,
+    expected: tuple[Position, ...]
+    | tuple[GeometryLine, ...]
+    | tuple[DerivedGeometry, ...],
+    actual: tuple[Position, ...]
+    | tuple[GeometryLine, ...]
+    | tuple[DerivedGeometry, ...],
+    path: list[str],
+) -> str | None:
+    """Compare the items of a list in order, then their number."""
+    for number, (wanted, found) in enumerate(
+        zip(expected, actual, strict=False), start=1
+    ):
+        if wanted == found:
+            continue
+        here = [*path, f"{noun} {number}"]
+        if isinstance(wanted, Position) and isinstance(found, Position):
+            return (
+                f"{_geometry_place(here)}: expected {_describe(wanted)}, "
+                f"got {_describe(found)}"
+            )
+        if isinstance(wanted, Position) or isinstance(found, Position):
+            raise TypeError("A list of geometry items mixes positions and geometries.")
+        return _geometry_step(wanted, found, here)
+    if len(expected) == len(actual):
+        return None
+    shortest = min(len(expected), len(actual))
+    plural = "vertices" if noun == "vertex" else f"{noun}s"
+    which = "missing" if len(expected) > len(actual) else "extra"
+    return (
+        f"{_geometry_place(path)}: expected {len(expected)} {plural}, "
+        f"got {len(actual)}, so {noun} {shortest + 1} is {which}"
+    )
+
+
+def _geometry_place(path: list[str]) -> str:
+    """Write `geometry` followed by the path to a place in it."""
+    return f"geometry: {', '.join(path)}" if path else "geometry"
+
+
+def _geometry_form(geometry: DerivedGeometry | None) -> str:
+    """Name the form of a geometry in plain words."""
+    if geometry is None:
+        return "no geometry"
+    if isinstance(geometry, GeometryPoint):
+        return "a point"
+    if isinstance(geometry, GeometryLine):
+        return f"a line of {len(geometry.vertices)} vertices"
+    if isinstance(geometry, GeometryLines):
+        return f"{len(geometry.lines)} linestrings"
+    return f"{len(geometry.components)} groups"
