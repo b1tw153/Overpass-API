@@ -41,27 +41,42 @@ build where you need to.
 </trace>
 ```
 
-- `point` is one position.
-- `vertex` is a position inside a line. A line is either the derived element
-  itself, as in `make-linestring`, or a `linestring`.
-- `linestring` holds `vertex` elements.
-- `group` holds `point`, `linestring` or `group` elements.
+The function `print_geometry` in
+`src/overpass_api/output_formats/output_xml.cc`, lines 191 to 290, writes the
+geometry. Unconfirmed, from reading: a geometry is exactly one of these four
+forms, and the function recurses for the first:
 
-A derived element can have both tags and a geometry. Find out from the expected
-results and the output code in which order Overpass writes them.
+| Form | XML children |
+| - | - |
+| A collection | one `group` for each component, each holding one geometry |
+| A line | `vertex` elements |
+| A set of lines | `linestring` elements, each holding `vertex` elements |
+| A point | one `point` |
+
+So the children of a derived element, and of a `group`, are all of one form:
+groups, vertices, linestrings or one point. A `group` can hold bare `vertex`
+elements, as in cases 110 and 116 to 118. A component that is empty gives an
+empty `group`. The same function can also write `bounds` or `center` children
+in other output modes. No case of step 6f3 has them, so they are out of scope.
+
+`Output_XML::print_item` writes the geometry before the tags. No expected
+result of step 6f3 has both, so this order cannot be checked by a case.
 
 ## Part 1: the framework
 
 1. **Parsing.** In `lib/xml_result.py`, let a derived element, any type other
    than `node`, `way` and `relation`, hold one geometry, read as a tree of the
-   four forms above. Positions go through the existing position parser, so
+   four forms above. The geometry comes before the tags. Positions go through the existing position parser, so
    `51.25` and `51.2500000` parse alike, as for nodes. The model of the
    geometry goes where the other geometry types are, in `lib/xml_geometry.py`,
    unless `CODING.md` says otherwise.
 2. **Strictness.** An unknown child still raises an error, as does a geometry
    child of a `node`, a `way` or a `relation`, and a child in a place the format
-   does not allow, such as a `vertex` inside a `group`. Name the element and the
-   child in the message, as the existing errors do.
+   does not allow, such as a `point` inside a `linestring`, or children of two
+   forms side by side, such as a `vertex` next to a `group`. Name the element
+   and the child in the message, as the existing errors do. Check the
+   attributes of the geometry children, since `check_attributes` does not
+   cover them.
 3. **Comparison.** In `lib/differences.py`, compare the geometry as one part of
    the element, like `bounds` and `center`. Order counts at every level. Report
    a difference at the first place where the expected and actual geometry
@@ -102,8 +117,8 @@ put it in `features/derived/make-geometry-statements.feature`.
    changes, made in a scratch copy of a 6f3 scenario's query: one changed
    coordinate of a `vertex`, one vertex removed, a point in place of a line,
    and one `linestring` of a polygon removed. Show the messages.
-3. Show the parse errors for a `vertex` inside a `group` and a `point` inside a
-   `way`, by parsing a short text in a one-off script. Do not add it to the
+3. Show the parse errors for a `point` inside a `linestring`, a `vertex` next
+   to a `group`, and a `point` inside a `way`, by parsing a short text in a one-off script. Do not add it to the
    repository.
 4. The proof of brief 6f3, items 3 to 5.
 
