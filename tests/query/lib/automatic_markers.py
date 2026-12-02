@@ -78,7 +78,6 @@ STEP_MARKERS: dict[str, StepMarkers] = {
     "steps.database.the_imports_have_no_database_timestamp": _NONE,
     "steps.database.an_empty_area_database": _NONE,
     "steps.database.the_areas_built_from_the_rules": _NONE,
-    "steps.database.the_change": _NONE,
     "steps.database.the_change_generated_by": _NONE,
     "steps.database.the_change_from_the_file": _NONE,
     "steps.database.a_dispatcher_for_the_database": _NONE,
@@ -94,13 +93,11 @@ STEP_MARKERS: dict[str, StepMarkers] = {
     ),
     "steps.query.run_query_with_the_interpreter": _INTERPRETER,
     # Steps that set the run limits.
-    "steps.limits.each_run_may_take_up_to": _NONE,
     "steps.limits.the_standard_output_of_each_run_is_discarded": _NONE,
     # Steps that check a result without a format of its own.
     "steps.query.the_query_completes": _NONE,
     "steps.query.the_query_fails_statically": _NONE,
     "steps.query.the_query_fails_at_runtime": _NONE,
-    "steps.query.the_query_completes_with_a_runtime_error": _NONE,
     "steps.standard_error.standard_error_is": _NONE,
     "steps.standard_error.standard_error_is_empty": _NONE,
     "steps.standard_error.standard_error_is_the_file": _NONE,

@@ -12,15 +12,16 @@ def _describe_runs(count: int) -> str:
 
 
 class RunSettingsError(Exception):
-    """A scenario sets a limit in a way that is not allowed."""
+    """A scenario changes its run settings in a way that is not allowed."""
 
 
 class RunSettings:
     """The run limits of one scenario and the count of its runs.
 
     A scenario starts with the default limits. Each call of `start_run` counts a
-    run, and from then on the time limit can no longer change. The only way to
-    get the limits for a run is `start_run`, so no run escapes the count.
+    run, and from then on the database timestamp can no longer be dropped. The
+    only way to get the limits for a run is `start_run`, so no run escapes the
+    count.
     """
 
     def __init__(self, limits: RunLimits) -> None:
@@ -28,26 +29,6 @@ class RunSettings:
         self._limits = limits
         self._runs_started = 0
         self._database_timestamp: str | None = DATABASE_TIMESTAMP
-
-    def set_time_limit(self, seconds: float) -> None:
-        """Set the time limit of every later run in the scenario.
-
-        Raises:
-            RunSettingsError: If `seconds` is not positive, or if a binary has
-                already run in the scenario.
-        """
-        if not seconds > 0:
-            raise RunSettingsError(
-                f"The time limit must be a positive number of seconds, not {seconds}."
-            )
-        if self._runs_started > 0:
-            raise RunSettingsError(
-                "The step that sets the time limit must come before every step "
-                "that runs a binary, but "
-                f"{_describe_runs(self._runs_started)} already happened in this "
-                "scenario."
-            )
-        self._limits = dataclasses.replace(self._limits, time_seconds=seconds)
 
     @property
     def database_timestamp(self) -> str | None:

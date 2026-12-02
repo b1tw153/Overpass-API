@@ -100,8 +100,8 @@ Design work starts as a discussion. Do not change files until the user asks.
 ### Stay consistent with earlier decisions
 
 - A new mechanism should follow the patterns already chosen. For example, run
-  conditions such as request headers are Gherkin steps, so a time limit is a
-  step too, not a tag.
+  conditions such as discarding the standard output are Gherkin steps, so a new
+  run condition is a step too, not a tag.
 - If there is a reason to break a pattern, state it.
 
 ### Keep the plan current
