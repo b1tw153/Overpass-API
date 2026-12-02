@@ -1022,6 +1022,12 @@ is empty in both.
 `make_74`. The generator writes the same expected result for each pair. Each
 pair becomes one scenario with two `@old` tags, which `plan.md` allows.
 
+The case `make_7` calls `count_test` with the ID 0. The program passes 0 to the
+way and relation id-queries, and 0 plus the node offset to the node id-query.
+`osm3s_query` rejects the ID 0 with a static error, while the program ignores
+static errors. Step 6f1 gives the ID 100000 to the way and relation
+id-queries. No way or relation has either ID, so the set is the same.
+
 | Case | Old test |
 | - | - |
 | 1 | `attribute_test("_", "one");` |
