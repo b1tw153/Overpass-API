@@ -39,6 +39,7 @@ def run_query_with_osm3s_query(
     parsers.re(
         r'I run the query from the file "(?P<name>[^"]+)" with osm3s_query'
         rf"(?: (?P<option>{_OPTION_PATTERN}))?"
+        r"(?:, preceded by the line '(?P<line>[^']*)')?"
     ),
     target_fixture="run_record",
 )
@@ -49,8 +50,11 @@ def run_query_from_the_file_with_osm3s_query(
     run_settings: RunSettings,
     name: str,
     option: str | None = None,
+    line: str | None = None,
 ) -> RunRecord:
     query = read_scenario_file(request.node.obj, name, "query")
+    if line is not None:
+        query = f"{line}\n{query}"
     return run_osm3s_query(
         bin_dir, database.path, query, run_settings.start_run(), option
     )

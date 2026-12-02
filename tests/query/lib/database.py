@@ -5,8 +5,10 @@ import xml.etree.ElementTree as ET
 from dataclasses import dataclass
 from pathlib import Path
 
-from lib.run_record import Outcome
+from lib.osm3s import run_osm3s_query_clone
+from lib.run_record import Outcome, RunRecord
 from lib.runner import RunLimits, run_binary
+from lib.standard_error import normalize_stderr
 
 DATABASE_TIMESTAMP = "mock-up-init"
 """The default `--version` value of every import and change.
@@ -98,6 +100,70 @@ def build_database(
         "update_database failed to import the starting data.",
     )
     return database
+
+
+def clone_database(
+    bin_dir: Path,
+    database: Database,
+    clone_dir: Path,
+    limits: RunLimits | None = None,
+) -> RunRecord:
+    """Clone `database` into the new directory `clone_dir` with `osm3s_query`.
+
+    If the run completes, `database` then points to the clone, so that later
+    runs use it. If it does not, `database` stays as it was.
+
+    Args:
+        bin_dir: The directory that holds `bin/osm3s_query`.
+        database: The database to clone.
+        clone_dir: The directory of the clone. It must not exist yet.
+        limits: The time and output limits of the run. The defaults apply if
+            None.
+
+    Returns:
+        The record of the run.
+
+    Raises:
+        DatabaseBuildError: If `clone_dir` exists already or cannot be created.
+    """
+    try:
+        clone_dir.mkdir(parents=True)
+    except OSError as error:
+        raise DatabaseBuildError(
+            f"The directory {clone_dir} for the clone cannot be created. {error}"
+        ) from error
+    record = run_osm3s_query_clone(bin_dir, database.path, clone_dir, limits)
+    if record.outcome is Outcome.COMPLETED:
+        database.path = clone_dir
+    return record
+
+
+def clone_database_cleanly(
+    bin_dir: Path,
+    database: Database,
+    clone_dir: Path,
+    limits: RunLimits | None = None,
+) -> None:
+    """Clone `database` as `clone_database` does and require a clean run.
+
+    The run must complete, and its standard error must hold nothing once
+    remarks are removed.
+
+    Raises:
+        DatabaseBuildError: If the run does not complete, if its standard error
+            holds more than remarks, or for the reasons of `clone_database`.
+            The message holds the diagnosis of the run, and `database` stays as
+            it was.
+    """
+    original_path = database.path
+    record = clone_database(bin_dir, database, clone_dir, limits)
+    if record.outcome is Outcome.COMPLETED and not normalize_stderr(record.stderr):
+        return
+    database.path = original_path
+    raise DatabaseBuildError(
+        "osm3s_query failed to clone the database. The run must complete with "
+        f"an empty standard error, remarks aside.\n{record.diagnosis()}"
+    )
 
 
 AREA_FILES = ("area_tags_local.bin", "area_blocks.bin")
