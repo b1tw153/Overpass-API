@@ -154,6 +154,7 @@ dispatcher_client_server()
   pushd "run/${EXEC}_s$1/" >/dev/null
   rm -f *
   $BASEDIR/test-bin/test_dispatcher server_3 &
+  sleep 1
   popd >/dev/null
 
   date +%T
@@ -170,6 +171,7 @@ dispatcher_two_clients()
   pushd "run/${EXEC}_s$1/" >/dev/null
   rm -f *
   $BASEDIR/test-bin/test_dispatcher server_10 &
+  sleep 1
   popd >/dev/null
 
   date +%T
