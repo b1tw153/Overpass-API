@@ -18,6 +18,9 @@ XML_CONTENT_TYPE = "application/osm3s+xml"
 JSON_CONTENT_TYPE = "application/json"
 """The `Content-type` of a result in JSON."""
 
+CSV_CONTENT_TYPE = "text/csv"
+"""The `Content-type` of a result in CSV."""
+
 _XML_REMARK = re.compile(r"<remark>")
 """The start of a remark element. Text and attribute values never hold a `<`."""
 
@@ -75,8 +78,10 @@ def classify_interpreter(record: RunRecord) -> RunRecord:
       JSON object with the key `remark`: `COMPLETED_WITH_RUNTIME_ERROR`. An
       object without it: `COMPLETED`. A body that is not a JSON object:
       `UNCLASSIFIED`.
+    - No `Status` header and `Content-type: text/csv`: `COMPLETED`, because CSV
+      has no remarks. The body is not read.
     - No `Status` header and another content type: `UNCLASSIFIED`, because the
-      suite has no rule for the remarks of that format yet.
+      suite has no rule for the remarks of that format.
 
     The stop reason of an unclassified record lists the evidence.
 
@@ -133,11 +138,14 @@ def _classify_by_remarks(record: RunRecord, response: CgiResponse) -> RunRecord:
         if not isinstance(document, dict):
             return _unclassified(record, "The JSON body is not an object.")
         has_remark = "remark" in document
+    elif content_types == [CSV_CONTENT_TYPE]:
+        has_remark = False
     else:
         return _unclassified(
             record,
-            f"The Content-type is {content_types}. The suite can find remarks "
-            f"only in a body of the type {XML_CONTENT_TYPE} or {JSON_CONTENT_TYPE}.",
+            f"The Content-type is {content_types}. The suite knows the remarks "
+            f"of the types {XML_CONTENT_TYPE}, {JSON_CONTENT_TYPE} and "
+            f"{CSV_CONTENT_TYPE}.",
         )
     outcome = Outcome.COMPLETED_WITH_RUNTIME_ERROR if has_remark else Outcome.COMPLETED
     return dataclasses.replace(record, outcome=outcome)

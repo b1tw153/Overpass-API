@@ -45,24 +45,26 @@ def split_cgi_output(text: str) -> CgiResponse:
     return CgiResponse(header_text, tuple(headers), body)
 
 
-def body_of_generated_output(generated: str, record: RunRecord) -> str:
-    """Return the part of generated expected text that a run's result is compared to.
+def body_of_expected_output(expected: str, record: RunRecord) -> str:
+    """Return the part of expected text that a run's result is compared to.
 
-    The old generator for interpreter results writes the CGI headers first. If
-    the run is an interpreter run, the headers are split off, and the body is
-    returned. Another run has no headers, and the text is returned unchanged.
+    Expected text from a generator or a file may be the whole old output. The
+    old generator for interpreter results writes the CGI headers first, and so
+    do the old expected files. If the run is an interpreter run, the headers
+    are split off, and the body is returned. Another run has no headers, and
+    the text is returned unchanged.
 
     Raises:
-        CgiError: If the run has CGI headers and the generated text does not
+        CgiError: If the run has CGI headers and the expected text does not
             start with a block of them.
     """
     if record.cgi is None:
-        return generated
+        return expected
     try:
-        return split_cgi_output(generated).body
+        return split_cgi_output(expected).body
     except CgiError as error:
         raise CgiError(
-            f"The generated expected output must start with CGI headers, as the "
+            f"The expected output must start with CGI headers, as the "
             f"interpreter's output does. {error}"
         ) from error
 

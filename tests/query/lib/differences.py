@@ -364,7 +364,7 @@ def _member_identity(member: Member) -> tuple[str, int, str]:
 def _describe_members(members: list[Member]) -> str:
     """Write members as `[node 4 role "stop", way 10 role "route"]`."""
     names = [f'{m.type} {m.ref} role "{m.role}"' for m in members]
-    return _cut(f"[{', '.join(names)}]")
+    return cut_value(f"[{', '.join(names)}]")
 
 
 def _member_identities(members: list[Member]) -> list[tuple[str, int, str]]:
@@ -448,10 +448,10 @@ def _attribute_value(attributes: dict[str, str], name: str) -> str:
 
 def _short(value: object) -> str:
     """Write a value with `repr`, cut after `VALUE_LIMIT` characters."""
-    return _cut(repr(value))
+    return cut_value(repr(value))
 
 
-def _cut(text: str) -> str:
+def cut_value(text: str) -> str:
     """Cut `text` after `VALUE_LIMIT` characters and count what is left out."""
     if len(text) <= VALUE_LIMIT:
         return text
