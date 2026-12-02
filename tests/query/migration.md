@@ -642,7 +642,9 @@ Some programs do more than run statements:
 
 - `print_5` prints in quadtile order. The runner keeps only the lines that start
   with two spaces and `<`, and sorts them, so the old case checks neither the
-  order nor the child elements. The new case checks both.
+  order nor the child elements. The new case checks the child elements but
+  not the order, because no generator writes the quadtile order, as
+  "Comparison by meaning" in `design.md` describes.
 - Many `query` cases run the query twice, once directly and once through a
   named set, and print `Sets "_" and "b" differ` if the results differ. The
   generator never prints that line, so the old case fails if the two differ.
