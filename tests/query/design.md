@@ -1528,10 +1528,12 @@ A new scenario goes into the suite as follows.
    directory of that feature. The directory must be one of those in
    "Automatic markers". Data and expected files that a scenario reads go
    beside its feature file.
-2. Give the scenario an ID. The next free ID is one above the highest ID in
-   `features/`. Find it with
-   `grep -rhoE '@id:Q[0-9]{4}' features | sort | tail -1`. An ID is never
-   reused, even for a scenario that was deleted, so do not fill gaps.
+2. Give the scenario an ID. The next free ID is one above the highest ID
+   that was ever used. An ID is never reused, even for a scenario that was
+   deleted, so do not fill gaps. Deleted scenarios may have had the highest
+   IDs, so check the history of the feature files as well as
+   `grep -rhoE '@id:Q[0-9]{4}' features | sort | tail -1`. When the suite was
+   added, the highest ID was Q0690, and Q0022 and Q0049 were not in use.
 3. Add the tags from "Tags and markers". A scenario has exactly one `@id`. A
    bug-fix scenario has an `@issue` tag with the number of its issue. A new
    scenario has no `@old` tag. `@slow` marks a long scenario. No other tag is
@@ -1545,7 +1547,7 @@ A new scenario goes into the suite as follows.
 Collection fails in these cases, and the message names the scenario or the
 file:
 
-- A scenario has no `@id`, or two scenarios share one.
+- A scenario has no `@id` or more than one, or two scenarios share one.
 - A tag is not one of the four that the suite allows.
 - Two scenarios in one feature file have the same title.
 - A feature file is outside the directories of the marker table.
@@ -1568,8 +1570,8 @@ uv run pytest --bin-dir=<install directory> -m "attic and not slow"
 
 pytest-bdd names each test after the title of its scenario: lower case, with
 underscores for spaces and without punctuation such as the hyphen of
-`id-query`. The ID is not part of the name. `uv run pytest --collect-only -q`
-lists the names. The first command runs one test, and the second runs every
+`id-query`. The ID is not part of the name. `uv run pytest --bin-dir=<install directory> --collect-only -q` lists
+the names. The first command runs one test, and the second runs every
 test whose name contains the text.
 
 ## Future work
