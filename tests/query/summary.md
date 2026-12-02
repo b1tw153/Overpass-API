@@ -4,7 +4,7 @@ This document introduces the query results test suite in `tests/query/` and
 compares it with the old test suite that it replaces in CI. New tests of query
 results go into this suite. "Adding a scenario" in `design.md` describes how to
 add one, and "How a scenario adds to the suite" below gives the short form. This
-document is written for maintainers who are new to the suite. It stays at a
+document is written for readers who are new to the suite. It stays at a
 high level. `design.md` describes the design in detail, `migration.md` is the
 record of the migration from the old suite, with every old case and its
 scenario, and `CODING.md` is the coding and writing guide.
@@ -177,8 +177,8 @@ reach the code:
 
 Each query keeps the query language of its old case. Most are written in the
 XML query language, so the compact QL syntax that most users write is tested
-less than it could be. Translating them would change what some cases test,
-so it is listed under "Future work" in `design.md`.
+less than it could be. Scenarios in OverpassQL can be added beside the XML
+scenarios, which stay, as "Future work" in `design.md` says.
 
 ### What is not covered
 

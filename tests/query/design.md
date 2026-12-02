@@ -70,8 +70,8 @@ The suite uses pytest-bdd and not behave, the other common Python runner for
 Gherkin. pytest-bdd keeps pytest's test selection, fixtures, command-line options,
 parallel runs and reports. Nominatim made the same move from behave to
 pytest-bdd in its release 5.2.0. osm2pgsql uses behave. OSRM uses cucumber-js,
-which is JavaScript. All of these use the same Gherkin format, so maintainers
-who know those projects can read and write these tests.
+which is JavaScript. All of these use the same Gherkin format, so anyone
+who knows those projects can read and write these tests.
 
 All support code is Python. The tests run with `uv run pytest`.
 
@@ -90,7 +90,7 @@ The suite lives in `tests/query/`.
 | `tools/` | Scripts that wrote files of the suite from the old suite, such as the queries and expected results of the old `areas` cases. They are checked like the other code |
 | `lib/` | Support code: the query runner, the database builder, the output parsers and the comparison. It holds no Gherkin |
 | `design.md` | This document: the design of the suite and the reason for each decision |
-| `summary.md` | An introduction to the suite and a comparison with the old suite, for maintainers new to it |
+| `summary.md` | An introduction to the suite and a comparison with the old suite, for readers new to it |
 | `migration.md` | The record of the migration from the old suite: every old case, the scenario that replaced it, and the cases that were not migrated |
 | `coverage.md` | A measurement of the code that the old `statements` runner executes at data sizes 40, 200 and 2000 |
 | `CODING.md` | The coding and writing guide |
@@ -106,7 +106,7 @@ The tests use Overpass binaries that are already built. The option `--bin-dir`
 names the directory that holds them. In CI, this is the install directory of the
 existing build step.
 
-A maintainer who runs the suite on a development machine builds Overpass once
+Anyone who runs the suite on their own machine builds Overpass once
 with the same steps as CI: `osm-3s_testing/turn_testing_on.sh`, `autoreconf`,
 `configure` and `make install`. `turn_testing_on.sh` turns on the test
 programs in `test-bin`, whose data generators the scenarios use. It edits
@@ -158,7 +158,7 @@ dispatcher, and with `--clone`. `control/` holds `foreach`, `complete` and
 element under test. A feature file outside these directories fails collection, as
 "Automatic markers" says.
 
-This grouping lets a maintainer who changes a feature find its tests in one
+This grouping lets anyone who changes a feature find its tests in one
 place. The old suite is grouped by runner instead. One runner mixes many
 features, and one feature appears in several runners. The grouping does not
 follow the old runners, because they are the origin of the suite and not its
@@ -195,7 +195,7 @@ properties of the scenario. Without the hook, every ID would become its own
 pytest marker, and each would need to be registered.
 
 - `@id` names the scenario in reports and in the known-failure list.
-- `@old` names the old case of a migrated scenario, so that a maintainer can
+- `@old` names the old case of a migrated scenario, so that a reader can
   trace the scenario back to it. A new scenario replaces no old case and has no
   `@old` tag. The tags also show which old runners have all their cases
   covered, which helps to decide when a runner can be retired.
@@ -237,7 +237,7 @@ reads the path and the steps of each scenario and adds:
 
 The `html` marker comes from the step that checks the HTML error page.
 
-A maintainer can then run the tests that a change affects, for example
+Anyone can then run the tests that a change affects, for example
 `-m attic` after a change to attic code, or `-m csv` after a change to CSV
 output. These markers cannot disagree with the steps, because they come from the
 steps. For the same reason there are no hand-written tags for the binary or the
@@ -523,9 +523,10 @@ builds one statement class with its attributes, so a C++ statement translates
 to XML one to one. QL does not: for example, `way(1000);` builds a query with an
 ID filter, not the `Id_Query_Statement` that the old program builds. The
 migrated scenarios therefore keep the XML query language of their old case. A
-new scenario can use either language. OverpassQL is the recommended one,
-because it is the language that users write. This is a recommendation of this
-document and not a rule that a check enforces.
+new scenario can use either language. Overpass supports both, and the XML
+scenarios stay. Scenarios in OverpassQL are a welcome addition, because most
+users write OverpassQL and the migrated scenarios test it little. They add to
+the XML scenarios and do not replace them.
 
 The old programs often loop over a range of IDs, with bounds that depend on the
 data size. At size 40 most of these IDs do not exist, and every query for a
@@ -1387,9 +1388,9 @@ old suite.
 
 ## Known failures
 
-A known failure is a test case that fails for a reason the maintainers accept
+A known failure is a test case that fails for a reason the project accepts
 for now. A case goes on the known-failure list only when the query, the data
-and the expected result are correct, the code fails, and the maintainers agree.
+and the expected result are correct, the code fails, and the project agrees.
 
 The list names each case by a stable ID, not by its title. Titles may change.
 The ID is a Gherkin tag on the scenario.
@@ -1490,7 +1491,7 @@ code that writes the database during the import. A new scenario uses the data
 it needs.
 
 A migrated scenario has an `@old` tag that names its old runner and case, so
-that a maintainer can trace it back. A new scenario has no `@old` tag.
+that a reader can trace it back. A new scenario has no `@old` tag.
 
 Each migrated query kept the language of its old case. The old `osm3s_query`
 cases are written in the XML query language, which few users write today. So
@@ -1499,8 +1500,8 @@ they were, because the migration had to be faithful to the old suite. A
 translation would have changed what some cases test: the build's own
 `osm3s_query --dump-compact-ql` turns case 15 into `node();`, which gives a
 parse error instead of the old static error, and case 11 has no QL form at
-all. A new scenario can use either language, and OverpassQL is recommended.
-Translating the migrated queries is future work.
+all. A new scenario can use either language. Scenarios in OverpassQL beside
+the XML scenarios are future work, as "Future work" says.
 
 Large files were copied as they were. The largest are the expected results of
 the old `attic` runner: 56 files of 27 MB, up to 14,189 lines each, with 28
@@ -1515,7 +1516,7 @@ compared each copy with the old file and the documented changes, `{build}` and
 
 The migration did not change, move or remove any runner, input or expected
 result of the old suite. A migrated scenario uses its own copy of any file it
-needs from the old suite. The maintainers decide whether the old suite is
+needs from the old suite. The project decides whether the old suite is
 removed.
 
 ## Adding a scenario
@@ -1580,10 +1581,12 @@ This work is named in the documents of the suite and is not done.
 
 - **The known-failure list.** The list is built when the first known failure
   is agreed, as "Known failures" describes. No scenario fails today.
-- **Translating migrated XML queries to OverpassQL.** The migrated queries
-  keep the XML query language of their old case. A translation would test the
-  compact syntax that users write. It can change what a case tests, as
-  "Migration from the old suite" says for cases 11 and 15 of `osm3s_query`.
+- **Scenarios in OverpassQL.** The migrated queries keep the XML query
+  language of their old case, so OverpassQL, the language most users write, is
+  tested little. Scenarios in OverpassQL would add that coverage beside the
+  XML scenarios, which stay. A scenario in OverpassQL is not always the same
+  test as its XML counterpart, as "Migration from the old suite" says for
+  cases 11 and 15 of `osm3s_query`.
 - **A separate CGI test group.** The suite does not test the CGI programs as
   such, as "Scope" says. JSONP callbacks, redirects and the other CGI cases of
   the old suite belong to a test group of their own.
