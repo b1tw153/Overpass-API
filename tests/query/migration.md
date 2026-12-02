@@ -154,6 +154,16 @@ The interpreter wrote the same output for it as for the raw body of the old
 runner in all 15 cases. Case 12 writes `node(123)`, which is what the old
 runner's `node($(($DATA_SIZE * 3 + 3)))` gives at size 40.
 
+The 30 cases of `output_csv` are migrated, as scenarios Q0657 to Q0686, in
+`features/output/interpreter-csv.feature`, with the expected files in
+`features/output/output_csv/`, one copy for each case. Their brief is
+`briefs/08c-output-csv.md`. The new scenarios send the query form-encoded. The
+interpreter wrote the same output for it as for the raw body of the old runner
+in all 30 cases, when each run had a dispatcher of its own, as the scenarios
+do. The interpreter limits the requests of one client address, and a dispatcher
+that had served several requests with `REMOTE_ADDR` set in a row answered
+with an error page.
+
 A run on the build v0.7.62.11 confirmed groups 1 and 2 against the old suite.
 Each case, run as the old runner runs it, gave the old expected standard output,
 and the old expected standard error once remarks were removed.

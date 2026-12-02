@@ -1,5 +1,7 @@
 """Compares an expected and an actual Overpass result."""
 
+from lib.csv_differences import describe_csv_differences
+from lib.csv_result import CsvResultError, parse_csv_result
 from lib.differences import describe_differences
 from lib.json_result import JsonResultError, parse_json_result
 from lib.run_record import (
@@ -104,3 +106,34 @@ def check_json_result(expected_text: str, record: RunRecord) -> None:
         raise AssertionError(
             f"The JSON result differs.\n{report}\n{record.diagnosis()}"
         )
+
+
+def check_csv_result(expected_text: str, record: RunRecord) -> None:
+    """Compare the expected CSV with the output of a run and raise on a difference.
+
+    The rows, their order and every character of each row are compared. A tab
+    and a space differ.
+
+    Raises:
+        AssertionError: If the run crashed, timed out or reached the output
+            limit, if it discarded its output, if the output is not Overpass
+            CSV, or if it differs from the expected result. The message holds
+            the outcome or the report of the differences, and the diagnosis of
+            the run.
+        CsvResultError: If the expected text is not Overpass CSV.
+    """
+    require_no_abnormal_outcome(record)
+    require_stdout_kept(record)
+    try:
+        expected = parse_csv_result(expected_text)
+    except CsvResultError as error:
+        raise CsvResultError(f"The expected result is invalid. {error}") from error
+    try:
+        actual = parse_csv_result(record.output)
+    except CsvResultError as error:
+        raise AssertionError(
+            f"The output is not Overpass CSV. {error}\n{record.diagnosis()}"
+        ) from error
+    report = describe_csv_differences(expected, actual)
+    if report is not None:
+        raise AssertionError(f"The CSV result differs.\n{report}\n{record.diagnosis()}")

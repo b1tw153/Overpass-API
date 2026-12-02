@@ -4,7 +4,7 @@ from pathlib import Path
 
 from pytest_bdd import parsers, then
 
-from lib.cgi import body_of_generated_output
+from lib.cgi import body_of_expected_output
 from lib.compare import check_json_result
 from lib.generator import run_generator
 from lib.run_record import RunRecord
@@ -24,7 +24,7 @@ def the_json_result_is_generated_by(
     run_settings: RunSettings,
     run_record: RunRecord,
 ) -> None:
-    expected_text = body_of_generated_output(
+    expected_text = body_of_expected_output(
         run_generator(bin_dir, generator, arguments, run_settings.start_run()),
         run_record,
     )

@@ -8,7 +8,7 @@ and `Web_Output::write_footer` in `src/overpass_api/frontend/web_output.cc`.
 import xml.etree.ElementTree as ET
 from dataclasses import dataclass
 
-from lib.cgi import body_of_generated_output
+from lib.cgi import body_of_expected_output
 from lib.differences import REPORT_LINE_LIMIT, VALUE_LIMIT
 from lib.run_record import (
     RunRecord,
@@ -236,7 +236,7 @@ def check_html_error_page(generated_text: str, record: RunRecord) -> None:
             "The step checks the HTML error page, but the run has no CGI "
             f"headers. Only the interpreter writes it.\n{record.diagnosis()}"
         )
-    expected_body = body_of_generated_output(generated_text, record)
+    expected_body = body_of_expected_output(generated_text, record)
     try:
         expected = parse_html_error_page(expected_body)
     except HtmlPageError as error:
