@@ -221,6 +221,13 @@ them by directory. The directory marker restores that, as in `-m filters`.
 `@slow` is the only hand-written tag for selection. Nothing in the steps shows
 that a scenario is slow.
 
+A condition of the runs in a scenario, such as discarding standard output or
+dropping the database timestamp, is a step, not a tag. A step applies from its
+place in the scenario, so the scenario shows which runs it affects. For
+example, the generator run that builds a database needs its standard output,
+so the step that discards standard output comes after the database step. A new
+condition of the runs is a step too.
+
 How the markers are built:
 
 - The hook is `pytest_collection_modifyitems` in `conftest.py`. The code that
