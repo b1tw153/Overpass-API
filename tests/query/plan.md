@@ -1477,9 +1477,23 @@ decisions and later sessions.
 3. For the next group of cases, build the part of the framework they need, then
    migrate them. Repeat until every runner is migrated.
 
-The parts still to build include the interpreter, JSON, CSV and popup output,
-generators, data and expected results from files, areas, scenario IDs,
-automatic markers and the known-failure list.
+Every runner in "Migration from the old suite" is migrated. Two parts of this
+plan are still to build:
+
+- The automatic markers, as "Automatic markers" describes.
+- The CI step, as "CI" describes.
+
+Three kinds of part are described in this plan but not built, because no old
+case needs them:
+
+- The known-failure list, because no scenario fails today. It is built when the
+  first known failure is agreed.
+- The popup format, header-only checks, the `contains` and `does not contain`
+  checks, the GET form of the interpreter step and the request headers step.
+  They stay until the sweep for unused code at the end.
+- Other forms of the built steps: rules from a file, the docstring and file
+  forms of the JSON check, and the docstring and generator forms of the CSV
+  check.
 
 ### For the next session
 
