@@ -97,7 +97,9 @@ into a file beside the feature file (`file-exp`).
 | `regressions` | 5 | 2 | 3 CGI cases |
 | `statements` | 428 | 427 | `query_42`, skipped by the old runner |
 
-That makes 693 scenarios. Questions that the list raises are collected under
+That makes 693 old cases in 690 scenarios. Three pairs of `statements` cases,
+`make_70` and `make_71`, `make_72` and `make_73`, and `make_74` and `make_75`,
+share one scenario each, as the section on `make` describes. Questions that the list raises are collected under
 "Open questions" at the end.
 
 ### Proposed order
