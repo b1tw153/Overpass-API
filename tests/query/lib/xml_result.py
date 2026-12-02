@@ -14,11 +14,14 @@ from lib.xml_checks import (
     require_attribute,
 )
 from lib.xml_geometry import (
+    GEOMETRY_TAGS,
     Bounds,
+    DerivedGeometry,
     GeometrySummary,
     Member,
     Position,
     parse_bounds,
+    parse_derived_geometry,
     parse_geometry_summary,
     parse_member,
     parse_optional_position,
@@ -29,6 +32,9 @@ UNSUPPORTED_CHILDREN = frozenset({"remark"})
 
 ACTION_TYPES = frozenset({"create", "modify", "delete"})
 """The values of the `type` attribute of an `action` element."""
+
+_READ_TYPES = ("node", "way", "relation")
+"""The element types that a query reads from the database."""
 
 _WRAPPERS = {
     "modify": [["old", "new"]],
@@ -50,6 +56,10 @@ class Element:
     are in `node_positions`, with one entry for each reference. An entry is
     None if the output has no position for the node, which happens without
     `out geom` and for a node outside the bounding box of `out geom`.
+
+    A derived element can have a `geometry`, a tree of groups, vertices,
+    linestrings and a point. It is None if the element has none. Nodes, ways
+    and relations never have it.
     """
 
     type: str
@@ -61,6 +71,7 @@ class Element:
     bounds: Bounds | None = None
     center: Position | None = None
     node_positions: tuple[Position | None, ...] = ()
+    geometry: DerivedGeometry | None = None
 
 
 @dataclass(frozen=True)
@@ -140,7 +151,8 @@ def parse_xml_result(text: str, header_required: bool = True) -> XmlResult:
             `note`, `meta` or `bounds` appears twice, if `bounds` comes after an
             element or an action, if a child of `osm` is not supported, if an
             element has an attribute or a child that the model does not carry,
-            if geometry appears where Overpass never writes it, if the body
+            if geometry appears where Overpass never writes it or does not
+            follow the forms in `parse_derived_geometry`, if the body
             mixes elements and actions, or if an action does not follow the
             rules in `Action`.
     """
@@ -267,11 +279,16 @@ def _parse_element(node: ET.Element, deleted: bool = False) -> Element:
     A deleted element needs `visible="false"` and has no coordinates and no
     children. Any other element must not have `visible`.
     """
-    check_attributes(
-        node,
-        required={"id"},
-        extra_allowed=frozenset({"visible"}) if deleted else frozenset(),
-    )
+    if node.tag in _READ_TYPES:
+        check_attributes(
+            node,
+            required={"id"},
+            extra_allowed=frozenset({"visible"}) if deleted else frozenset(),
+        )
+    elif "id" not in node.attrib:
+        # A derived element may be named like a child element, such as `center`,
+        # so the table of allowed attributes must not apply to it.
+        raise XmlResultError(f"The element <{node.tag}> has no id attribute.")
     if deleted:
         _check_deleted(node)
     element_id = parse_integer(node.attrib["id"], f"the id of <{node.tag}>")
@@ -284,6 +301,9 @@ def _parse_element(node: ET.Element, deleted: bool = False) -> Element:
     for child in node:
         check_attributes(child)
         _parse_child(node, element_id, child, parts)
+    geometry = parse_derived_geometry(
+        f'<{node.tag} id="{element_id}">', parts.geometry_children
+    )
     return Element(
         node.tag,
         element_id,
@@ -294,6 +314,7 @@ def _parse_element(node: ET.Element, deleted: bool = False) -> Element:
         parts.summary.bounds,
         parts.summary.center,
         tuple(parts.node_positions),
+        geometry,
     )
 
 
@@ -306,17 +327,29 @@ class _ChildParts:
     node_positions: list[Position | None] = field(default_factory=list)
     members: list[Member] = field(default_factory=list)
     summary: GeometrySummary = field(default_factory=GeometrySummary)
+    geometry_children: list[ET.Element] = field(default_factory=list)
 
 
 def _parse_child(
     node: ET.Element, element_id: int, child: ET.Element, parts: _ChildParts
 ) -> None:
-    """Add one child of a node, way or relation to `parts`."""
+    """Add one child of an element to `parts`.
+
+    A derived element is any element that is not a node, a way or a relation.
+    Its geometry children are collected and read together.
+    """
     if child.tag in ("bounds", "center") and node.tag in ("way", "relation"):
         parse_geometry_summary(node, child, parts.summary)
         return
     parts.summary.body_seen = True
-    if child.tag == "tag":
+    if child.tag in GEOMETRY_TAGS and node.tag not in _READ_TYPES:
+        if parts.tags:
+            raise XmlResultError(
+                f'The element <{node.tag} id="{element_id}"> has <{child.tag}> '
+                "after a tag, but Overpass writes the geometry before the tags."
+            )
+        parts.geometry_children.append(child)
+    elif child.tag == "tag":
         parts.tags.append(
             (require_attribute(child, "k"), require_attribute(child, "v"))
         )
