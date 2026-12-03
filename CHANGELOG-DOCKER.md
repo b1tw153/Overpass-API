@@ -1,4 +1,22 @@
-=0.7.62.11-r21=
+=0.7.62.11-r22 (2026-12-03)=
+
+* Use `OVERPASS_UPDATE_FREQUENCY` in `run_osm3s.sh` when it is set to 60, 3600 or 86400, instead of detecting the update frequency from the replication source. Fixes [#23](https://github.com/b1tw153/Overpass-API/issues/23)
+* Retry update frequency detection in `run_osm3s.sh` with the same curl settings and `state.txt` validation as `fetch_osc.sh`. Detection now honors `FETCH_OSC_CONNECT_TIMEOUT`, `FETCH_OSC_KEEPALIVE_TIME`, `FETCH_OSC_SPEED_LIMIT` and `FETCH_OSC_SPEED_TIME`
+* Apply the download speed limit to the `state.txt` check in `fetch_osc.sh` so a stalled replication source can't block it
+* Make `FETCH_OSC_SPEED_LIMIT=0` disable the speed check as documented. curl treated 0 as 1 byte/sec
+* Correct the conversion of history PBF files in `import_osm_data.sh` for attic databases
+* Back up and restore `base-url` and `replicate_id` only when they exist. `restore.sh` rejects an incomplete backup and removes transaction leftovers before restoring
+* Stop `import_osm_data.sh` from running while a dispatcher is running or when the database directory already contains database files
+* Detect the database meta mode and area files in all scripts the same way the C++ code does
+* Validate URL arguments, `OVERPASS_BACKUP_TIMEOUT` and `OVERPASS_RESTORE_TIMEOUT`, and reject integers with leading zeros
+* Check at startup for required tools (`curl`, `rsync`, `bunzip2`) and for a `date` command that can parse HTTP dates
+* Fix `clean_osc.sh --all` failing validation of the keep count
+* Ignore repeated signals during `run_osm3s.sh` shutdown so child processes can finish exiting
+* Let `download_clone.sh` be interrupted during retry delays
+* Standardize usage text, startup banners, argument validation messages, timestamped status messages and error output to stderr across the `src/bin` scripts
+* Document additional environment variables in `etc/overpass.env`
+
+=0.7.62.11-r21 (2026-10-29)=
 
 * Correct download polling in `fetch_osc.sh` for `download.openstreetmap.fr`.
 
