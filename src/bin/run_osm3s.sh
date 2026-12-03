@@ -85,6 +85,9 @@ Environment variables (no argument equivalent):
   DISPATCHER_ALLOW_DUPLICATE_QUERIES
                                 Allow duplicate queries: yes|no (default: yes)
   DISPATCHER_LIMIT_CLIENT_ZERO  Apply rate limit to local queries: yes|no (default: no)
+  FETCH_OSC_CONNECT_TIMEOUT     Connection timeout in seconds for replication
+                                source requests (default: 30)
+  FETCH_OSC_KEEPALIVE_TIME      Seconds to keep idle connections alive (default: 20)
 
 See usage for fetch_osc.sh, apply_osc_to_db.sh, rules_loop.sh, and backup.sh for
 additional environment variable parameters.
@@ -228,6 +231,8 @@ DISPATCHER_AREAS_TIME=${DISPATCHER_AREAS_TIME:-$DISPATCHER_BASE_TIME}
 DISPATCHER_RATE_LIMIT=${DISPATCHER_RATE_LIMIT:-0}
 DISPATCHER_ALLOW_DUPLICATE_QUERIES=${DISPATCHER_ALLOW_DUPLICATE_QUERIES:-yes}
 DISPATCHER_LIMIT_CLIENT_ZERO=${DISPATCHER_LIMIT_CLIENT_ZERO:-no}
+FETCH_OSC_CONNECT_TIMEOUT=${FETCH_OSC_CONNECT_TIMEOUT:-30}
+FETCH_OSC_KEEPALIVE_TIME=${FETCH_OSC_KEEPALIVE_TIME:-20}
 
 if ! [[ -d "$OVERPASS_SOCKET_DIR" && -w "$OVERPASS_SOCKET_DIR" ]]; then
   error "OVERPASS_SOCKET_DIR '$OVERPASS_SOCKET_DIR' is not a writeable directory"
@@ -326,6 +331,18 @@ fi
 
 if [[ "$DISPATCHER_LIMIT_CLIENT_ZERO" != "yes" && "$DISPATCHER_LIMIT_CLIENT_ZERO" != "no" ]]; then
   error "DISPATCHER_LIMIT_CLIENT_ZERO must be 'yes' or 'no', got: '$DISPATCHER_LIMIT_CLIENT_ZERO'"
+  usage
+  exit 1
+fi
+
+if [[ ! "$FETCH_OSC_CONNECT_TIMEOUT" =~ ^[1-9][0-9]*$ ]]; then
+  error "FETCH_OSC_CONNECT_TIMEOUT must be a positive integer, got: '$FETCH_OSC_CONNECT_TIMEOUT'"
+  usage
+  exit 1
+fi
+
+if [[ ! "$FETCH_OSC_KEEPALIVE_TIME" =~ ^[1-9][0-9]*$ ]]; then
+  error "FETCH_OSC_KEEPALIVE_TIME must be a positive integer, got: '$FETCH_OSC_KEEPALIVE_TIME'"
   usage
   exit 1
 fi
@@ -452,7 +469,13 @@ get_replicate_path() {
 
 get_last_modified() {
   local LAST_MODIFIED
-  LAST_MODIFIED=$(curl -fsSIL --retry 3 --retry-delay 5 --retry-all-errors "$1" \
+  LAST_MODIFIED=$(curl -fsSIL \
+      --keepalive-time "$FETCH_OSC_KEEPALIVE_TIME" \
+      --connect-timeout "$FETCH_OSC_CONNECT_TIMEOUT" \
+      --retry 3 \
+      --retry-delay 5 \
+      --retry-all-errors \
+      "$1" \
     | grep -i '^last-modified:' | tail -1 | tr -d '\r' | sed 's/^[^:]*: //')
   [[ -n "$LAST_MODIFIED" ]] || return 1
   date -d "$LAST_MODIFIED" +%s
@@ -463,14 +486,26 @@ get_last_modified() {
 # Returns: "60", "3600", or "86400" via stdout
 # Returns 1 if the update frequency could not be determined
 detect_update_frequency() {
-  local CURRENT_SEQ LAST_MODIFIED_0 LAST_MODIFIED_1 LAST_MODIFIED_2 INTERVAL_1 INTERVAL_2 MEAN_INTERVAL
+  local STATE_TEXT CURRENT_SEQ LAST_MODIFIED_0 LAST_MODIFIED_1 LAST_MODIFIED_2 INTERVAL_1 INTERVAL_2 MEAN_INTERVAL
 
-  CURRENT_SEQ=$(curl -fsSL --retry 3 --retry-delay 5 --retry-all-errors "${OVERPASS_DIFF_URL%/}/state.txt" \
-    | grep '^sequenceNumber=' | cut -d= -f2 | tr -d '\r')
-  if [[ ! "$CURRENT_SEQ" =~ ^[1-9][0-9]*$ ]]; then
-    error "Failed to read sequence number from ${OVERPASS_DIFF_URL%/}/state.txt"
+  if ! STATE_TEXT=$(curl -fsSL \
+      --keepalive-time "$FETCH_OSC_KEEPALIVE_TIME" \
+      --connect-timeout "$FETCH_OSC_CONNECT_TIMEOUT" \
+      --retry 3 \
+      --retry-delay 5 \
+      --retry-all-errors \
+      "${OVERPASS_DIFF_URL%/}/state.txt"); then
+    error "Failed to download ${OVERPASS_DIFF_URL%/}/state.txt"
     return 1
   fi
+
+  if ! grep -qE '^sequenceNumber=[1-9][0-9]*$' <<< "$STATE_TEXT" \
+      || ! grep -qE '^timestamp=[0-9\-]{10}T[0-9\\\:]{10}Z$' <<< "$STATE_TEXT"; then
+    error "Downloaded ${OVERPASS_DIFF_URL%/}/state.txt failed validation (may be HTML error page or corrupted data)"
+    return 1
+  fi
+
+  CURRENT_SEQ=$(grep -m 1 -E '^sequenceNumber=[1-9][0-9]*$' <<< "$STATE_TEXT" | cut -d= -f2)
 
   LAST_MODIFIED_0=$(get_last_modified "${OVERPASS_DIFF_URL%/}/$(get_replicate_path "$CURRENT_SEQ").state.txt") \
     || { error "Failed to get Last-Modified time for $(get_replicate_path "$CURRENT_SEQ").state.txt"; return 1; }
@@ -915,6 +950,8 @@ message "DISPATCHER_BASE_TIME               $DISPATCHER_BASE_TIME seconds"
 message "DISPATCHER_AREAS_TIME              $DISPATCHER_AREAS_TIME seconds"
 message "DISPATCHER_RATE_LIMIT              $DISPATCHER_RATE_LIMIT"
 message "DISPATCHER_ALLOW_DUPLICATE_QUERIES $DISPATCHER_ALLOW_DUPLICATE_QUERIES"
+message "FETCH_OSC_CONNECT_TIMEOUT          $FETCH_OSC_CONNECT_TIMEOUT"
+message "FETCH_OSC_KEEPALIVE_TIME           $FETCH_OSC_KEEPALIVE_TIME"
 message "-----------------------------------"
 
 validate_meta_mode
