@@ -1,12 +1,30 @@
 Feature: The area filter
   The `area` filter selects the elements in the areas of the input set. The
-  areas come from closed ways. The ways differ in shape and in position to the
-  block boundaries of the database. Each scenario creates the two empty area
-  files that these queries use. The scenarios import without a database
-  timestamp, as the old cases do.
+  areas come from closed ways. Each scenario takes the area of one closed way
+  from the file "implicit-areas.osm" and selects a range of probe nodes, ways
+  or relations with it.
+
+  Overpass stores coordinates in steps of 0.0000001 degrees. Unless a
+  scenario says otherwise, the probe nodes lie on the vertices of the way and
+  one step from each vertex in every direction, so they are the nearest
+  positions on, inside and outside the outline. A node on the outline, at a
+  vertex or on an edge, is in the area.
+
+  The ways differ in shape and in position to the index tiles. An index tile
+  is a cell of the spatial index of Overpass, 65536 steps or 0.0065536 degrees
+  on each side. The ways lie inside one tile, on tile boundaries, across tiles
+  and across the antimeridian. One tile has its southwest corner at
+  51.2458880 7.1499776.
+
+  Each scenario creates the two empty area files that these queries use. The
+  scenarios import without a database timestamp, as the old cases do.
 
   @id:Q0080 @old:implicit_areas-way_101
-  Scenario: The area filter on a square within a block selects nodes
+  Scenario: Nodes in a square inside one index tile
+    The square is 0.001 degrees on each side and lies inside one index tile,
+    clear of its boundaries. The filter selects the nodes in the way, including
+    those on its outline, but not nodes outside the way.
+
     Given the imports have no database timestamp
     And a base database from the file "implicit-areas.osm"
     And an empty area database
@@ -44,7 +62,13 @@ Feature: The area filter
       """
 
   @id:Q0081 @old:implicit_areas-way_101_r
-  Scenario: The area filter on a square within a block selects relations
+  Scenario: Relations in a square inside one index tile
+    The square is the same as in the scenario for nodes. The relations have
+    node or way members inside the square, outside it, on its outline or
+    touching it. The filter selects the relations with a member inside the
+    square. It does not select relations whose members lie outside it, lie on
+    its outline or only touch it.
+
     Given the imports have no database timestamp
     And a base database from the file "implicit-areas.osm"
     And an empty area database
@@ -98,7 +122,12 @@ Feature: The area filter
       """
 
   @id:Q0082 @old:implicit_areas-way_101_w
-  Scenario: The area filter on a square within a block selects ways
+  Scenario: Ways in a square inside one index tile
+    The square is the same as in the scenario for nodes. The filter selects the
+    ways that have a node inside the square or cross its outline. It does not
+    select ways outside it, ways that touch its outline at one point only, or a
+    way that lies entirely on its outline.
+
     Given the imports have no database timestamp
     And a base database from the file "implicit-areas.osm"
     And an empty area database
@@ -155,7 +184,12 @@ Feature: The area filter
       """
 
   @id:Q0083 @old:implicit_areas-way_102
-  Scenario: The area filter on a diamond within a block, probed at vertices and edges, selects nodes
+  Scenario: Nodes in a diamond inside one index tile
+    The diamond is 0.002 degrees wide and high and lies inside one index tile.
+    Its probe nodes also lie on its edges and near them. The filter selects the
+    nodes in the way, including those on its outline, but not nodes outside the
+    way.
+
     Given the imports have no database timestamp
     And a base database from the file "implicit-areas.osm"
     And an empty area database
@@ -213,7 +247,12 @@ Feature: The area filter
       """
 
   @id:Q0084 @old:implicit_areas-way_103
-  Scenario: The area filter on a square at a western and a southern block boundary selects nodes
+  Scenario: Nodes in a square with two edges on index tile boundaries
+    The square is half an index tile on each side. Its southwest corner is a
+    tile corner, so its western and southern edges lie on tile boundaries. The
+    filter selects the nodes in the way, including those on its outline, but
+    not nodes outside the way.
+
     Given the imports have no database timestamp
     And a base database from the file "implicit-areas.osm"
     And an empty area database
@@ -251,7 +290,11 @@ Feature: The area filter
       """
 
   @id:Q0085 @old:implicit_areas-way_201
-  Scenario: The area filter on a rectangle across two blocks west to east selects nodes
+  Scenario: Nodes in a rectangle across two index tiles from west to east
+    The rectangle is 0.01 degrees wide and 0.001 degrees high, and crosses the
+    eastern boundary of an index tile. The filter selects the nodes in the way,
+    including those on its outline, but not nodes outside the way.
+
     Given the imports have no database timestamp
     And a base database from the file "implicit-areas.osm"
     And an empty area database
@@ -289,7 +332,11 @@ Feature: The area filter
       """
 
   @id:Q0086 @old:implicit_areas-way_202
-  Scenario: The area filter on a rectangle across two blocks south to north selects nodes
+  Scenario: Nodes in a rectangle across two index tiles from south to north
+    The rectangle is 0.001 degrees wide and 0.01 degrees high, and crosses the
+    northern boundary of an index tile. The filter selects the nodes in the
+    way, including those on its outline, but not nodes outside the way.
+
     Given the imports have no database timestamp
     And a base database from the file "implicit-areas.osm"
     And an empty area database
@@ -327,7 +374,12 @@ Feature: The area filter
       """
 
   @id:Q0087 @old:implicit_areas-way_203
-  Scenario: The area filter on a trapeze with its southwestern vertex on a block boundary selects nodes
+  Scenario: Nodes in a trapezoid with a vertex on an index tile corner
+    The trapezoid has its southwestern vertex on an index tile corner. Its
+    western edge leaves the corner to the northwest and crosses into the tile
+    to the west. The filter selects the nodes in the way, including those on
+    its outline, but not nodes outside the way.
+
     Given the imports have no database timestamp
     And a base database from the file "implicit-areas.osm"
     And an empty area database
@@ -364,7 +416,13 @@ Feature: The area filter
       """
 
   @id:Q0088 @old:implicit_areas-way_204
-  Scenario: The area filter on a rectangle across the antimeridian, one block high, selects nodes
+  Scenario: Nodes in a rectangle across the antimeridian in one row of index tiles
+    The rectangle is 0.002 degrees wide across the antimeridian and 0.001
+    degrees high, within one row of index tiles. One more probe node lies on
+    the antimeridian, one step inside the southern edge. The filter selects the
+    nodes in the way, including those on its outline, but not nodes outside the
+    way.
+
     Given the imports have no database timestamp
     And a base database from the file "implicit-areas.osm"
     And an empty area database
@@ -403,7 +461,11 @@ Feature: The area filter
       """
 
   @id:Q0089 @old:implicit_areas-way_205
-  Scenario: The area filter on a rectangle across the antimeridian, three blocks high, selects nodes
+  Scenario: Nodes in a rectangle across the antimeridian and four rows of index tiles
+    The rectangle is 0.002 degrees wide across the antimeridian and 0.02
+    degrees high, across four rows of index tiles. The filter selects the nodes
+    in the way, including those on its outline, but not nodes outside the way.
+
     Given the imports have no database timestamp
     And a base database from the file "implicit-areas.osm"
     And an empty area database
@@ -441,7 +503,14 @@ Feature: The area filter
       """
 
   @id:Q0090 @old:implicit_areas-way_311
-  Scenario: The area filter on a triangle with a southwest to northeast edge just south of a block boundary point and a southeast vertex selects nodes
+  Scenario: Nodes in a triangle with its long edge just south of an index tile corner, right angle to the southeast
+    The right triangle has legs of 0.0001024 degrees. Its long edge runs from
+    southwest to northeast and passes 0.0000016 degrees south of an index tile
+    corner, where four tiles meet. The right angle lies to the southeast, so
+    the corner lies outside the triangle. The probe nodes lie around the
+    corner, up to 33 steps from it. The filter selects the nodes in the way,
+    including those on its outline, but not nodes outside the way.
+
     Given the imports have no database timestamp
     And a base database from the file "implicit-areas.osm"
     And an empty area database
@@ -481,7 +550,14 @@ Feature: The area filter
       """
 
   @id:Q0091 @old:implicit_areas-way_312
-  Scenario: The area filter on a triangle with a southwest to northeast edge just north of a block boundary point and a southeast vertex selects nodes
+  Scenario: Nodes in a triangle with its long edge just north of an index tile corner, right angle to the southeast
+    The right triangle has legs of 0.0001024 degrees. Its long edge runs from
+    southwest to northeast and passes 0.0000016 degrees north of an index tile
+    corner, where four tiles meet. The right angle lies to the southeast, so
+    the corner lies inside the triangle. The probe nodes lie around the corner,
+    up to 33 steps from it. The filter selects the nodes in the way, including
+    those on its outline, but not nodes outside the way.
+
     Given the imports have no database timestamp
     And a base database from the file "implicit-areas.osm"
     And an empty area database
@@ -530,7 +606,14 @@ Feature: The area filter
       """
 
   @id:Q0092 @old:implicit_areas-way_313
-  Scenario: The area filter on a triangle with a southwest to northeast edge just south of a block boundary point and a northwest vertex selects nodes
+  Scenario: Nodes in a triangle with its long edge just south of an index tile corner, right angle to the northwest
+    The right triangle has legs of 0.0001024 degrees. Its long edge runs from
+    southwest to northeast and passes 0.0000016 degrees south of an index tile
+    corner, where four tiles meet. The right angle lies to the northwest, so
+    the corner lies inside the triangle. The probe nodes lie around the corner,
+    up to 33 steps from it. The filter selects the nodes in the way, including
+    those on its outline, but not nodes outside the way.
+
     Given the imports have no database timestamp
     And a base database from the file "implicit-areas.osm"
     And an empty area database
@@ -579,7 +662,14 @@ Feature: The area filter
       """
 
   @id:Q0093 @old:implicit_areas-way_314
-  Scenario: The area filter on a triangle with a southwest to northeast edge just north of a block boundary point and a northwest vertex selects nodes
+  Scenario: Nodes in a triangle with its long edge just north of an index tile corner, right angle to the northwest
+    The right triangle has legs of 0.0001024 degrees. Its long edge runs from
+    southwest to northeast and passes 0.0000016 degrees north of an index tile
+    corner, where four tiles meet. The right angle lies to the northwest, so
+    the corner lies outside the triangle. The probe nodes lie around the
+    corner, up to 33 steps from it. The filter selects the nodes in the way,
+    including those on its outline, but not nodes outside the way.
+
     Given the imports have no database timestamp
     And a base database from the file "implicit-areas.osm"
     And an empty area database
@@ -619,7 +709,14 @@ Feature: The area filter
       """
 
   @id:Q0094 @old:implicit_areas-way_321
-  Scenario: The area filter on a triangle with a southeast to northwest edge just south of a block boundary point and a southwest vertex selects nodes
+  Scenario: Nodes in a triangle with its long edge just south of an index tile corner, right angle to the southwest
+    The right triangle has legs of 0.0001024 degrees. Its long edge runs from
+    southeast to northwest and passes 0.0000016 degrees south of an index tile
+    corner, where four tiles meet. The right angle lies to the southwest, so
+    the corner lies outside the triangle. The probe nodes lie around the
+    corner, up to 33 steps from it. The filter selects the nodes in the way,
+    including those on its outline, but not nodes outside the way.
+
     Given the imports have no database timestamp
     And a base database from the file "implicit-areas.osm"
     And an empty area database
@@ -659,7 +756,14 @@ Feature: The area filter
       """
 
   @id:Q0095 @old:implicit_areas-way_322
-  Scenario: The area filter on a triangle with a southeast to northwest edge just north of a block boundary point and a southwest vertex selects nodes
+  Scenario: Nodes in a triangle with its long edge just north of an index tile corner, right angle to the southwest
+    The right triangle has legs of 0.0001024 degrees. Its long edge runs from
+    southeast to northwest and passes 0.0000016 degrees north of an index tile
+    corner, where four tiles meet. The right angle lies to the southwest, so
+    the corner lies inside the triangle. The probe nodes lie around the corner,
+    up to 33 steps from it. The filter selects the nodes in the way, including
+    those on its outline, but not nodes outside the way.
+
     Given the imports have no database timestamp
     And a base database from the file "implicit-areas.osm"
     And an empty area database
@@ -708,7 +812,14 @@ Feature: The area filter
       """
 
   @id:Q0096 @old:implicit_areas-way_323
-  Scenario: The area filter on a triangle with a southeast to northwest edge just south of a block boundary point and a northeast vertex selects nodes
+  Scenario: Nodes in a triangle with its long edge just south of an index tile corner, right angle to the northeast
+    The right triangle has legs of 0.0001024 degrees. Its long edge runs from
+    southeast to northwest and passes 0.0000016 degrees south of an index tile
+    corner, where four tiles meet. The right angle lies to the northeast, so
+    the corner lies inside the triangle. The probe nodes lie around the corner,
+    up to 33 steps from it. The filter selects the nodes in the way, including
+    those on its outline, but not nodes outside the way.
+
     Given the imports have no database timestamp
     And a base database from the file "implicit-areas.osm"
     And an empty area database
@@ -757,7 +868,14 @@ Feature: The area filter
       """
 
   @id:Q0097 @old:implicit_areas-way_324
-  Scenario: The area filter on a triangle with a southeast to northwest edge just north of a block boundary point and a northeast vertex selects nodes
+  Scenario: Nodes in a triangle with its long edge just north of an index tile corner, right angle to the northeast
+    The right triangle has legs of 0.0001024 degrees. Its long edge runs from
+    southeast to northwest and passes 0.0000016 degrees north of an index tile
+    corner, where four tiles meet. The right angle lies to the northeast, so
+    the corner lies outside the triangle. The probe nodes lie around the
+    corner, up to 33 steps from it. The filter selects the nodes in the way,
+    including those on its outline, but not nodes outside the way.
+
     Given the imports have no database timestamp
     And a base database from the file "implicit-areas.osm"
     And an empty area database
