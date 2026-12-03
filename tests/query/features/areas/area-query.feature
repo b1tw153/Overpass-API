@@ -4,11 +4,7 @@ Feature: Area queries
   that all scenarios of the group share.
   Each scenario creates the two empty area files, because the old runner does
   for every case. These queries do not read them.
-  The scenarios import without a database timestamp, as the old cases do. With
-  a timestamp the build would also write `areas` with the value of `osm_base`,
-  because of the line `area_timestamp = de_escape(timestamp);` in
-  `src/overpass_api/dispatch/dispatcher_stub.cc`, line 336, which should read
-  `area_timestamp`.
+  The scenarios import without a database timestamp, as the old cases do.
 
   @id:Q0064 @old:implicit_areas-area_bbox
   Scenario: An area query with a bounding box returns the closed way in it

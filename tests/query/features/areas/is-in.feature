@@ -3,11 +3,7 @@ Feature: The is_in statement
   contain the nodes of the input set. The areas come from closed ways. Some
   positions lie on a block boundary or at the antimeridian.
   Each scenario creates the two empty area files. These queries need them.
-  The scenarios import without a database timestamp, as the old cases do. With
-  a timestamp the build would also write `areas` with the value of `osm_base`,
-  because of the line `area_timestamp = de_escape(timestamp);` in
-  `src/overpass_api/dispatch/dispatcher_stub.cc`, line 336, which should read
-  `area_timestamp`.
+  The scenarios import without a database timestamp, as the old cases do.
 
   @id:Q0066 @old:implicit_areas-is_in_101_et_al
   Scenario: is_in at a point inside the square and both two-block rectangles

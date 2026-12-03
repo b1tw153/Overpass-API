@@ -120,7 +120,7 @@ To run a subset, select scenarios with `-m` and the automatic markers of
 selected ones, so a selection takes the time of its scenarios and not of the
 whole suite. For example:
 
-```
+```bash
 uv run pytest --bin-dir=<install directory> -m attic
 uv run pytest --bin-dir=<install directory> -m "interpreter and json"
 uv run pytest --bin-dir=<install directory> -m "areas and not interpreter"
@@ -137,7 +137,7 @@ the markers.
 The feature files are grouped in directories by feature of the query language.
 Each directory holds one feature file per topic. For example:
 
-```
+```text
 features/
   output/       print.feature, meta.feature, interpreter-json.feature, interpreter-csv.feature
   filters/      tags.feature, bbox.feature, user.feature, newer.feature
@@ -390,14 +390,14 @@ then fails and shows the run record unless the run completes with an empty
 standard error once remarks are removed. The program aborts if the directory
 does not exist, so the step creates it.
 
-Area queries need an area database. A step builds it from a rules file, with `osm3s_query --rules`, as `src/bin/rules_loop.sh` does on a server.
-The suite does not build areas with a C++ test program, as the old `areas`
-runner does with `make_area create`. A C++ generator for area fixtures would
-be new C++ test code, and the suite writes no new generators in C++.
-`rules_loop.sh` runs `osm3s_query --rules` without `--db-dir`, so through the
-dispatchers. The step runs `osm3s_query --db-dir --rules` instead, without
-dispatchers, because a run on the build v0.7.62.11 showed that this works and
-gives the same areas:
+Area queries need an area database. A step builds it from a rules file, with
+`osm3s_query --rules`, as `src/bin/rules_loop.sh` does on a server. The suite
+does not build areas with a C++ test program, as the old `areas` runner does
+with `make_area create`. A C++ generator for area fixtures would be new C++ test
+code, and the suite writes no new generators in C++. `rules_loop.sh` runs
+`osm3s_query --rules` without `--db-dir`, so through the dispatchers. The step
+runs `osm3s_query --db-dir --rules` instead, without dispatchers, because a run
+on the build v0.7.62.11 showed that this works and gives the same areas:
 
 - Both ways ran the `make-area` statements of `make_area create` as a rules
   file on the data of `generate_test_file_areas 40 input`. Both completed with
@@ -479,18 +479,18 @@ When I run the query with osm3s_query
   """
 ```
 
-A query can also come from a file beside the feature file, as in
-`When I run the query from the file "nesting-limit.ql" with osm3s_query through the dispatcher`.
-The file is passed unchanged as standard input. Only the forms that the
-migrated cases needed exist. A scenario that needs another form adds a step, as
-"Adding a scenario" describes. The form with `--db-dir` works as the docstring form does, with the same
-optional `--verbose`, `--concise` or `--quiet`, as in
-`When I run the query from the file "delta_test.ql" with osm3s_query --concise`.
+A query can also come from a file beside the feature file, as in `When I run the
+query from the file "nesting-limit.ql" with osm3s_query through the dispatcher`.
+The file is passed unchanged as standard input. Only the forms that the migrated
+cases needed exist. A scenario that needs another form adds a step, as "Adding a
+scenario" describes. The form with `--db-dir` works as the docstring form does,
+with the same optional `--verbose`, `--concise` or `--quiet`, as in `When I run
+the query from the file "delta_test.ql" with osm3s_query --concise`.
 
-The form with `--db-dir` from a file can also put one line in front of the
-file, as in
-`When I run the query from the file "attic/query.ql" with osm3s_query --concise, preceded by the line '[date:"2013-07-01T09:01:00Z"];'`.
-The query is the line, a newline and the file, as `echo` and `cat` write them.
+The form with `--db-dir` from a file can also put one line in front of the file,
+as in `When I run the query from the file "attic/query.ql" with osm3s_query
+--concise, preceded by the line '[date:"2013-07-01T09:01:00Z"];'`. The query is
+the line, a newline and the file, as `echo` and `cat` write them.
 
 The interpreter has its own form, with the query in a docstring:
 
@@ -725,10 +725,10 @@ error to it without end. The largest expected result in the old suite is about
 1 MB, so the limit is far above any expected output. The outcome in the run
 record is then "output limit reached", and the test fails.
 
-Some old cases would reach the limit. `osm3s_query_58` to `_60`, `_62` to `_64` and
-`_68` print inside four nested `foreach` loops with `[timeout:1]`. The old
-runner throws their standard output away and compares only standard error.
-Runs on the build, with `osm3s_query --db-dir`, gave these sizes:
+Some old cases would reach the limit. `osm3s_query_58` to `_60`, `_62` to `_64`
+and `_68` print inside four nested `foreach` loops with `[timeout:1]`. The old
+runner throws their standard output away and compares only standard error. Runs
+on the build, with `osm3s_query --db-dir`, gave these sizes:
 
 | Case | Standard output | Time | Outcome |
 | - | - | - | - |
@@ -860,15 +860,16 @@ format would be harder to read and to change.
   as "JSON results" describes. The generator is
   `generate_test_file_interpreter`.
 - The step `Then the CSV result is the file "<name>"`. This is the strict check
-  of a CSV result, as "CSV results" describes. The old expected files are fixed files, and every scenario keeps its own copy.
+  of a CSV result, as "CSV results" describes. The old expected files are fixed
+  files, and every scenario keeps its own copy.
 
 The expected result comes from one of three sources:
 
 - A docstring in the step.
 - A file beside the feature file, as in
   `Then the XML result is the file "attic/init_query.osm"`.
-- A generator, as in
-  `Then the XML result is generated by "generate_test_file_meta" with the arguments "40 after uid=13 tags"`.
+- A generator, as in `Then the XML result is generated by
+  "generate_test_file_meta" with the arguments "40 after uid=13 tags"`.
 
 When a result step compares an interpreter run with generated output or with an
 expected file, the expected text starts with the CGI headers. The old generator
@@ -917,14 +918,15 @@ quadtile order. A small fixture can place its elements far apart, so that the
 order is plain. For a large result, the expected file or the generator supplies
 the order.
 
-Coordinates are compared to seven decimal places. This is the precision at
-which Overpass writes them, as in `lat="51.0000000"`. The comparison converts
-each latitude and longitude to a whole number of units of 0.0000001 degrees and
+Coordinates are compared to seven decimal places. This is the precision at which
+Overpass writes them, as in `lat="51.0000000"`. The comparison converts each
+latitude and longitude to a whole number of units of 0.0000001 degrees and
 compares those numbers exactly. So an expected `51.0` matches an output of
 `51.0000000`, while `51.0000001` does not. A coordinate with more than seven
 decimal places, a coordinate in exponent form such as `1e3`, and a value that is
-not a finite number are errors. The comparison does not round them. The rule applies to every coordinate
-in the output: node positions, way and relation geometry, bounds and centers.
+not a finite number are errors. The comparison does not round them. The rule
+applies to every coordinate in the output: node positions, way and relation
+geometry, bounds and centers.
 
 There are three exceptions.
 
@@ -947,9 +949,9 @@ There are three exceptions.
 - The old case `statements` `print_5` sorts the lines of the output and keeps
   only the lines of the elements, without their children, so it checks neither
   the order nor the content. Its query writes the elements in quadtile order,
-  and no generator writes that order. The step
-  `Then the XML elements in any order are generated by "<name>" with the arguments "<args>"`
-  compares the elements and their content, and not their order.
+  and no generator writes that order. The step `Then the XML elements in any
+  order are generated by "<name>" with the arguments "<args>"` compares the
+  elements and their content, and not their order.
 
 The two exceptions for the old cases exist because those cases compared less
 than `Then the XML result is` does. A new scenario uses `Then the XML result
@@ -970,8 +972,8 @@ A failed check reports which elements are missing, which are extra and which
 parts changed. It also reports differences in the header fields and where the
 order of elements first differs. Elements are matched by type and ID. The report
 starts with a line that counts each kind of difference. It is cut at 20 lines,
-and each value at 200 characters, with a count of what was left out. This is necessary for large results, where a text diff would be
-unreadable.
+and each value at 200 characters, with a count of what was left out. This is
+necessary for large results, where a text diff would be unreadable.
 
 ### Actions
 
@@ -1057,10 +1059,10 @@ like that of any other element. The derived-element scenarios test this
 behavior. Q0099 in `features/filters/user-touched.feature` runs two `out count`
 statements, so it compares two `count` elements with the ID 0.
 
-A derived element can also have a geometry. A `make` statement gives it one
-with a `set-prop` element that has the attribute `keytype="geometry"`, and a
-`print` with `geometry="full"` writes it as child elements before the tags. A geometry is exactly one of four forms, and all children of one
-parent have the same form:
+A derived element can also have a geometry. A `make` statement gives it one with
+a `set-prop` element that has the attribute `keytype="geometry"`, and a `print`
+with `geometry="full"` writes it as child elements before the tags. A geometry
+is exactly one of four forms, and all children of one parent have the same form:
 
 | Form | Children |
 | - | - |
@@ -1071,11 +1073,12 @@ parent have the same form:
 
 A `group` is read like the derived element itself, so it can hold groups,
 vertices, linestrings or a point. A `group` without children is an empty
-collection. A `group` and a `linestring` have no attributes and no text. Positions follow the seven-decimal rule above. The parser rejects a
-geometry child of a `node`, a `way` or a `relation`, a child in a place the
-format does not allow, children of two forms side by side, a geometry after the
-first tag, and an attribute other than `lat` and `lon` on a `point` or `vertex`.
-The comparison checks the geometry as one part of the element, in order at every
+collection. A `group` and a `linestring` have no attributes and no text.
+Positions follow the seven-decimal rule above. The parser rejects a geometry
+child of a `node`, a `way` or a `relation`, a child in a place the format does
+not allow, children of two forms side by side, a geometry after the first tag,
+and an attribute other than `lat` and `lon` on a `point` or `vertex`. The
+comparison checks the geometry as one part of the element, in order at every
 level. The report names the first place where the expected and the actual
 geometry differ, with its path, such as `geometry: linestring 1, vertex 3`. If
 the shapes differ, it names the first place where they part, such as a missing
@@ -1198,9 +1201,9 @@ turned off. The code that writes the page is `write_html_header` in
 The parser in `lib/html_error_page.py` accepts only this form. It checks the
 frame and reads the copyright note and the text of each error paragraph. A
 paragraph of any other form, such as a remark or the timestamp, fails the parse,
-because no scenario checks one. The comparison is by meaning, as "Comparison by meaning"
-describes. The note and each error paragraph are compared, and so is their
-order. The white space between the elements is not. The report counts the
+because no scenario checks one. The comparison is by meaning, as "Comparison by
+meaning" describes. The note and each error paragraph are compared, and so is
+their order. The white space between the elements is not. The report counts the
 missing, extra and changed paragraphs, and names each with its position and
 text.
 
@@ -1242,15 +1245,28 @@ in one of these ways:
   change the input of the old cases and not only the expected text. The build
   then writes an `areas` attribute that the old cases never saw, as the next
   point describes.
-- **`areas`** is written when areas are built. It is the `osm_base` value at
-  that time, so `mock-up-init`. A run of `osm3s_query --db-dir --rules` showed
-  this. The expected result writes the value literally. The build also writes
-  `areas` for queries at area level when no areas were built, with the value
-  of `osm_base`, but only if that value is not empty. The cause is the line
-  `area_timestamp = de_escape(timestamp);` in
-  `src/overpass_api/dispatch/dispatcher_stub.cc`, line 336, which should read
-  `area_timestamp`. The `implicit_areas` scenarios have no timestamp, as their
-  old cases, so they do not show it.
+- **`areas`** is the timestamp of the area database. A run of
+  `osm3s_query --db-dir --rules` showed that building areas writes the
+  `osm_base` value at that time, so `mock-up-init`, to the file `area_version`.
+  No scenario checks the `areas` attribute. The migrated `areas` scenarios
+  compare elements only, as "Comparison by meaning" describes, so they ignore
+  the header fields. The migrated `implicit_areas` scenarios have no database
+  timestamp, as their old cases, and the build writes no `areas` attribute
+  when the value is empty.
+
+  The C++ source has a bug here, which no scenario shows. In
+  `src/overpass_api/dispatch/dispatcher_stub.cc`, line 336, an area query
+  through `osm3s_query --db-dir` reads `area_version` and then replaces what it
+  read with the `osm_base` value: the line reads
+  `area_timestamp = de_escape(timestamp);` and should read
+  `area_timestamp = de_escape(area_timestamp);`. So `areas` always repeats
+  `osm_base`, also when no areas were built. A scenario would show the bug if
+  it had a database timestamp and ran an area query without building areas, or
+  if it built areas and then applied a change with another timestamp. The
+  `migrated` areas scenarios cannot show it even with the header compared,
+  because they build areas at the same timestamp as the data, so both values
+  are `mock-up-init`. Queries through a dispatcher read `area_version`
+  correctly.
 - **`generator`** holds the version and source hash of the build, as in
   `Overpass API 0.7.62.11 1a2b3c4d`. A scenario cannot know these in advance. The
   expected result writes the placeholder `{build}` instead. Before parsing the
@@ -1396,8 +1412,8 @@ The list names each case by a stable ID, not by its title. Titles may change.
 The ID is a Gherkin tag on the scenario.
 
 The suite does not mark known failures inside the test, for example with
-pytest's `xfail` marker. Such a marker would need an edit when the code is fixed. The
-list for the old code stays correct after a fix.
+pytest's `xfail` marker. Such a marker would need an edit when the code is
+fixed. The list for the old code stays correct after a fix.
 
 No scenario fails today, so the list does not exist yet. "Future work" says
 when it is built.
@@ -1411,7 +1427,7 @@ first, because the scenarios use its data generators, such as
 `generate_test_file`. After the build, one step runs this suite from
 `tests/query`:
 
-```
+```bash
 uv run --locked pytest --bin-dir="$GITHUB_WORKSPACE"
 ```
 
@@ -1563,17 +1579,17 @@ the logic in `lib/`, as `CODING.md` says.
 To run one scenario or a group, select it by test name or by marker. All
 commands run from `tests/query`:
 
-```
+```bash
 uv run pytest --bin-dir=<install directory> test_features.py::test_an_idquery_without_a_ref_fails_with_a_static_error
 uv run pytest --bin-dir=<install directory> -k idquery_without_a_ref
 uv run pytest --bin-dir=<install directory> -m "attic and not slow"
 ```
 
 pytest-bdd names each test after the title of its scenario: lower case, with
-underscores for spaces and without punctuation such as the hyphen of
-`id-query`. The ID is not part of the name. `uv run pytest --bin-dir=<install directory> --collect-only -q` lists
-the names. The first command runs one test, and the second runs every
-test whose name contains the text.
+underscores for spaces and without punctuation such as the hyphen of `id-query`.
+The ID is not part of the name. `uv run pytest --bin-dir=<install directory>
+--collect-only -q` lists the names. The first command runs one test, and the
+second runs every test whose name contains the text.
 
 ## Future work
 
