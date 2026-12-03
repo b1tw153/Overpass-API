@@ -88,6 +88,10 @@ Environment variables (no argument equivalent):
   FETCH_OSC_CONNECT_TIMEOUT     Connection timeout in seconds for replication
                                 source requests (default: 30)
   FETCH_OSC_KEEPALIVE_TIME      Seconds to keep idle connections alive (default: 20)
+  FETCH_OSC_SPEED_LIMIT         Minimum download speed in bytes/sec; 0 to disable
+                                (default: 1024)
+  FETCH_OSC_SPEED_TIME          Time in seconds over which to check minimum speed
+                                (default: 30)
 
 See usage for fetch_osc.sh, apply_osc_to_db.sh, rules_loop.sh, and backup.sh for
 additional environment variable parameters.
@@ -233,6 +237,8 @@ DISPATCHER_ALLOW_DUPLICATE_QUERIES=${DISPATCHER_ALLOW_DUPLICATE_QUERIES:-yes}
 DISPATCHER_LIMIT_CLIENT_ZERO=${DISPATCHER_LIMIT_CLIENT_ZERO:-no}
 FETCH_OSC_CONNECT_TIMEOUT=${FETCH_OSC_CONNECT_TIMEOUT:-30}
 FETCH_OSC_KEEPALIVE_TIME=${FETCH_OSC_KEEPALIVE_TIME:-20}
+FETCH_OSC_SPEED_LIMIT=${FETCH_OSC_SPEED_LIMIT:-1024}
+FETCH_OSC_SPEED_TIME=${FETCH_OSC_SPEED_TIME:-30}
 
 if ! [[ -d "$OVERPASS_SOCKET_DIR" && -w "$OVERPASS_SOCKET_DIR" ]]; then
   error "OVERPASS_SOCKET_DIR '$OVERPASS_SOCKET_DIR' is not a writeable directory"
@@ -345,6 +351,25 @@ if [[ ! "$FETCH_OSC_KEEPALIVE_TIME" =~ ^[1-9][0-9]*$ ]]; then
   error "FETCH_OSC_KEEPALIVE_TIME must be a positive integer, got: '$FETCH_OSC_KEEPALIVE_TIME'"
   usage
   exit 1
+fi
+
+if [[ ! "$FETCH_OSC_SPEED_LIMIT" =~ ^(0|[1-9][0-9]*)$ ]]; then
+  error "FETCH_OSC_SPEED_LIMIT must be a non-negative integer, got: '$FETCH_OSC_SPEED_LIMIT'"
+  usage
+  exit 1
+fi
+
+if [[ ! "$FETCH_OSC_SPEED_TIME" =~ ^[1-9][0-9]*$ ]]; then
+  error "FETCH_OSC_SPEED_TIME must be a positive integer, got: '$FETCH_OSC_SPEED_TIME'"
+  usage
+  exit 1
+fi
+
+# curl treats --speed-limit 0 as 1 byte/sec when --speed-time is set, so omit
+# both flags to disable the check
+SPEED_FLAGS=()
+if (( FETCH_OSC_SPEED_LIMIT > 0 )); then
+  SPEED_FLAGS=(--speed-limit "$FETCH_OSC_SPEED_LIMIT" --speed-time "$FETCH_OSC_SPEED_TIME")
 fi
 
 MIN_FREE_DISK_PERCENT=${OVERPASS_MIN_FREE_DISK_PERCENT:-5}
@@ -472,6 +497,7 @@ get_last_modified() {
   LAST_MODIFIED=$(curl -fsSIL \
       --keepalive-time "$FETCH_OSC_KEEPALIVE_TIME" \
       --connect-timeout "$FETCH_OSC_CONNECT_TIMEOUT" \
+      "${SPEED_FLAGS[@]}" \
       --retry 3 \
       --retry-delay 5 \
       --retry-all-errors \
@@ -491,6 +517,7 @@ detect_update_frequency() {
   if ! STATE_TEXT=$(curl -fsSL \
       --keepalive-time "$FETCH_OSC_KEEPALIVE_TIME" \
       --connect-timeout "$FETCH_OSC_CONNECT_TIMEOUT" \
+      "${SPEED_FLAGS[@]}" \
       --retry 3 \
       --retry-delay 5 \
       --retry-all-errors \
@@ -952,6 +979,8 @@ message "DISPATCHER_RATE_LIMIT              $DISPATCHER_RATE_LIMIT"
 message "DISPATCHER_ALLOW_DUPLICATE_QUERIES $DISPATCHER_ALLOW_DUPLICATE_QUERIES"
 message "FETCH_OSC_CONNECT_TIMEOUT          $FETCH_OSC_CONNECT_TIMEOUT"
 message "FETCH_OSC_KEEPALIVE_TIME           $FETCH_OSC_KEEPALIVE_TIME"
+message "FETCH_OSC_SPEED_LIMIT              $FETCH_OSC_SPEED_LIMIT"
+message "FETCH_OSC_SPEED_TIME               $FETCH_OSC_SPEED_TIME"
 message "-----------------------------------"
 
 validate_meta_mode

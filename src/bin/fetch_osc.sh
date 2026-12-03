@@ -139,6 +139,14 @@ PARALLEL_MODE=${FETCH_OSC_PARALLEL_MODE:-"multiplexed"}
 SPEED_LIMIT=${FETCH_OSC_SPEED_LIMIT:-1024}
 SPEED_TIME=${FETCH_OSC_SPEED_TIME:-30}
 
+# curl treats --speed-limit 0 as 1 byte/sec when --speed-time is set, so omit
+# both flags to disable the check. A string comparison avoids arithmetic
+# evaluation of the value before verify_globals checks it.
+SPEED_FLAGS=()
+if [[ "$SPEED_LIMIT" != 0 ]]; then
+  SPEED_FLAGS=(--speed-limit "$SPEED_LIMIT" --speed-time "$SPEED_TIME")
+fi
+
 # Disk space configuration
 MIN_FREE_DISK_PERCENT=${OVERPASS_MIN_FREE_DISK_PERCENT:-5}
 
@@ -369,6 +377,7 @@ get_latest_available_id() {
     curl -fsSL \
       --keepalive-time "$KEEPALIVE_TIME" \
       --connect-timeout "$CONNECT_TIMEOUT" \
+      "${SPEED_FLAGS[@]}" \
       --retry 3 \
       --retry-delay 5 \
       --retry-all-errors \
@@ -468,8 +477,7 @@ download_batch_with_curl() {
     --parallel \
     --parallel-max "$PARALLEL_MAX" \
     ${PARALLEL_IMMEDIATE:+"$PARALLEL_IMMEDIATE"} \
-    --speed-limit "$SPEED_LIMIT" \
-    --speed-time "$SPEED_TIME" \
+    "${SPEED_FLAGS[@]}" \
     --config "$CURL_CONFIG" \
     2>"$CURL_ERROR_LOG"
 
