@@ -1,12 +1,18 @@
 Feature: The pivot filter
-  The filter `pivot` selects the way that an area was derived from. It
-  works with an input set named by the query or with the default set.
-  The scenarios import without a database timestamp, as the old cases do. Each
-  scenario creates the two empty area files, because the old runner does for
-  every case. These queries do not read them.
+  The `pivot` filter selects the ways and relations that the areas of the input
+  set come from. It works with a set named in the query or with the default set.
+  In these scenarios the input set holds way 101 of the file
+  "implicit-areas.osm", a closed way that Overpass treats as an area at query
+  time. pivot returns that way.
+
+  Each scenario creates the two empty area files, because the old runner does
+  for every case. These queries do not read them. The scenarios import without a
+  database timestamp, as the old cases do.
 
   @id:Q0076 @old:implicit_areas-pivot_a
-  Scenario: pivot of a named set returns its way
+  Scenario: Pivot of a named set
+    The set a holds way 101. way(pivot.a) returns way 101.
+
     Given the imports have no database timestamp
     And a base database from the file "implicit-areas.osm"
     And an empty area database
@@ -29,7 +35,10 @@ Feature: The pivot filter
       """
 
   @id:Q0077 @old:implicit_areas-pivot_a_default
-  Scenario: pivot of a named set returns its way when the default set holds the same way
+  Scenario: Pivot of a named set when the default set holds the same way
+    The set a and the default set both hold way 101. The query filters the
+    default set with pivot of a, and returns way 101.
+
     Given the imports have no database timestamp
     And a base database from the file "implicit-areas.osm"
     And an empty area database
@@ -52,7 +61,10 @@ Feature: The pivot filter
       """
 
   @id:Q0078 @old:implicit_areas-pivot_a_set_b
-  Scenario: pivot of a named set applied to the empty set b returns nothing
+  Scenario: Pivot of a named set applied to an empty set
+    The set a holds way 101. The query filters the set b, which is empty, with
+    pivot of a, so the result is empty.
+
     Given the imports have no database timestamp
     And a base database from the file "implicit-areas.osm"
     And an empty area database
@@ -74,7 +86,9 @@ Feature: The pivot filter
       """
 
   @id:Q0079 @old:implicit_areas-pivot_default
-  Scenario: pivot of the default set returns its way
+  Scenario: Pivot of the default set
+    The default set holds way 101. way(pivot) returns way 101.
+
     Given the imports have no database timestamp
     And a base database from the file "implicit-areas.osm"
     And an empty area database

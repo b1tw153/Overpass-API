@@ -1,13 +1,20 @@
 Feature: Area queries
   The queries `area(bbox)` and `area[tag]` find areas that Overpass derives from
-  closed ways at query time. No area database was built. The data is one file
-  that all scenarios of the group share.
+  closed ways at query time. No area database is built. The data is the file
+  "implicit-areas.osm". In it, way 602 is a triangle with the tag foo=bar,
+  0.00002 degrees wide and 0.00001 degrees high, at 51.25 8.15. Way 601 has the
+  same nodes and the same tag, but it does not return to its first node, so it
+  is not closed and no area comes from it.
+
   Each scenario creates the two empty area files, because the old runner does
-  for every case. These queries do not read them.
-  The scenarios import without a database timestamp, as the old cases do.
+  for every case. These queries do not read them. The scenarios import without a
+  database timestamp, as the old cases do.
 
   @id:Q0064 @old:implicit_areas-area_bbox
   Scenario: An area query with a bounding box returns the closed way in it
+    The bounding box 51.2 8.1 51.3 8.2 holds ways 601 and 602, and no other way.
+    The query returns way 602 only.
+
     Given the imports have no database timestamp
     And a base database from the file "implicit-areas.osm"
     And an empty area database
@@ -38,6 +45,8 @@ Feature: Area queries
 
   @id:Q0065 @old:implicit_areas-area_tag
   Scenario: An area query with a tag returns the closed way with that tag
+    Ways 601 and 602 have the tag foo=bar. The query returns way 602 only.
+
     Given the imports have no database timestamp
     And a base database from the file "implicit-areas.osm"
     And an empty area database
