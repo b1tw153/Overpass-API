@@ -62,6 +62,8 @@ Environment variables (overridden by arguments):
 
 Environment variables (no argument equivalent):
   OVERPASS_SOCKET_DIR           Directory for dispatcher socket files (default: DB_DIR)
+  OVERPASS_UPDATE_FREQUENCY     Update interval of the replication source in seconds:
+                                60, 3600, or 86400 (default: detected from DIFF_URL)
   OVERPASS_STALL_MULTIPLIER     Stall detection threshold as a multiple of update
                                 frequency
   OVERPASS_CLEANUP_INTERVAL     How often to run diff cleanup, in hours (default: 24)
@@ -211,6 +213,7 @@ OVERPASS_DB_DIR="$(realpath "$OVERPASS_DB_DIR")"
 # ============================================================================
 
 OVERPASS_SOCKET_DIR=${OVERPASS_SOCKET_DIR:-"$OVERPASS_DB_DIR"}
+OVERPASS_UPDATE_FREQUENCY=${OVERPASS_UPDATE_FREQUENCY:-}
 OVERPASS_STALL_MULTIPLIER=${OVERPASS_STALL_MULTIPLIER:-}
 OVERPASS_CLEANUP_INTERVAL=${OVERPASS_CLEANUP_INTERVAL:-24}
 OVERPASS_CLEANUP_KEEP_HOURS=${OVERPASS_CLEANUP_KEEP_HOURS:-72}
@@ -233,6 +236,12 @@ if ! [[ -d "$OVERPASS_SOCKET_DIR" && -w "$OVERPASS_SOCKET_DIR" ]]; then
 fi
 
 OVERPASS_SOCKET_DIR="$(realpath "$OVERPASS_SOCKET_DIR")"
+
+if [[ -n "$OVERPASS_UPDATE_FREQUENCY" && ! "$OVERPASS_UPDATE_FREQUENCY" =~ ^(60|3600|86400)$ ]]; then
+  error "OVERPASS_UPDATE_FREQUENCY must be 60, 3600, or 86400, got: '$OVERPASS_UPDATE_FREQUENCY'"
+  usage
+  exit 1
+fi
 
 if [[ -n "$OVERPASS_STALL_MULTIPLIER" && ! "$OVERPASS_STALL_MULTIPLIER" =~ ^[1-9][0-9]*$ ]]; then
   error "OVERPASS_STALL_MULTIPLIER must be a positive integer, got: '$OVERPASS_STALL_MULTIPLIER'"
@@ -443,7 +452,7 @@ get_replicate_path() {
 
 get_last_modified() {
   local LAST_MODIFIED
-  LAST_MODIFIED=$(curl -sIL "$1" \
+  LAST_MODIFIED=$(curl -fsSIL --retry 3 --retry-delay 5 --retry-all-errors "$1" \
     | grep -i '^last-modified:' | tail -1 | tr -d '\r' | sed 's/^[^:]*: //')
   [[ -n "$LAST_MODIFIED" ]] || return 1
   date -d "$LAST_MODIFIED" +%s
@@ -456,7 +465,7 @@ get_last_modified() {
 detect_update_frequency() {
   local CURRENT_SEQ LAST_MODIFIED_0 LAST_MODIFIED_1 LAST_MODIFIED_2 INTERVAL_1 INTERVAL_2 MEAN_INTERVAL
 
-  CURRENT_SEQ=$(curl -sL "${OVERPASS_DIFF_URL%/}/state.txt" \
+  CURRENT_SEQ=$(curl -fsSL --retry 3 --retry-delay 5 --retry-all-errors "${OVERPASS_DIFF_URL%/}/state.txt" \
     | grep '^sequenceNumber=' | cut -d= -f2 | tr -d '\r')
   if [[ ! "$CURRENT_SEQ" =~ ^[1-9][0-9]*$ ]]; then
     error "Failed to read sequence number from ${OVERPASS_DIFF_URL%/}/state.txt"
@@ -912,7 +921,10 @@ validate_meta_mode
 
 delete_stale_socket_files
 
-if ! OVERPASS_UPDATE_FREQUENCY=$(detect_update_frequency); then
+if [[ -n "$OVERPASS_UPDATE_FREQUENCY" ]]; then
+  message "Using configured update frequency: ${OVERPASS_UPDATE_FREQUENCY}s"
+  export OVERPASS_UPDATE_FREQUENCY
+elif ! OVERPASS_UPDATE_FREQUENCY=$(detect_update_frequency); then
   error "Unable to detect update frequency from $OVERPASS_DIFF_URL"
   exit 1
 else
