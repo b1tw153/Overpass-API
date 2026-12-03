@@ -1,39 +1,43 @@
 Feature: Areas built with make-area
-  The statement make-area builds an area from a way or from a relation, and the
-  statement coord-query finds the areas that contain a point. The scenarios
-  translate the cases make_area_1 to make_area_4 of the old runner
-  run_unittests_areas.sh. The data are the areas of generate_test_file_areas
-  with the size 40. The old runner builds the areas with the C++ test program
-  make_area and its argument create. The scenarios build them with
-  osm3s_query --db-dir --rules and the same statements as XML elements, one
-  element for each C++ statement with the same attributes. The statements are
-  those in make_area.test.cc, lines 112 to 153, and they are the same in each
-  scenario.
+  The `make-area` statement builds an area from a closed way or from a
+  multipolygon relation. The scenarios build the areas of the data that
+  generate_test_file_areas writes at size 40, and then query them. The
+  `coord-query` statement finds the areas that contain a point, and the
+  `area-query` statement finds the nodes inside an area.
 
-  The cases 1 to 3 call evaluate_grid, lines 41 to 89 of make_area.test.cc, for
-  a list of grids. For each grid point, in the order of its loops, the function
-  runs a coord-query and counts the areas of the result. At the first point of a
-  grid with an area it also prints the whole result, the covering closed ways
-  and the areas. At the end of each grid it writes the counts as rows, with the
-  north row first. The queries in the directory make-area do the same. The
-  script tools/make_area_queries.py writes them. For each point there is a
-  coord-query and a count of the areas of the result. The count of the old
-  program counts the areas and nothing else, but the result of coord-query also
-  holds the closed ways that cover the point. So the query counts a set without
-  the ways, and the count element has 0 for nodes, ways and relations and the
-  same number for areas and total. An if statement prints the result at the
-  first point of a grid with an area, which a set records. The query empties
-  the set at the start of each grid. The condition is true if that set is empty
-  and the result holds an area. The expected results come from the old
-  expected files with tools/convert_make_area_expected.py. Each grid becomes
-  one count element for each point, from the south row to the north row, and
-  the printed elements follow the count element of the first point with an
-  area. The old program writes no header, so the results compare elements only.
+  The areas are built as on a server: osm3s_query --rules runs the rules in the
+  first step of each scenario. The rules make an area from each way with the tag
+  triangle or shapes, and from each relation with the tag multpoly. They are the
+  same in each scenario.
 
-  The osm3s_query program accepts queries of at most 1 MiB. The points of
-  make_area_1 need 1.5 MiB. So its scenario runs one query for each of the 7
-  scales of the old case, one after the other on the same database, and each
-  has its own expected file.
+  The first three scenarios count the areas at the points of grids. A grid is a
+  rectangle of points at a fixed step in latitude and longitude. For each point,
+  the query runs coord-query and counts the areas of the result. The result of
+  coord-query also holds the closed ways that cover the point, so the query
+  counts a set without the ways: the count element has 0 for nodes, ways and
+  relations, and the number of areas for areas and total. At the first point of
+  a grid that lies in an area, the query also prints the whole result, the
+  covering closed ways and the areas. A set records whether the grid has printed
+  its result, and the query empties it at the start of each grid. The queries
+  are in the directory make-area, and the script tools/make_area_queries.py
+  writes them. The expected results list one count element for each point, from
+  the south row to the north row, and the printed elements follow the count
+  element of the first point with an area.
+
+  The osm3s_query program accepts queries of at most 1 MiB. The points of the
+  first scenario need 1.5 MiB, so it runs one query for each of its seven
+  scales, one after the other on the same database, and each has its own
+  expected file.
+
+  The scenarios replace the cases make_area_1 to make_area_4 of the old runner
+  run_unittests_areas.sh. The old runner built the areas with the C++ test
+  program make_area and its argument create. The rules are the statements of
+  make_area.test.cc, lines 112 to 153, written as XML elements, one element for
+  each C++ statement with the same attributes. The cases 1 to 3 called
+  evaluate_grid, lines 41 to 89 of make_area.test.cc, which wrote the counts of
+  each grid as rows, with the north row first. The script
+  tools/convert_make_area_expected.py converted the old expected files. The old
+  program writes no header, so the results compare elements only.
 
   # make_area.test.cc, lines 154 to 170 for the grids, and lines 41 to 89 for
   # evaluate_grid. The runner runs make_area 1 on the areas of make_area create
@@ -41,7 +45,13 @@ Feature: Areas built with make-area
   # lines, and standard error with an empty file. The 56 grids of 7 scales, 8
   # grids each, go to 7 queries, one for each scale.
   @id:Q0687 @old:areas-make_area_1
-  Scenario: Count the areas at the points of grids at seven scales from 1 to 0.000001 degrees
+  Scenario: Areas at the points of 56 grids at seven scales from 1 to 0.000001 degrees
+    Each scale has eight grids side by side from west to east, each 10 steps
+    high and 6 steps wide. The steps are 1, 0.1, 0.01, 0.001, 0.0001, 0.00001
+    and 0.000001 degrees. The grids of each scale lie north of those of the
+    scale before, starting at latitude 0, 10, 11, 11.1, 11.11, 11.111 and
+    11.1111. The scenario counts the areas at each of the 4312 points.
+
     Given a base database generated by "generate_test_file_areas" with the arguments "40 input"
     And the areas built from the rules
       """
@@ -101,7 +111,12 @@ Feature: Areas built with make-area
   # expected/make_area_2/stdout.log, 336 lines, and standard error with an empty
   # file. The 14 grids go to one query.
   @id:Q0688 @old:areas-make_area_2
-  Scenario: Count the areas at the points of 14 grids with steps from 1 to 0.000001 degrees
+  Scenario: Areas at the points of 14 grids with steps from 1 to 0.000001 degrees
+    Each of the seven steps, from 1 to 0.000001 degrees, has two grids side by
+    side: one 5 steps high and 5 steps wide, and one 3 steps high and 5 steps
+    wide to the east of it. The scenario counts the areas at each of the 420
+    points.
+
     Given a base database generated by "generate_test_file_areas" with the arguments "40 input"
     And the areas built from the rules
       """
@@ -137,7 +152,11 @@ Feature: Areas built with make-area
   # expected/make_area_3/stdout.log, 50 lines, and standard error with an empty
   # file. The 4 grids go to one query. Two of them have one point.
   @id:Q0689 @old:areas-make_area_3
-  Scenario: Count the areas at the points of 4 grids with steps of 0.05 degrees
+  Scenario: Areas at the points of four grids with a step of 0.05 degrees
+    Two grids are 6 steps high and 10 wide, and 8 steps high and 8 wide. The
+    other two are single points, at 10.3 20.6 and 10.1 20.8. The scenario counts
+    the areas at each of the 160 points.
+
     Given a base database generated by "generate_test_file_areas" with the arguments "40 input"
     And the areas built from the rules
       """
@@ -173,7 +192,11 @@ Feature: Areas built with make-area
   # output of generate_test_file_areas 40 result, and standard error with an
   # empty file.
   @id:Q0690 @old:areas-make_area_4
-  Scenario: The area query finds the nodes inside the area of a way
+  Scenario: Nodes inside the area of a way
+    The query runs area-query on the area 2400000121, the area that the rules
+    built from way 121, and prints the result. The expected nodes are those that
+    generate_test_file_areas lists as the result at size 40.
+
     Given a base database generated by "generate_test_file_areas" with the arguments "40 input"
     And the areas built from the rules
       """

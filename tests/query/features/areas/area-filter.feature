@@ -333,10 +333,11 @@ Feature: The area filter
       """
 
   @id:Q0086 @old:implicit_areas-way_202
-  Scenario: Nodes in a rectangle across two index tiles from south to north
+  Scenario: Nodes in a rectangle across three index tiles from south to north
     The rectangle is 0.001 degrees wide and 0.01 degrees high, and crosses the
-    northern boundary of an index tile. The filter selects the nodes inside the
-    way, including those on its outline, but not nodes outside the way.
+    boundaries between three index tiles in a column. The filter selects the
+    nodes inside the way, including those on its outline, but not nodes outside
+    the way.
 
     Given the imports have no database timestamp
     And a base database from the file "implicit-areas.osm"
@@ -508,9 +509,11 @@ Feature: The area filter
     The right triangle has legs of 0.0001024 degrees. Its long edge runs from
     southwest to northeast and passes 0.0000016 degrees south of an index tile
     corner, where four tiles meet. The right angle lies to the southeast, so the
-    corner lies outside the triangle. The probe nodes lie around the corner, up
-    to 33 steps from it. The filter selects the nodes inside the way, including
-    those on its outline, but not nodes outside the way.
+    corner lies outside the triangle. The nodes in the scenario form five grids
+    of three by three nodes, one step apart: one grid centred on the corner, and
+    one centred 32 steps north, south, east and west of it. The filter selects
+    the nodes inside the way, including those on its outline, but not nodes
+    outside the way.
 
     Given the imports have no database timestamp
     And a base database from the file "implicit-areas.osm"
@@ -558,8 +561,8 @@ Feature: The area filter
     corner lies inside the triangle. The nodes in the scenario form five grids
     of three by three nodes, one step apart: one grid centred on the corner, and
     one centred 32 steps north, south, east and west of it. The filter selects
-    the nodes inside the way, including those on its outline, but not nodes outside
-    the way.
+    the nodes inside the way, including those on its outline, but not nodes
+    outside the way.
 
     Given the imports have no database timestamp
     And a base database from the file "implicit-areas.osm"
@@ -616,8 +619,8 @@ Feature: The area filter
     corner lies inside the triangle. The nodes in the scenario form five grids
     of three by three nodes, one step apart: one grid centred on the corner, and
     one centred 32 steps north, south, east and west of it. The filter selects
-    the nodes in the way, including those on its outline, but not nodes outside
-    the way.
+    the nodes inside the way, including those on its outline, but not nodes
+    outside the way.
 
     Given the imports have no database timestamp
     And a base database from the file "implicit-areas.osm"
@@ -674,8 +677,8 @@ Feature: The area filter
     corner lies outside the triangle. The nodes in the scenario form five grids
     of three by three nodes, one step apart: one grid centred on the corner, and
     one centred 32 steps north, south, east and west of it. The filter selects
-    the nodes in the way, including those on its outline, but not nodes outside
-    the way.
+    the nodes inside the way, including those on its outline, but not nodes
+    outside the way.
 
     Given the imports have no database timestamp
     And a base database from the file "implicit-areas.osm"
@@ -723,8 +726,8 @@ Feature: The area filter
     corner lies outside the triangle. The nodes in the scenario form five grids
     of three by three nodes, one step apart: one grid centred on the corner, and
     one centred 32 steps north, south, east and west of it. The filter selects
-    the nodes in the way, including those on its outline, but not nodes outside
-    the way.
+    the nodes inside the way, including those on its outline, but not nodes
+    outside the way.
 
     Given the imports have no database timestamp
     And a base database from the file "implicit-areas.osm"
@@ -772,8 +775,8 @@ Feature: The area filter
     corner lies inside the triangle. The nodes in the scenario form five grids
     of three by three nodes, one step apart: one grid centred on the corner, and
     one centred 32 steps north, south, east and west of it. The filter selects
-    the nodes in the way, including those on its outline, but not nodes outside
-    the way.
+    the nodes inside the way, including those on its outline, but not nodes
+    outside the way.
 
     Given the imports have no database timestamp
     And a base database from the file "implicit-areas.osm"
@@ -830,8 +833,8 @@ Feature: The area filter
     corner lies inside the triangle. The nodes in the scenario form five grids
     of three by three nodes, one step apart: one grid centred on the corner, and
     one centred 32 steps north, south, east and west of it. The filter selects
-    the nodes in the way, including those on its outline, but not nodes outside
-    the way.
+    the nodes inside the way, including those on its outline, but not nodes
+    outside the way.
 
     Given the imports have no database timestamp
     And a base database from the file "implicit-areas.osm"
@@ -888,8 +891,8 @@ Feature: The area filter
     corner lies outside the triangle. The nodes in the scenario form five grids
     of three by three nodes, one step apart: one grid centred on the corner, and
     one centred 32 steps north, south, east and west of it. The filter selects
-    the nodes in the way, including those on its outline, but not nodes outside
-    the way.
+    the nodes inside the way, including those on its outline, but not nodes
+    outside the way.
 
     Given the imports have no database timestamp
     And a base database from the file "implicit-areas.osm"

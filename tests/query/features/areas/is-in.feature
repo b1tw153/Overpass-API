@@ -1,12 +1,32 @@
 Feature: The is_in statement
-  The statement `is_in` returns the areas that contain a position, or that
-  contain the nodes of the input set. The areas come from closed ways. Some
-  positions lie on a block boundary or at the antimeridian.
-  Each scenario creates the two empty area files. These queries need them.
-  The scenarios import without a database timestamp, as the old cases do.
+  The `is_in` statement returns the areas that contain a position given in the
+  query, or that contain the nodes of the input set. The areas come from closed
+  ways in the file "implicit-areas.osm". A node or position on an outline, at a
+  vertex or on an edge, is in the area.
+
+  The scenarios use six of the ways. A square, 0.001 degrees on each side, and a
+  diamond, 0.002 degrees wide and high, lie inside one index tile. A rectangle
+  0.01 degrees wide and 0.001 degrees high runs from west to east across two
+  index tiles. A rectangle 0.001 degrees wide and 0.01 degrees high runs from
+  south to north across three index tiles. The square and these two rectangles
+  share their southwestern vertex at 51.2500001 7.1500001. Two rectangles 0.002
+  degrees wide cross the antimeridian. One is 0.001 degrees high and lies in one
+  row of index tiles. The other is 0.02 degrees high and crosses four rows.
+
+  Overpass stores coordinates in steps of 0.0000001 degrees. An index tile is a
+  cell of the spatial index of Overpass, 65536 steps or 0.0065536 degrees on
+  each side.
+
+  Each scenario creates the two empty area files. These queries need them. The
+  scenarios import without a database timestamp, as the old cases do.
 
   @id:Q0066 @old:implicit_areas-is_in_101_et_al
-  Scenario: is_in at a point inside the square and both two-block rectangles
+  Scenario: Areas at a position near the shared vertex of the square and two rectangles
+    The position 51.2501 7.1501 lies about 0.0001 degrees north and east of the
+    southwestern vertex that the square and the two rectangles share. is_in
+    returns the square and both rectangles. It does not return the diamond,
+    whose southwestern edge passes northeast of the position.
+
     Given the imports have no database timestamp
     And a base database from the file "implicit-areas.osm"
     And an empty area database
@@ -52,7 +72,11 @@ Feature: The is_in statement
       """
 
   @id:Q0067 @old:implicit_areas-is_in_201
-  Scenario: is_in at a point inside only the west-east rectangle of two blocks
+  Scenario: Areas at a position in the eastern index tile of the west-to-east rectangle
+    The position 51.2501 7.1599 lies about 0.0001 degrees inside the
+    southeastern vertex of the west-to-east rectangle, in the eastern of its two
+    index tiles. is_in returns that rectangle only.
+
     Given the imports have no database timestamp
     And a base database from the file "implicit-areas.osm"
     And an empty area database
@@ -82,7 +106,11 @@ Feature: The is_in statement
       """
 
   @id:Q0068 @old:implicit_areas-is_in_202
-  Scenario: is_in at a point inside only the south-north rectangle of two blocks
+  Scenario: Areas at a position in the northern index tile of the south-to-north rectangle
+    The position 51.2599 7.1501 lies about 0.0001 degrees inside the
+    northwestern vertex of the south-to-north rectangle, in the northernmost of
+    its three index tiles. is_in returns that rectangle only.
+
     Given the imports have no database timestamp
     And a base database from the file "implicit-areas.osm"
     And an empty area database
@@ -112,7 +140,10 @@ Feature: The is_in statement
       """
 
   @id:Q0069 @old:implicit_areas-is_in_204_205
-  Scenario: is_in at longitude 180 returns both rectangles across the antimeridian
+  Scenario: Areas at a position on the antimeridian
+    The position 51.2501 180.0 lies on the antimeridian, inside both rectangles
+    that cross it. is_in returns both rectangles.
+
     Given the imports have no database timestamp
     And a base database from the file "implicit-areas.osm"
     And an empty area database
@@ -150,7 +181,11 @@ Feature: The is_in statement
       """
 
   @id:Q0070 @old:implicit_areas-is_in_n_101_et_al
-  Scenario: is_in of a node inside the square and both two-block rectangles
+  Scenario: Areas of a node one step inside the shared vertex of the square and two rectangles
+    The node lies one step north and one step east of the southwestern vertex
+    that the square and the two rectangles share. is_in returns the square and
+    both rectangles.
+
     Given the imports have no database timestamp
     And a base database from the file "implicit-areas.osm"
     And an empty area database
@@ -196,7 +231,11 @@ Feature: The is_in statement
       """
 
   @id:Q0071 @old:implicit_areas-is_in_n_201
-  Scenario: is_in of a node inside only the west-east rectangle of two blocks
+  Scenario: Areas of a node in the eastern index tile of the west-to-east rectangle
+    The node lies one step inside the southeastern vertex of the west-to-east
+    rectangle, in the eastern of its two index tiles. is_in returns that
+    rectangle only.
+
     Given the imports have no database timestamp
     And a base database from the file "implicit-areas.osm"
     And an empty area database
@@ -226,7 +265,11 @@ Feature: The is_in statement
       """
 
   @id:Q0072 @old:implicit_areas-is_in_n_202
-  Scenario: is_in of a node inside only the south-north rectangle of two blocks
+  Scenario: Areas of a node in the northern index tile of the south-to-north rectangle
+    The node lies one step inside the northwestern vertex of the south-to-north
+    rectangle, in the northernmost of its three index tiles. is_in returns that
+    rectangle only.
+
     Given the imports have no database timestamp
     And a base database from the file "implicit-areas.osm"
     And an empty area database
@@ -256,7 +299,10 @@ Feature: The is_in statement
       """
 
   @id:Q0073 @old:implicit_areas-is_in_n_204_205
-  Scenario: is_in of a node at the antimeridian returns both rectangles across it
+  Scenario: Areas of a node on the antimeridian
+    The node lies on the antimeridian, one step north of the southern edges of
+    both rectangles that cross it. is_in returns both rectangles.
+
     Given the imports have no database timestamp
     And a base database from the file "implicit-areas.osm"
     And an empty area database
@@ -294,7 +340,13 @@ Feature: The is_in statement
       """
 
   @id:Q0074 @old:implicit_areas-is_in_nn_102
-  Scenario: is_in of two nodes returns the diamond and both two-block rectangles
+  Scenario: Areas of two nodes inside the diamond and on the outlines of the two rectangles
+    One node lies one step west of the eastern vertex of the diamond, on the
+    northern edge of the west-to-east rectangle. The other lies one step south
+    of the northern vertex of the diamond, on the eastern edge of the
+    south-to-north rectangle. is_in returns the diamond and both rectangles,
+    because a node on an outline is in the area.
+
     Given the imports have no database timestamp
     And a base database from the file "implicit-areas.osm"
     And an empty area database
@@ -340,7 +392,12 @@ Feature: The is_in statement
       """
 
   @id:Q0075 @old:implicit_areas-is_in_nn_201_202
-  Scenario: is_in of two nodes returns the west-east and the south-north rectangles of two blocks
+  Scenario: Areas of two nodes in the rectangles that cross index tile boundaries
+    One node lies one step inside the southeastern vertex of the west-to-east
+    rectangle, in the eastern of its two index tiles. The other lies one step
+    inside the northwestern vertex of the south-to-north rectangle, in the
+    northernmost of its three index tiles. is_in returns both rectangles.
+
     Given the imports have no database timestamp
     And a base database from the file "implicit-areas.osm"
     And an empty area database
