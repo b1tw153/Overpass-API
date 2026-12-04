@@ -8,7 +8,7 @@ from pytest_bdd import parsers, then, when
 
 from lib.database import Database
 from lib.interpreter import run_interpreter
-from lib.osm3s import (
+from lib.osm3s_query import (
     VERBOSITY_OPTIONS,
     run_osm3s_query,
     run_osm3s_query_through_dispatcher,
