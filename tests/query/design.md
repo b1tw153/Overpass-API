@@ -106,12 +106,13 @@ The tests use Overpass binaries that are already built. The `--bin-dir` option
 names the directory that holds them. In CI, this is the install directory of the
 existing build step.
 
-Anyone who runs the suite on their own machine builds Overpass once
-with the same steps as CI: `osm-3s_testing/turn_testing_on.sh`, `autoreconf`,
-`configure` and `make install`. `turn_testing_on.sh` turns on the test
-programs in `test-bin`, whose data generators the scenarios use. It edits
-tracked files, so the build runs in a copy of the source outside the working
-tree. The install directory of that build is the value of `--bin-dir`.
+Anyone who runs the suite on their own machine builds Overpass once with the
+same steps as CI: `osm-3s_testing/turn_testing_on.sh`, `autoreconf`,
+`configure` and `make install`. `turn_testing_on.sh` turns on the test programs
+in `test-bin`, whose data generators the scenarios use. The script edits files
+that git tracks, so run these steps in a copy of the source, not in the git
+checkout. Otherwise the edits show up as changes in the checkout. The install
+directory of that build is the value of `--bin-dir`.
 
 ### Running a subset
 
