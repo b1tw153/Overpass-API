@@ -51,8 +51,12 @@ def parse_json_result(text: str) -> XmlResult:
       keys are attributes, written as text, and its `tags` are tags.
     - `nodes` of a way are its node references. `geometry` of a way gives the
       position of each of them, and `null` is a node without a position.
+      Whether the way has the key `geometry` is kept as `has_geometry_key`,
+      because a way without the key and a way whose `geometry` holds only
+      `null` differ.
     - `members` of a relation are its members. A node member has `lat` and
-      `lon`, and a way member has `geometry`, as for a way.
+      `lon`, and a way member has `geometry`, as for a way. Whether a way
+      member has the key `geometry` is kept in the same way.
     - `bounds` and `center` are the bounds and the center of an element.
 
     The order of the keys of an object does not matter. The order of the
@@ -159,6 +163,7 @@ def _parse_element(item: object, number: int) -> Element:
         bounds,
         center,
         node_positions,
+        has_geometry_key="geometry" in node,
     )
 
 
@@ -278,7 +283,14 @@ def _parse_member(entry: object, where: str) -> Member:
                 '"geometry" only on a way member.'
             )
         geometry = _positions(member["geometry"], f'{where} key "geometry"')
-    return Member(member_type, ref, role, position, geometry)
+    return Member(
+        member_type,
+        ref,
+        role,
+        position,
+        geometry,
+        has_geometry_key="geometry" in member,
+    )
 
 
 def _parse_tags(node: _Object, where: str) -> list[tuple[str, str]]:

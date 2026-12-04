@@ -49,6 +49,10 @@ class Member:
     A way member has `geometry`, one entry for each `nd` child. An entry is
     None for a node that lies outside the bounding box of `out geom`. A
     relation member has neither.
+
+    `has_geometry_key` is true if a way member in JSON has the key `geometry`,
+    which JSON writes for `out geom`, also as an empty array. XML has no such
+    marker, and the XML parser leaves it false.
     """
 
     type: str
@@ -56,6 +60,7 @@ class Member:
     role: str
     position: Position | None = None
     geometry: tuple[Position | None, ...] = ()
+    has_geometry_key: bool = False
 
 
 @dataclass(frozen=True)
@@ -142,9 +147,10 @@ def parse_geometry_summary(
 def parse_member(node: ET.Element, relation_id: int, number: int) -> Member:
     """Read a `member` of the relation `relation_id`, which is member `number`.
 
-    A node member has `lat` and `lon` or neither. A way member has `nd`
-    children, which have `lat` and `lon` or neither and no `ref`. A relation
-    member has no geometry. The attributes of `node` must already be checked.
+    A member needs `type`, `ref` and `role`. A node member has `lat` and `lon`
+    or neither. A way member has `nd` children, which have `lat` and `lon` or
+    neither and no `ref`. A relation member has no geometry. The attributes of
+    `node` must already be checked.
 
     Raises:
         XmlResultError: If the member breaks these rules. The message names
@@ -188,7 +194,8 @@ def _read_member(node: ET.Element) -> Member:
             )
         check_leaf(child, allow_text=False)
         geometry.append(parse_optional_position(child))
-    return Member(member_type, ref, node.get("role", ""), position, tuple(geometry))
+    role = require_attribute(node, "role")
+    return Member(member_type, ref, role, position, tuple(geometry))
 
 
 def parse_bounds(node: ET.Element) -> Bounds:

@@ -63,6 +63,11 @@ class Element:
     A derived element can have a `geometry`, a tree of groups, vertices,
     linestrings and a point. It is None if the element has none. Nodes, ways
     and relations never have it.
+
+    `has_geometry_key` is true if a way in JSON has the key `geometry`. JSON
+    writes the key for `out geom`, also when every entry is `null`, so a way
+    without the key and a way whose positions are all None differ. XML has no
+    such marker, and the XML parser leaves it false.
     """
 
     type: str
@@ -75,6 +80,7 @@ class Element:
     center: Position | None = None
     node_positions: tuple[Position | None, ...] = ()
     geometry: DerivedGeometry | None = None
+    has_geometry_key: bool = False
 
 
 @dataclass(frozen=True)
@@ -154,9 +160,12 @@ def parse_xml_result(text: str, header_required: bool = True) -> XmlResult:
         XmlResultError: If the text is not well-formed XML, if the root element
             is not `osm`, if it lacks `version` or `generator` and
             `header_required` is true, if `note`, the header `meta` or `bounds`
-            appears twice, if the header `meta` or `bounds` comes after an
-            element or an action, if a child of `osm` is not supported, if an
-            element has an attribute or a child that the model does not carry,
+            appears twice, if these three are not in this order, if one of
+            them comes after an element or an action, if the header
+            `meta` has no `osm_base`, if a child of `osm` is not supported, if
+            an element has an attribute or a child that the model does not
+            carry, if there is text other than whitespace outside `note`, if a
+            tag comes before an `nd` or a `member`,
             if geometry appears where Overpass never writes it or does not
             follow the forms in `parse_derived_geometry`, if the body mixes
             elements and actions, or if an action does not follow the rules in
@@ -173,6 +182,7 @@ def parse_xml_result(text: str, header_required: bool = True) -> XmlResult:
     check_attributes(
         root, required={"version", "generator"} if header_required else None
     )
+    check_wrapper(root)
     note: str | None = None
     meta: dict[str, str] | None = None
     bounds: Bounds | None = None
@@ -182,6 +192,11 @@ def parse_xml_result(text: str, header_required: bool = True) -> XmlResult:
         if child.tag == "note":
             if note is not None:
                 raise XmlResultError("The element <note> appears more than once.")
+            if meta is not None or bounds is not None or elements or actions:
+                raise XmlResultError(
+                    "The element <note> in <osm> comes after <meta>, <bounds> or "
+                    "an element, but Overpass writes it first."
+                )
             check_attributes(child)
             check_leaf(child, allow_text=True)
             note = child.text or ""
@@ -195,6 +210,12 @@ def parse_xml_result(text: str, header_required: bool = True) -> XmlResult:
                     "The element <meta> in <osm> comes after an element, "
                     "but Overpass writes it before the body."
                 )
+            if bounds is not None:
+                raise XmlResultError(
+                    "The element <meta> in <osm> comes after <bounds>, "
+                    "but Overpass writes it before."
+                )
+            require_attribute(child, "osm_base")
             check_leaf(child, allow_text=False)
             meta = dict(child.attrib)
         elif child.tag == "bounds":
@@ -304,6 +325,7 @@ def _parse_element(node: ET.Element, deleted: bool = False) -> Element:
         raise XmlResultError(f"The element <{node.tag}> has no id attribute.")
     if deleted:
         _check_deleted(node)
+    check_wrapper(node)
     element_id = parse_integer(node.attrib["id"], f"the id of <{node.tag}>")
     attributes = {
         name: normalize_coordinate(value) if name in COORDINATE_ATTRIBUTES else value
@@ -362,7 +384,13 @@ def _parse_child(
                 "after a tag, but Overpass writes the geometry before the tags."
             )
         parts.geometry_children.append(child)
+    elif child.tag in ("nd", "member") and parts.tags:
+        raise XmlResultError(
+            f'The element <{node.tag} id="{element_id}"> has <{child.tag}> '
+            "after a tag, but Overpass writes the tags last."
+        )
     elif child.tag == "tag":
+        check_leaf(child, allow_text=False)
         parts.tags.append(
             (require_attribute(child, "k"), require_attribute(child, "v"))
         )
