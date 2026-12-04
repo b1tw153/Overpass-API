@@ -29,7 +29,13 @@ Feature: Limiting the run time of a query
       </osm-script>
       """
     Then the query completes
-    And standard error is empty
+    And standard error is
+      """
+      encoding remark: Please enter your query and terminate it with CTRL+D.
+      encoding remark: Your input contains an 'osm-script' tag. Thus, a line with the
+      datatype declaration is added. This shifts line numbering by -1 line(s).
+      runtime remark: Timeout is 1 and maxsize is 1073741824.
+      """
     And the XML result is
       """
       <?xml version="1.0" encoding="UTF-8"?>
@@ -62,7 +68,13 @@ Feature: Limiting the run time of a query
       </osm-script>
       """
     Then the query completes
-    And standard error is empty
+    And standard error is
+      """
+      encoding remark: Please enter your query and terminate it with CTRL+D.
+      encoding remark: Your input contains an 'osm-script' tag. Thus, a line with the
+      datatype declaration is added. This shifts line numbering by -1 line(s).
+      runtime remark: Timeout is 1 and maxsize is 1073741824.
+      """
     And the XML result is
       """
       <?xml version="1.0" encoding="UTF-8"?>
@@ -144,6 +156,10 @@ Feature: Limiting the run time of a query
     Then the query fails at runtime
     And standard error is
       """
+      encoding remark: Please enter your query and terminate it with CTRL+D.
+      encoding remark: Your input contains an 'osm-script' tag. Thus, a line with the
+      datatype declaration is added. This shifts line numbering by -1 line(s).
+      runtime remark: Timeout is 1 and maxsize is 1073741824.
       After: in "recurse", part 0, on line 11.
       runtime error: Query timed out in "recurse" at line 11 after 2 seconds.
       """
@@ -183,6 +199,10 @@ Feature: Limiting the run time of a query
     Then the query fails at runtime
     And standard error is
       """
+      encoding remark: Please enter your query and terminate it with CTRL+D.
+      encoding remark: Your input contains an 'osm-script' tag. Thus, a line with the
+      datatype declaration is added. This shifts line numbering by -1 line(s).
+      runtime remark: Timeout is 1 and maxsize is 1073741824.
       After: in "recurse", part 0, on line 11.
       runtime error: Query timed out in "recurse" at line 11 after 2 seconds.
       """
@@ -224,6 +244,10 @@ Feature: Limiting the run time of a query
     Then the query fails at runtime
     And standard error is
       """
+      encoding remark: Please enter your query and terminate it with CTRL+D.
+      encoding remark: Your input contains an 'osm-script' tag. Thus, a line with the
+      datatype declaration is added. This shifts line numbering by -1 line(s).
+      runtime remark: Timeout is 1 and maxsize is 1073741824.
       After: in "recurse", part 0, on line 13.
       runtime error: Query timed out in "recurse" at line 13 after 2 seconds.
       """
@@ -273,6 +297,10 @@ Feature: Limiting the run time of a query
     Then the query fails at runtime
     And standard error is
       """
+      encoding remark: Please enter your query and terminate it with CTRL+D.
+      encoding remark: Your input contains an 'osm-script' tag. Thus, a line with the
+      datatype declaration is added. This shifts line numbering by -1 line(s).
+      runtime remark: Timeout is 1 and maxsize is 1073741824.
       After: in "recurse", part 0, on line 20.
       runtime error: Query timed out in "recurse" at line 20 after 2 seconds.
       """
@@ -319,6 +347,10 @@ Feature: Limiting the run time of a query
     Then the query fails at runtime
     And standard error is
       """
+      encoding remark: Please enter your query and terminate it with CTRL+D.
+      encoding remark: Your input contains an 'osm-script' tag. Thus, a line with the
+      datatype declaration is added. This shifts line numbering by -1 line(s).
+      runtime remark: Timeout is 1 and maxsize is 1073741824.
       After: in "recurse", part 0, on line 17.
       runtime error: Query timed out in "recurse" at line 17 after 2 seconds.
       """
@@ -366,6 +398,10 @@ Feature: Limiting the run time of a query
     Then the query fails at runtime
     And standard error is
       """
+      encoding remark: Please enter your query and terminate it with CTRL+D.
+      encoding remark: Your input contains an 'osm-script' tag. Thus, a line with the
+      datatype declaration is added. This shifts line numbering by -1 line(s).
+      runtime remark: Timeout is 1 and maxsize is 1073741824.
       After: in "recurse", part 0, on line 18.
       runtime error: Query timed out in "recurse" at line 18 after 2 seconds.
       """
@@ -403,7 +439,13 @@ Feature: Limiting the run time of a query
       </osm-script>
       """
     Then the query completes
-    And standard error is empty
+    And standard error is
+      """
+      encoding remark: Please enter your query and terminate it with CTRL+D.
+      encoding remark: Your input contains an 'osm-script' tag. Thus, a line with the
+      datatype declaration is added. This shifts line numbering by -1 line(s).
+      runtime remark: Timeout is 1 and maxsize is 1073741824.
+      """
 
   @id:Q0044 @old:osm3s_query-59
   Scenario: Printing skeletons in four nested foreach loops over an empty bounding box completes
@@ -428,7 +470,13 @@ Feature: Limiting the run time of a query
       </osm-script>
       """
     Then the query completes
-    And standard error is empty
+    And standard error is
+      """
+      encoding remark: Please enter your query and terminate it with CTRL+D.
+      encoding remark: Your input contains an 'osm-script' tag. Thus, a line with the
+      datatype declaration is added. This shifts line numbering by -1 line(s).
+      runtime remark: Timeout is 1 and maxsize is 1073741824.
+      """
 
   @id:Q0045 @old:osm3s_query-60
   Scenario: Printing ids in four nested foreach loops over an empty bounding box completes
@@ -453,7 +501,13 @@ Feature: Limiting the run time of a query
       </osm-script>
       """
     Then the query completes
-    And standard error is empty
+    And standard error is
+      """
+      encoding remark: Please enter your query and terminate it with CTRL+D.
+      encoding remark: Your input contains an 'osm-script' tag. Thus, a line with the
+      datatype declaration is added. This shifts line numbering by -1 line(s).
+      runtime remark: Timeout is 1 and maxsize is 1073741824.
+      """
 
   @id:Q0046 @old:osm3s_query-62
   Scenario: Printing in four nested foreach loops over ways times out in the print statement
@@ -482,6 +536,10 @@ Feature: Limiting the run time of a query
     Then the query fails at runtime
     And standard error is
       """
+      encoding remark: Please enter your query and terminate it with CTRL+D.
+      encoding remark: Your input contains an 'osm-script' tag. Thus, a line with the
+      datatype declaration is added. This shifts line numbering by -1 line(s).
+      runtime remark: Timeout is 1 and maxsize is 1073741824.
       After: in "print", part 0, on line 12.
       runtime error: Query timed out in "print" at line 12 after 2 seconds.
       """
@@ -513,6 +571,10 @@ Feature: Limiting the run time of a query
     Then the query fails at runtime
     And standard error is
       """
+      encoding remark: Please enter your query and terminate it with CTRL+D.
+      encoding remark: Your input contains an 'osm-script' tag. Thus, a line with the
+      datatype declaration is added. This shifts line numbering by -1 line(s).
+      runtime remark: Timeout is 1 and maxsize is 1073741824.
       After: in "print", part 0, on line 12.
       runtime error: Query timed out in "print" at line 12 after 2 seconds.
       """
@@ -544,6 +606,10 @@ Feature: Limiting the run time of a query
     Then the query fails at runtime
     And standard error is
       """
+      encoding remark: Please enter your query and terminate it with CTRL+D.
+      encoding remark: Your input contains an 'osm-script' tag. Thus, a line with the
+      datatype declaration is added. This shifts line numbering by -1 line(s).
+      runtime remark: Timeout is 1 and maxsize is 1073741824.
       After: in "print", part 0, on line 12.
       runtime error: Query timed out in "print" at line 12 after 2 seconds.
       """

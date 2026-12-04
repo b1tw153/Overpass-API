@@ -23,7 +23,11 @@ Feature: Area queries
       area(51.2,8.1,51.3,8.2);out geom;
       """
     Then the query completes
-    And standard error is empty
+    And standard error is
+      """
+      encoding remark: Please enter your query and terminate it with CTRL+D.
+      runtime remark: Timeout is 180 and maxsize is 536870912.
+      """
     And the XML result is
       """
       <?xml version="1.0" encoding="UTF-8"?>
@@ -55,7 +59,11 @@ Feature: Area queries
       area[foo=bar];out geom;
       """
     Then the query completes
-    And standard error is empty
+    And standard error is
+      """
+      encoding remark: Please enter your query and terminate it with CTRL+D.
+      runtime remark: Timeout is 180 and maxsize is 536870912.
+      """
     And the XML result is
       """
       <?xml version="1.0" encoding="UTF-8"?>

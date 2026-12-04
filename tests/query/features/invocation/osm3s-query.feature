@@ -12,7 +12,14 @@ Feature: Running osm3s_query on a database directory
       <id-query type="node" ref="1"/><print mode="ids_only"/>
       """
     Then the query completes
-    And standard error is empty
+    And standard error is
+      """
+      encoding remark: Please enter your query and terminate it with CTRL+D.
+      encoding remark: Your input starts with a tag but not the root tag. Thus, a line with the
+      datatype declaration and a line with the root tag 'osm-script' is
+      added. This shifts line numbering by -2 line(s).
+      runtime remark: Timeout is 180 and maxsize is 536870912.
+      """
     And the XML result is
       """
       <?xml version="1.0" encoding="UTF-8"?>
@@ -35,7 +42,13 @@ Feature: Running osm3s_query on a database directory
       </osm-script>
       """
     Then the query completes
-    And standard error is empty
+    And standard error is
+      """
+      encoding remark: Please enter your query and terminate it with CTRL+D.
+      encoding remark: Your input contains an 'osm-script' tag. Thus, a line with the
+      datatype declaration is added. This shifts line numbering by -1 line(s).
+      runtime remark: Timeout is 5 and maxsize is 536870912.
+      """
     And the XML result is
       """
       <?xml version="1.0" encoding="UTF-8"?>
@@ -56,7 +69,14 @@ Feature: Running osm3s_query on a database directory
       <id-query type="node" ref="1"/><print mode="ids_only"/>
       """
     Then the query completes
-    And standard error is empty
+    And standard error is
+      """
+      encoding remark: Please enter your query and terminate it with CTRL+D.
+      encoding remark: Your input starts with a tag but not the root tag. Thus, a line with the
+      datatype declaration and a line with the root tag 'osm-script' is
+      added. This shifts line numbering by -2 line(s).
+      runtime remark: Timeout is 180 and maxsize is 536870912.
+      """
     And the XML result is
       """
       <?xml version="1.0" encoding="UTF-8"?>
@@ -121,7 +141,13 @@ Feature: Running osm3s_query on a database directory
       </osm-script>
       """
     Then the query completes
-    And standard error is empty
+    And standard error is
+      """
+      encoding remark: Please enter your query and terminate it with CTRL+D.
+      encoding remark: Your input contains an 'osm-script' tag. Thus, a line with the
+      datatype declaration is added. This shifts line numbering by -1 line(s).
+      runtime remark: Timeout is 5 and maxsize is 536870912.
+      """
     And the XML result is
       """
       <?xml version="1.0" encoding="UTF-8"?>
@@ -190,6 +216,11 @@ Feature: Running osm3s_query on a database directory
     Then the query fails at runtime
     And standard error is
       """
+      encoding remark: Please enter your query and terminate it with CTRL+D.
+      encoding remark: Your input starts with a tag but not the root tag. Thus, a line with the
+      datatype declaration and a line with the root tag 'osm-script' is
+      added. This shifts line numbering by -2 line(s).
+      runtime remark: Timeout is 180 and maxsize is 536870912.
       runtime error: The dispatcher (i.e. the database management system) is turned off.
       """
     And standard output is empty
@@ -203,7 +234,14 @@ Feature: Running osm3s_query on a database directory
       <id-query type="node" ref="1"/><print mode="ids_only"/>
       """
     Then the query completes
-    And standard error is empty
+    And standard error is
+      """
+      encoding remark: Please enter your query and terminate it with CTRL+D.
+      encoding remark: Your input starts with a tag but not the root tag. Thus, a line with the
+      datatype declaration and a line with the root tag 'osm-script' is
+      added. This shifts line numbering by -2 line(s).
+      runtime remark: Timeout is 180 and maxsize is 536870912.
+      """
     And the XML result is
       """
       <?xml version="1.0" encoding="UTF-8"?>

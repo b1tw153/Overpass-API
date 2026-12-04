@@ -35,7 +35,11 @@ Feature: The is_in statement
       is_in(51.2501,7.1501);out geom;
       """
     Then the query completes
-    And standard error is empty
+    And standard error is
+      """
+      encoding remark: Please enter your query and terminate it with CTRL+D.
+      runtime remark: Timeout is 180 and maxsize is 536870912.
+      """
     And the XML result is
       """
       <?xml version="1.0" encoding="UTF-8"?>
@@ -85,7 +89,11 @@ Feature: The is_in statement
       is_in(51.2501,7.1599);out geom;
       """
     Then the query completes
-    And standard error is empty
+    And standard error is
+      """
+      encoding remark: Please enter your query and terminate it with CTRL+D.
+      runtime remark: Timeout is 180 and maxsize is 536870912.
+      """
     And the XML result is
       """
       <?xml version="1.0" encoding="UTF-8"?>
@@ -119,7 +127,11 @@ Feature: The is_in statement
       is_in(51.2599,7.1501);out geom;
       """
     Then the query completes
-    And standard error is empty
+    And standard error is
+      """
+      encoding remark: Please enter your query and terminate it with CTRL+D.
+      runtime remark: Timeout is 180 and maxsize is 536870912.
+      """
     And the XML result is
       """
       <?xml version="1.0" encoding="UTF-8"?>
@@ -152,7 +164,11 @@ Feature: The is_in statement
       is_in(51.2501,180.0);out geom;
       """
     Then the query completes
-    And standard error is empty
+    And standard error is
+      """
+      encoding remark: Please enter your query and terminate it with CTRL+D.
+      runtime remark: Timeout is 180 and maxsize is 536870912.
+      """
     And the XML result is
       """
       <?xml version="1.0" encoding="UTF-8"?>
@@ -194,7 +210,11 @@ Feature: The is_in statement
       node(10114);is_in;out geom;
       """
     Then the query completes
-    And standard error is empty
+    And standard error is
+      """
+      encoding remark: Please enter your query and terminate it with CTRL+D.
+      runtime remark: Timeout is 180 and maxsize is 536870912.
+      """
     And the XML result is
       """
       <?xml version="1.0" encoding="UTF-8"?>
@@ -244,7 +264,11 @@ Feature: The is_in statement
       node(20126);is_in;out geom;
       """
     Then the query completes
-    And standard error is empty
+    And standard error is
+      """
+      encoding remark: Please enter your query and terminate it with CTRL+D.
+      runtime remark: Timeout is 180 and maxsize is 536870912.
+      """
     And the XML result is
       """
       <?xml version="1.0" encoding="UTF-8"?>
@@ -278,7 +302,11 @@ Feature: The is_in statement
       node(20242);is_in;out geom;
       """
     Then the query completes
-    And standard error is empty
+    And standard error is
+      """
+      encoding remark: Please enter your query and terminate it with CTRL+D.
+      runtime remark: Timeout is 180 and maxsize is 536870912.
+      """
     And the XML result is
       """
       <?xml version="1.0" encoding="UTF-8"?>
@@ -311,7 +339,11 @@ Feature: The is_in statement
       node(20495);is_in;out geom;
       """
     Then the query completes
-    And standard error is empty
+    And standard error is
+      """
+      encoding remark: Please enter your query and terminate it with CTRL+D.
+      runtime remark: Timeout is 180 and maxsize is 536870912.
+      """
     And the XML result is
       """
       <?xml version="1.0" encoding="UTF-8"?>
@@ -355,7 +387,11 @@ Feature: The is_in statement
       node(id:10227,10231);is_in;out geom;
       """
     Then the query completes
-    And standard error is empty
+    And standard error is
+      """
+      encoding remark: Please enter your query and terminate it with CTRL+D.
+      runtime remark: Timeout is 180 and maxsize is 536870912.
+      """
     And the XML result is
       """
       <?xml version="1.0" encoding="UTF-8"?>
@@ -406,7 +442,11 @@ Feature: The is_in statement
       node(id:20126,20242);is_in;out geom;
       """
     Then the query completes
-    And standard error is empty
+    And standard error is
+      """
+      encoding remark: Please enter your query and terminate it with CTRL+D.
+      runtime remark: Timeout is 180 and maxsize is 536870912.
+      """
     And the XML result is
       """
       <?xml version="1.0" encoding="UTF-8"?>

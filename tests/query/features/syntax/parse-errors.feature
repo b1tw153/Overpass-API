@@ -22,6 +22,10 @@ Feature: Parse errors
     Then the query fails statically
     And standard error is
       """
+      encoding remark: Please enter your query and terminate it with CTRL+D.
+      encoding remark: Your input starts with a tag but not the root tag. Thus, a line with the
+      datatype declaration and a line with the root tag 'osm-script' is
+      added. This shifts line numbering by -2 line(s).
       line 3: parse error: not well-formed (invalid token)
       """
 
@@ -35,6 +39,10 @@ Feature: Parse errors
     Then the query fails statically
     And standard error is
       """
+      encoding remark: Please enter your query and terminate it with CTRL+D.
+      encoding remark: Your input starts with a tag but not the root tag. Thus, a line with the
+      datatype declaration and a line with the root tag 'osm-script' is
+      added. This shifts line numbering by -2 line(s).
       line 3: parse error: not well-formed (invalid token)
       """
 

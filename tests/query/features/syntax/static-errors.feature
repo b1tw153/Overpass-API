@@ -19,6 +19,10 @@ Feature: Static errors
     Then the query fails statically
     And standard error is
       """
+      encoding remark: Please enter your query and terminate it with CTRL+D.
+      encoding remark: Your input starts with a tag but not the root tag. Thus, a line with the
+      datatype declaration and a line with the root tag 'osm-script' is
+      added. This shifts line numbering by -2 line(s).
       line 3: static error: For the attribute "ref" of the element "id-query" the only allowed values are positive integers.
       """
 
@@ -32,6 +36,10 @@ Feature: Static errors
     Then the query fails statically
     And standard error is
       """
+      encoding remark: Please enter your query and terminate it with CTRL+D.
+      encoding remark: Your input starts with a tag but not the root tag. Thus, a line with the
+      datatype declaration and a line with the root tag 'osm-script' is
+      added. This shifts line numbering by -2 line(s).
       line 3: static error: For the attribute "ref" of the element "id-query" the only allowed values are positive integers.
       """
 
