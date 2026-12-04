@@ -230,10 +230,10 @@ Notes:
   discard standard output too, with the step `design.md` describes under "Time
   and output limits", and check the outcome and standard error.
 - Cases 2 to 17 differ from each other only in their command-line options.
-  `--verbose` and `--concise` change only the remarks on standard error, and
-  the old suite removes remarks before it compares. `--quiet` also hides the
-  parse error of case 13 and the static error of case 17. Each case still becomes its own scenario with its
-  own option, and checks what the old case checks.
+  `--verbose` and `--concise` change only the remarks on standard error, and the
+  old suite removes remarks before it compares. `--quiet` also hides the parse
+  error of case 13 and the static error of case 17. Each case still becomes its
+  own scenario with its own option, and checks what the old case checks.
 
 ## `interpreter`
 
@@ -451,7 +451,7 @@ runner. The history cases are in `history/attic-after-import.feature`,
 `invocation/attic-clone.feature`. Each directory has an `attic/` directory with
 the files, and each case has its own expected file, named `<case>.osm`.
 Two steps were added for these cases: a file query with a line in front,
-because the dated queries pipe a date line and `query.ql`, and the clone step,
+because the dated queries pipe a date setting and `query.ql`, and the clone step,
 as a `Given` and as a `When`. The expected files hold derived elements of type
 `meta`, from `make meta`, and the `new` of an adiff delete with
 `visible="true"` for an element that left the result, so the parser accepts both.
@@ -472,8 +472,8 @@ matches, so the expected directory has no file for it. Last, it runs
 The `local` statement turns elements into derived elements such as `vertex`,
 `link`, `trigraph`, `equal_geom` and `equal_tags`, with `point`, `linestring`
 and `group` children. Every scenario needs `file-data`, `stderr`, `opt` for
-`--concise` and `derived-geom`. The expected outputs have 386 to 1115 lines, so they need
-`file-exp`. The 13 cases are the scenarios Q0563 to Q0575.
+`--concise` and `derived-geom`. The expected outputs have 386 to 1115 lines, so
+they need `file-exp`. The 13 cases are the scenarios Q0563 to Q0575.
 
 | Case | Statement after `now.ql` | Expected | Directory |
 | - | - | - | - |
@@ -602,7 +602,8 @@ the scenarios Q0064 to Q0097.
 
 ## `regressions`
 
-Runner: `src/test-bin/run_testsuite_regressions.sh`. It finds its cases only when it runs from inside `osm-3s_testing/`.
+Runner: `src/test-bin/run_testsuite_regressions.sh`. It finds its cases only
+when it runs from inside `osm-3s_testing/`.
 
 The runner runs each directory `input/regression_*/`. A directory with an `env`
 file is a CGI test of the interpreter. `design.md` keeps the CGI cases in the old
@@ -1040,11 +1041,11 @@ The cases are the scenarios Q0399 to Q0404.
 | 6 | Test whether copy omission works. Inline C++ in `src/overpass_api/statements/difference.test.cc:254` |
 
 The runner gives the `difference` program no size, but the program reads its
-second argument, the database directory, as the size and gets 0. The cases 1
-and 2 therefore pass the ID 0 to an id-query. `osm3s_query` rejects that ID
-with a static error, while the program ignores static errors. The migrated scenarios give the
-ID 1600, the size times the size for size 40. No node has either ID, so the set
-is empty in both.
+second argument, the database directory, as the size and gets 0. The cases 1 and
+2 therefore pass the ID 0 to an id-query. `osm3s_query` rejects that ID with a
+static error, while the program ignores static errors. The migrated scenarios
+give the ID 1600, the size times the size for size 40. No node has either ID, so
+the set is empty in both.
 
 ### `complete`, directory `control/`
 
