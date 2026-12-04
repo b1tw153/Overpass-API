@@ -9,13 +9,13 @@ Feature: Local statements
   keep the empty osm_base. The queries run with --concise, as the old runner
   runs them.
 
-  Each of the six now cases runs the text of now.ql, a union of bounding box
-  and ID queries, followed by one line that holds a local statement and out
-  geom. The variants differ in the mode of the local statement and in whether
-  the line has a bounding box. The last scenario translates the case
-  delta_test. It applies the two changes vlt/diff_1.osc and vlt/killall.osc and
-  then runs the query vlt/delta_test.ql, which uses a diff query, make, convert
-  and compare.
+  Each of the six now cases runs the text of now.ql, a union of bounding box and
+  ID queries, followed by one line that holds a local statement and out geom.
+  The variants differ in the mode of the local statement and in whether the line
+  has a bounding box. The last scenario translates the case delta_test. It
+  applies the two changes vlt/diff_1.osc and vlt/killall.osc and then runs the
+  query vlt/delta_test.overpassql, which uses a diff query, make, convert and
+  compare.
 
   # run_unittests_vlt.sh, the update_database call with init.osm and the call
   # of osm3s_query for now_global: { cat now.ql; echo "local; out geom;"; }.
@@ -139,7 +139,7 @@ Feature: Local statements
     And an attic database from the file "vlt/init.osm"
     And the change from the file "vlt/diff_1.osc"
     And the change from the file "vlt/killall.osc"
-    When I run the query from the file "vlt/delta_test.ql" with osm3s_query --concise
+    When I run the query from the file "vlt/delta_test.overpassql" with osm3s_query --concise
     Then the query completes
     And standard error is empty
     And the XML result is the same as the file "vlt/delta_test.osm"

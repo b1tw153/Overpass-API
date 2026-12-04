@@ -480,17 +480,18 @@ When I run the query with osm3s_query
 ```
 
 A query can also come from a file beside the feature file, as in `When I run the
-query from the file "nesting-limit.ql" with osm3s_query through the dispatcher`.
-The file is passed unchanged as standard input. Only the forms that the migrated
-cases needed exist. A scenario that needs another form adds a step, as "Adding a
-scenario" describes. The form with `--db-dir` works as the docstring form does,
-with the same optional `--verbose`, `--concise` or `--quiet`, as in `When I run
-the query from the file "delta_test.ql" with osm3s_query --concise`.
+query from the file "nesting-limit.overpassql" with osm3s_query through the
+dispatcher`. The file is passed unchanged as standard input. Only the forms that
+the migrated cases needed exist. A scenario that needs another form adds a step,
+as "Adding a scenario" describes. The form with `--db-dir` works as the
+docstring form does, with the same optional `--verbose`, `--concise` or
+`--quiet`, as in `When I run the query from the file "delta_test.overpassql"
+with osm3s_query --concise`.
 
 The form with `--db-dir` from a file can also put one line in front of the file,
-as in `When I run the query from the file "attic/query.ql" with osm3s_query
---concise, preceded by the line '[date:"2013-07-01T09:01:00Z"];'`. The query is
-the line, a newline and the file, as `echo` and `cat` write them.
+as in `When I run the query from the file "attic/query.overpassql" with
+osm3s_query --concise, preceded by the line '[date:"2013-07-01T09:01:00Z"];'`.
+The query is the line, a newline and the file, as `echo` and `cat` write them.
 
 The interpreter has its own form, with the query in a docstring:
 
