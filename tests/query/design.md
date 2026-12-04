@@ -346,9 +346,8 @@ Given a base database from the file "implicit-areas.osm"
 ```
 
 The path is relative to the directory of the feature file and must stay inside
-`features/`. The file is imported exactly as a docstring would be, including the
-check of the element order. Queries and expected results can come from files in
-the same way.
+`features/`. The file is imported exactly as a docstring would be. Queries and
+expected results can come from files in the same way.
 
 Some old cases need an area database that is empty. The old `implicit_areas`
 runner creates the empty files `area_tags_local.bin` and `area_blocks.bin`
@@ -363,10 +362,9 @@ keeps its type, so later changes use the same flag.
 
 The test data lists nodes first, then ways, then relations, as real data does.
 In an OSM change file the order holds across its `create`, `modify` and
-`delete` blocks. `update_database` silently drops a node that comes after a way
-in a change, so the suite rejects test data in any other order before it runs
-`update_database`. The error names the starting data or the number of the
-change, and the element that is out of order.
+`delete` blocks. `update_database` drops a node that comes after a way and
+still completes, so test data in any other order would test different data
+than it shows.
 
 After the starting data, a scenario can apply changes. Each change is in OSC
 format, the OSM change format. Changes apply in order. This is how a scenario

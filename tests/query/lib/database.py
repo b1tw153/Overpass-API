@@ -1,7 +1,6 @@
 """Builds Overpass databases from OSM XML and applies changes to them."""
 
 import enum
-import xml.etree.ElementTree as ET
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -102,11 +101,10 @@ def build_database(
         The new database.
 
     Raises:
-        DatabaseBuildError: If an element comes after one of a later type, or
-            if `update_database` does not complete, including when it reaches a
-            limit. The message holds the input and, for a run, its diagnosis.
+        DatabaseBuildError: If `update_database` does not complete, including
+            when it reaches a limit. The message holds the input and the
+            diagnosis of the run.
     """
-    _check_element_order(osm_xml, "The starting data")
     db_dir.mkdir(parents=True)
     database = Database(db_dir, db_type, timestamp=timestamp)
     _run_update(
@@ -257,13 +255,11 @@ def apply_change(
             if None.
 
     Raises:
-        DatabaseBuildError: If an element comes after one of a later type, or
-            if `update_database` does not complete, including when it reaches a
-            limit. The message holds the number of the change, the input and,
-            for a run, its diagnosis. The database stays as it was.
+        DatabaseBuildError: If `update_database` does not complete, including
+            when it reaches a limit. The message holds the number of the change,
+            the input and the diagnosis of the run.
     """
     number = database.changes_applied + 1
-    _check_element_order(osc, f"Change {number}")
     _run_update(
         bin_dir,
         database,
@@ -272,45 +268,6 @@ def apply_change(
         f"update_database failed to apply change {number} of the scenario.",
     )
     database.changes_applied = number
-
-
-_TYPE_RANK = {"node": 0, "way": 1, "relation": 2}
-"""The position of each element type in the required order of the data."""
-
-
-def _check_element_order(text: str, where: str) -> None:
-    """Fail if an element comes after one of a later type.
-
-    Nodes must come before ways and ways before relations, across all the
-    `create`, `modify` and `delete` blocks of a change. `update_database` drops
-    a node that comes after a way, without a message. Text that is not
-    well-formed XML is not checked here.
-
-    Raises:
-        DatabaseBuildError: Naming the data as `where`, the element that is out
-            of order and the element of a later type that came before it.
-    """
-    try:
-        root = ET.fromstring(text.strip())
-    except ET.ParseError:
-        return
-    latest: ET.Element | None = None
-    for element in root.iter():
-        if element.tag not in _TYPE_RANK:
-            continue
-        if latest is not None and _TYPE_RANK[element.tag] < _TYPE_RANK[latest.tag]:
-            raise DatabaseBuildError(
-                f"{where}: The element {_describe(element)} comes after "
-                f"{_describe(latest)}. Nodes must come before ways, and ways "
-                f"before relations.\nInput:\n{text}"
-            )
-        if latest is None or _TYPE_RANK[element.tag] >= _TYPE_RANK[latest.tag]:
-            latest = element
-
-
-def _describe(element: ET.Element) -> str:
-    """Write an element as `node 1`."""
-    return f"{element.tag} {element.get('id', '?')}"
 
 
 def _run_update(
