@@ -14,13 +14,13 @@ _RUNTIME_ERROR = re.compile(r"runtime error: ")
 def classify_osm3s_query(record: RunRecord) -> RunRecord:
     """Set the outcome of a run of `osm3s_query` from its exit status and output.
 
-    The classification reads the start of each line of standard error, and
+    The classification reads the prefix of each line of standard error, and
     never the message after it. A line is a static error if it starts with
     `encoding error: `, `line N: parse error: ` or `line N: static error: `.
     It is a runtime error if it starts with `runtime error: `. Remarks and all
     other lines are ignored. The program must be run without `--quiet`, so that
     it writes these lines. A static failure that ran with `--quiet` writes no
-    line and counts as `COMPLETED`.
+    line to standard error and counts as `COMPLETED`.
 
     A run that the suite stopped, or that a signal ended, keeps its outcome.
     For the other runs the rules are:
