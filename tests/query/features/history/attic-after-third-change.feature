@@ -11,13 +11,13 @@ Feature: Queries on an attic database after the third change
   # diff_2.osc, diff_3.osc and the call of osm3s_query for diff_3_query: cat
   # $INPUTDIR/query.ql.
   @id:Q0605 @old:attic-diff_3_query
-  Scenario: The query file query.ql at the current time, after the third change
+  Scenario: The query file query.overpassql at the current time, after the third change
     Given the imports have no database timestamp
     And an attic database from the file "attic/init.osm"
     And the change from the file "attic/diff_1.osc"
     And the change from the file "attic/diff_2.osc"
     And the change from the file "attic/diff_3.osc"
-    When I run the query from the file "attic/query.ql" with osm3s_query --concise
+    When I run the query from the file "attic/query.overpassql" with osm3s_query --concise
     Then the query completes
     And standard error is empty
     And the XML result is the same as the file "attic/diff_3_query.osm"
@@ -26,13 +26,13 @@ Feature: Queries on an attic database after the third change
   # diff_2.osc, diff_3.osc and the call of osm3s_query for diff_3_query_0901: {
   # echo '[date:"2013-07-01T09:01:00Z"];'; cat $INPUTDIR/query.ql; }.
   @id:Q0606 @old:attic-diff_3_query_0901
-  Scenario: The query file query.ql at 09:01, after the third change
+  Scenario: The query file query.overpassql at 09:01, after the third change
     Given the imports have no database timestamp
     And an attic database from the file "attic/init.osm"
     And the change from the file "attic/diff_1.osc"
     And the change from the file "attic/diff_2.osc"
     And the change from the file "attic/diff_3.osc"
-    When I run the query from the file "attic/query.ql" with osm3s_query --concise, preceded by the line '[date:"2013-07-01T09:01:00Z"];'
+    When I run the query from the file "attic/query.overpassql" with osm3s_query --concise, preceded by the line '[date:"2013-07-01T09:01:00Z"];'
     Then the query completes
     And standard error is empty
     And the XML result is the same as the file "attic/diff_3_query_0901.osm"
@@ -41,13 +41,13 @@ Feature: Queries on an attic database after the third change
   # diff_2.osc, diff_3.osc and the call of osm3s_query for diff_3_query_0902: {
   # echo '[date:"2013-07-01T09:02:00Z"];'; cat $INPUTDIR/query.ql; }.
   @id:Q0607 @old:attic-diff_3_query_0902
-  Scenario: The query file query.ql at 09:02, after the third change
+  Scenario: The query file query.overpassql at 09:02, after the third change
     Given the imports have no database timestamp
     And an attic database from the file "attic/init.osm"
     And the change from the file "attic/diff_1.osc"
     And the change from the file "attic/diff_2.osc"
     And the change from the file "attic/diff_3.osc"
-    When I run the query from the file "attic/query.ql" with osm3s_query --concise, preceded by the line '[date:"2013-07-01T09:02:00Z"];'
+    When I run the query from the file "attic/query.overpassql" with osm3s_query --concise, preceded by the line '[date:"2013-07-01T09:02:00Z"];'
     Then the query completes
     And standard error is empty
     And the XML result is the same as the file "attic/diff_3_query_0902.osm"
@@ -56,13 +56,13 @@ Feature: Queries on an attic database after the third change
   # diff_2.osc, diff_3.osc and the call of osm3s_query for diff_3_query_0903: {
   # echo '[date:"2013-07-01T09:03:00Z"];'; cat $INPUTDIR/query.ql; }.
   @id:Q0608 @old:attic-diff_3_query_0903
-  Scenario: The query file query.ql at 09:03, after the third change
+  Scenario: The query file query.overpassql at 09:03, after the third change
     Given the imports have no database timestamp
     And an attic database from the file "attic/init.osm"
     And the change from the file "attic/diff_1.osc"
     And the change from the file "attic/diff_2.osc"
     And the change from the file "attic/diff_3.osc"
-    When I run the query from the file "attic/query.ql" with osm3s_query --concise, preceded by the line '[date:"2013-07-01T09:03:00Z"];'
+    When I run the query from the file "attic/query.overpassql" with osm3s_query --concise, preceded by the line '[date:"2013-07-01T09:03:00Z"];'
     Then the query completes
     And standard error is empty
     And the XML result is the same as the file "attic/diff_3_query_0903.osm"
@@ -71,13 +71,13 @@ Feature: Queries on an attic database after the third change
   # diff_2.osc, diff_3.osc and the call of osm3s_query for diff_3_query_0904: {
   # echo '[date:"2013-07-01T09:04:00Z"];'; cat $INPUTDIR/query.ql; }.
   @id:Q0609 @old:attic-diff_3_query_0904
-  Scenario: The query file query.ql at 09:04, after the third change
+  Scenario: The query file query.overpassql at 09:04, after the third change
     Given the imports have no database timestamp
     And an attic database from the file "attic/init.osm"
     And the change from the file "attic/diff_1.osc"
     And the change from the file "attic/diff_2.osc"
     And the change from the file "attic/diff_3.osc"
-    When I run the query from the file "attic/query.ql" with osm3s_query --concise, preceded by the line '[date:"2013-07-01T09:04:00Z"];'
+    When I run the query from the file "attic/query.overpassql" with osm3s_query --concise, preceded by the line '[date:"2013-07-01T09:04:00Z"];'
     Then the query completes
     And standard error is empty
     And the XML result is the same as the file "attic/diff_3_query_0904.osm"
@@ -86,13 +86,13 @@ Feature: Queries on an attic database after the third change
   # diff_2.osc, diff_3.osc and the call of osm3s_query for diff_3_query_0905: {
   # echo '[date:"2013-07-01T09:05:00Z"];'; cat $INPUTDIR/query.ql; }.
   @id:Q0610 @old:attic-diff_3_query_0905
-  Scenario: The query file query.ql at 09:05, after the third change
+  Scenario: The query file query.overpassql at 09:05, after the third change
     Given the imports have no database timestamp
     And an attic database from the file "attic/init.osm"
     And the change from the file "attic/diff_1.osc"
     And the change from the file "attic/diff_2.osc"
     And the change from the file "attic/diff_3.osc"
-    When I run the query from the file "attic/query.ql" with osm3s_query --concise, preceded by the line '[date:"2013-07-01T09:05:00Z"];'
+    When I run the query from the file "attic/query.overpassql" with osm3s_query --concise, preceded by the line '[date:"2013-07-01T09:05:00Z"];'
     Then the query completes
     And standard error is empty
     And the XML result is the same as the file "attic/diff_3_query_0905.osm"
@@ -107,7 +107,7 @@ Feature: Queries on an attic database after the third change
     And the change from the file "attic/diff_1.osc"
     And the change from the file "attic/diff_2.osc"
     And the change from the file "attic/diff_3.osc"
-    When I run the query from the file "attic/timeline.ql" with osm3s_query --concise
+    When I run the query from the file "attic/timeline.overpassql" with osm3s_query --concise
     Then the query completes
     And standard error is empty
     And the XML result is the same as the file "attic/diff_3_query_timeline.osm"
@@ -122,7 +122,7 @@ Feature: Queries on an attic database after the third change
     And the change from the file "attic/diff_1.osc"
     And the change from the file "attic/diff_2.osc"
     And the change from the file "attic/diff_3.osc"
-    When I run the query from the file "attic/diff_0902.ql" with osm3s_query --concise
+    When I run the query from the file "attic/diff_0902.overpassql" with osm3s_query --concise
     Then the query completes
     And standard error is empty
     And the XML result is the same as the file "attic/diff_3_diff_0902.osm"
@@ -137,7 +137,7 @@ Feature: Queries on an attic database after the third change
     And the change from the file "attic/diff_1.osc"
     And the change from the file "attic/diff_2.osc"
     And the change from the file "attic/diff_3.osc"
-    When I run the query from the file "attic/adiff_0902.ql" with osm3s_query --concise
+    When I run the query from the file "attic/adiff_0902.overpassql" with osm3s_query --concise
     Then the query completes
     And standard error is empty
     And the XML result is the same as the file "attic/diff_3_adiff_0902.osm"
@@ -152,7 +152,7 @@ Feature: Queries on an attic database after the third change
     And the change from the file "attic/diff_1.osc"
     And the change from the file "attic/diff_2.osc"
     And the change from the file "attic/diff_3.osc"
-    When I run the query from the file "attic/adiff_0902_03.ql" with osm3s_query --concise
+    When I run the query from the file "attic/adiff_0902_03.overpassql" with osm3s_query --concise
     Then the query completes
     And standard error is empty
     And the XML result is the same as the file "attic/diff_3_adiff_0902_03.osm"
@@ -167,7 +167,7 @@ Feature: Queries on an attic database after the third change
     And the change from the file "attic/diff_1.osc"
     And the change from the file "attic/diff_2.osc"
     And the change from the file "attic/diff_3.osc"
-    When I run the query from the file "attic/changed_0902.ql" with osm3s_query --concise
+    When I run the query from the file "attic/changed_0902.overpassql" with osm3s_query --concise
     Then the query completes
     And standard error is empty
     And the XML result is the same as the file "attic/changed_0902.osm"
@@ -182,7 +182,7 @@ Feature: Queries on an attic database after the third change
     And the change from the file "attic/diff_1.osc"
     And the change from the file "attic/diff_2.osc"
     And the change from the file "attic/diff_3.osc"
-    When I run the query from the file "attic/changed_0903.ql" with osm3s_query --concise
+    When I run the query from the file "attic/changed_0903.overpassql" with osm3s_query --concise
     Then the query completes
     And standard error is empty
     And the XML result is the same as the file "attic/changed_0903.osm"
@@ -197,7 +197,7 @@ Feature: Queries on an attic database after the third change
     And the change from the file "attic/diff_1.osc"
     And the change from the file "attic/diff_2.osc"
     And the change from the file "attic/diff_3.osc"
-    When I run the query from the file "attic/changed_0904.ql" with osm3s_query --concise
+    When I run the query from the file "attic/changed_0904.overpassql" with osm3s_query --concise
     Then the query completes
     And standard error is empty
     And the XML result is the same as the file "attic/changed_0904.osm"
@@ -212,7 +212,7 @@ Feature: Queries on an attic database after the third change
     And the change from the file "attic/diff_1.osc"
     And the change from the file "attic/diff_2.osc"
     And the change from the file "attic/diff_3.osc"
-    When I run the query from the file "attic/changed_0905.ql" with osm3s_query --concise
+    When I run the query from the file "attic/changed_0905.overpassql" with osm3s_query --concise
     Then the query completes
     And standard error is empty
     And the XML result is the same as the file "attic/changed_0905.osm"
@@ -227,7 +227,7 @@ Feature: Queries on an attic database after the third change
     And the change from the file "attic/diff_1.osc"
     And the change from the file "attic/diff_2.osc"
     And the change from the file "attic/diff_3.osc"
-    When I run the query from the file "attic/changed_fwd_0902.ql" with osm3s_query --concise
+    When I run the query from the file "attic/changed_fwd_0902.overpassql" with osm3s_query --concise
     Then the query completes
     And standard error is empty
     And the XML result is the same as the file "attic/changed_fwd_0902.osm"
@@ -242,7 +242,7 @@ Feature: Queries on an attic database after the third change
     And the change from the file "attic/diff_1.osc"
     And the change from the file "attic/diff_2.osc"
     And the change from the file "attic/diff_3.osc"
-    When I run the query from the file "attic/changed_fwd_0903.ql" with osm3s_query --concise
+    When I run the query from the file "attic/changed_fwd_0903.overpassql" with osm3s_query --concise
     Then the query completes
     And standard error is empty
     And the XML result is the same as the file "attic/changed_fwd_0903.osm"
@@ -257,7 +257,7 @@ Feature: Queries on an attic database after the third change
     And the change from the file "attic/diff_1.osc"
     And the change from the file "attic/diff_2.osc"
     And the change from the file "attic/diff_3.osc"
-    When I run the query from the file "attic/changed_fwd_0904.ql" with osm3s_query --concise
+    When I run the query from the file "attic/changed_fwd_0904.overpassql" with osm3s_query --concise
     Then the query completes
     And standard error is empty
     And the XML result is the same as the file "attic/changed_fwd_0904.osm"
@@ -272,7 +272,7 @@ Feature: Queries on an attic database after the third change
     And the change from the file "attic/diff_1.osc"
     And the change from the file "attic/diff_2.osc"
     And the change from the file "attic/diff_3.osc"
-    When I run the query from the file "attic/changed_fwd_0905.ql" with osm3s_query --concise
+    When I run the query from the file "attic/changed_fwd_0905.overpassql" with osm3s_query --concise
     Then the query completes
     And standard error is empty
     And the XML result is the same as the file "attic/changed_fwd_0905.osm"
