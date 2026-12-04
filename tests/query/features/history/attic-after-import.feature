@@ -1,11 +1,10 @@
 Feature: Queries on an attic database after the import
   The scenarios import the file attic/init.osm into an attic database and run
   the query files at the current time and at past dates, timeline, diff and
-  adiff queries. The same query file query.overpassql runs with a date line in
-  front of it, as the old runner pipes it.
-  The scenarios import without a database timestamp, as the old runner
-  does. Each scenario builds its own database, where the old runner builds
-  one for all cases.
+  adiff queries. The same query file query.overpassql runs with a date setting
+  in front of it, as the old runner pipes it. The scenarios import without a
+  database timestamp, as the old runner does. Each scenario builds its own
+  database, where the old runner builds one for all cases.
 
   # run_unittests_attic.sh, the update_database call with init.osm and the call
   # of osm3s_query for init_query: cat $INPUTDIR/query.ql.
