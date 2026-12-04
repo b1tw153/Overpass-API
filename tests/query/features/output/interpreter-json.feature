@@ -1,5 +1,5 @@
 Feature: Results of the interpreter in JSON
-  The query setting `[out:json]` makes the interpreter answer in JSON. The
+  The `[out:json]` query setting makes the interpreter answer in JSON. The
   response has the header `Content-type: application/json` and no `Status`
   header. The scenarios run the query as a form-encoded POST request, where the
   old runner pipes the raw body.

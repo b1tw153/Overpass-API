@@ -1,5 +1,5 @@
 Feature: Elements touched by a user
-  The filter `uid_touched` keeps the elements that a user touched. Each query
+  The `uid_touched` filter keeps the elements that a user touched. Each query
   counts the relations that remain after the filter.
 
   @id:Q0099 @old:regressions-user_touched_relations

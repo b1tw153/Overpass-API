@@ -1,5 +1,5 @@
 Feature: CSV output of the interpreter
-  The query setting `[out:csv(...)]` makes the interpreter write a table. Each
+  The `[out:csv(...)]` query setting makes the interpreter write a table. Each
   element gives one row, and the settings choose the columns, the header row and
   the separator. The response has the header `Content-type: text/csv` and no
   `Status` header. CSV has no remarks, so a query that completes has no other

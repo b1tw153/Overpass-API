@@ -102,7 +102,7 @@ failures" says.
 
 ### Overpass binaries
 
-The tests use Overpass binaries that are already built. The option `--bin-dir`
+The tests use Overpass binaries that are already built. The `--bin-dir` option
 names the directory that holds them. In CI, this is the install directory of the
 existing build step.
 
@@ -600,13 +600,13 @@ The query of each point is:
   scales of the old case, one after the other, with one expected file for each
   query. The scenario stays one scenario. The queries of `make_area_2` and
   `make_area_3` are one file each.
-- The script `tools/make_area_queries.py` writes the queries. It repeats the
+- The `tools/make_area_queries.py` script writes the queries. It repeats the
   `double` arithmetic of the loops and the seven decimals of the output, and it
-  fails if a query is longer than 1 MiB. The script
-  `tools/convert_make_area_expected.py` converts the old expected files. Each
-  grid becomes one `count` element for each point, from the south row to the
-  north row. The printed elements follow the `count` element of the first
-  point with an area. With the option `--check` it converts the new files back
+  fails if a query is longer than 1 MiB. The
+  `tools/convert_make_area_expected.py` script converts the old expected files.
+  Each grid becomes one `count` element for each point, from the south row to
+  the north row. The printed elements follow the `count` element of the first
+  point with an area. With the `--check` option it converts the new files back
   and fails unless this gives the old files byte for byte.
 
 ### The dispatcher
@@ -829,8 +829,8 @@ standard error as the old suite has it, remarks included, and the step removes
 them from both sides.
 
 Remarks are removed because they are not part of the result. The old suite
-does not check them either. The option `--concise` changes only the remarks.
-The option `--quiet` also hides parse errors and static errors. The old
+does not check them either. The `--concise` option changes only the remarks.
+The `--quiet` option also hides parse errors and static errors. The old
 expected files of cases 13 and 17 hold an empty standard error for a query that
 fails statically.
 
@@ -986,7 +986,7 @@ A `[diff:…]` or `[adiff:…]` query writes actions instead of elements. Each
 - `create` holds the new element directly.
 - `show_initial` and `show_final` hold one element directly, like `create`. In a
   `[diff:…]` query, a `compare` statement runs its sub-statements once in the
-  mode `show_from` and once in the mode `show_to`. An output in these modes
+  `show_from` mode and once in the `show_to` mode. An output in these modes
   writes `<action type="show_initial">` and `<action type="show_final">`, as
   `prepend_action` and `append_action` in
   `src/overpass_api/output_formats/output_xml.cc`, lines 88 to 140, show.
@@ -1063,7 +1063,7 @@ behavior. Q0099 in `features/filters/user-touched.feature` runs two `out count`
 statements, so it compares two `count` elements with the ID 0.
 
 A derived element can also have a geometry. A `make` statement gives it one with
-a `set-prop` element that has the attribute `keytype="geometry"`, and a `print`
+a `set-prop` element that has the `keytype="geometry"` attribute, and a `print`
 with `geometry="full"` writes it as child elements before the tags. A geometry
 is exactly one of four forms, and all children of one parent have the same form:
 
@@ -1359,7 +1359,7 @@ Any other line is ignored. The rules, in order:
   runtime error line. The run record then names the evidence: the exit status,
   whether the output is empty and which kinds of error line appeared.
 
-With the option `--quiet`, `osm3s_query` writes no error lines. A query that
+With the `--quiet` option, `osm3s_query` writes no error lines. A query that
 fails statically then exits with status 0 and writes nothing, so these rules
 classify it as completed. The scenarios of such runs have no outcome step. They
 check that standard output and standard error are empty, which is what the old
@@ -1609,9 +1609,9 @@ This work is named in the documents of the suite and is not done.
 - **A separate CGI test group.** The suite does not test the CGI programs as
   such, as "Scope" says. JSONP callbacks, redirects and the other CGI cases of
   the old suite belong to a test group of their own.
-- **Replacing the old runners that CI still runs.** The runners `template_db`,
-  `osm_backend`, `map_ql`, `diff_updater` and `translate_xapi` test other parts
-  of the system, and nothing else tests them yet, as "CI" says.
+- **Replacing the old runners that CI still runs.** The `template_db`,
+  `osm_backend`, `map_ql`, `diff_updater` and `translate_xapi` runners test
+  other parts of the system, and nothing else tests them yet, as "CI" says.
 - **Scenarios with larger data.** `coverage.md` shows that data size 2000
   reaches code that size 40 does not: the binary search in the block index and
   the limits for large ID sets and results. Covering it takes scenarios with

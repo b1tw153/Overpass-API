@@ -1,5 +1,5 @@
 Feature: Union statements
-  The statement union collects the results of its sub-statements into one set.
+  The union statement collects the results of its sub-statements into one set.
   The scenarios translate the cases union_1 to union_6 of the old runner
   run_unittests_statements.sh. Each query is the XML form of what the C++
   program in src/overpass_api/statements/union.test.cc executes. Each C++

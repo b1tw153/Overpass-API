@@ -1,5 +1,5 @@
-Feature: The filter user
-  The filter user selects the elements that a user edited last. The user is
+Feature: The user filter
+  The user filter selects the elements that a user edited last. The user is
   given by ID or by name. The scenarios also combine it with the tag foo=bar and
   with a global bbox, before and after a change. At size 40 some users have no
   elements, or none in the bbox, so 21 of the 36 scenarios expect an empty

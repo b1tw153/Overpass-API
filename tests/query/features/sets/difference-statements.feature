@@ -1,5 +1,5 @@
 Feature: Difference statements
-  The statement difference removes the elements of its second sub-statement from
+  The difference statement removes the elements of its second sub-statement from
   those of its first. The scenarios translate the cases difference_1 to
   difference_6 of the old runner run_unittests_statements.sh. Each query is the
   XML form of what the C++ program in

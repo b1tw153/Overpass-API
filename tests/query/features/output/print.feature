@@ -1,5 +1,5 @@
 Feature: Printing elements
-  The statement print writes the elements of the default set. The scenarios
+  The print statement writes the elements of the default set. The scenarios
   translate the cases print_1 to print_5 of the old runner
   run_unittests_statements.sh. Each query is the XML form of what the C++
   program in src/overpass_api/statements/print.test.cc builds. In print_1 to

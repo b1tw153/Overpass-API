@@ -1,5 +1,5 @@
-Feature: The filter newer
-  The filter newer selects the elements whose timestamp is later than a given
+Feature: The newer filter
+  The newer filter selects the elements whose timestamp is later than a given
   time.
 
   @id:Q0138 @old:meta-newer

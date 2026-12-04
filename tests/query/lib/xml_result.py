@@ -145,9 +145,9 @@ def parse_xml_result(text: str, header_required: bool = True) -> XmlResult:
 
     Args:
         text: The XML text.
-        header_required: Whether the root element must have the attributes
-            `version` and `generator`. If false, a missing attribute reads as
-            an empty text. The elements `note` and `meta` are optional either
+        header_required: Whether the root element must have the `version` and
+            `generator` attributes. If false, a missing attribute reads as
+            an empty text. The `note` and `meta` elements are optional either
             way.
 
     Raises:

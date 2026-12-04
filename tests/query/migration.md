@@ -526,12 +526,11 @@ a `print mode="count"` for each point, and the expected result has one `count`
 element for each point. The old grid counts areas only, and the result of
 `coord-query` also holds covering closed ways, so the query counts a set
 without the ways. `design.md`, "Running queries", describes the translation. The
-scripts `tools/make_area_queries.py` and
-`tools/convert_make_area_expected.py` write the queries and the expected
-results. The 1 MiB limit of `osm3s_query` splits case 1 into 7 queries, one for
-each scale, that run one after the other in the same scenario. The scenarios
-are in `features/areas/make-area.feature`, with the queries and the expected
-results in `features/areas/make-area/`.
+`tools/make_area_queries.py` and `tools/convert_make_area_expected.py` scripts
+write the queries and the expected results. The 1 MiB limit of `osm3s_query`
+splits case 1 into 7 queries, one for each scale, that run one after the other
+in the same scenario. The scenarios are in `features/areas/make-area.feature`,
+with the queries and the expected results in `features/areas/make-area/`.
 
 The new suite builds the areas with `osm3s_query --db-dir --rules` and the
 same `make-area` statements, not with `make_area create`. A run on the build
@@ -810,7 +809,7 @@ Findings:
   The QL parser builds the same statement for these types, so the scenarios
   test the statement that the program built.
 - Case 170 sets limits on the resource manager. The scenario gives them as the
-  attributes `timeout` and `element-limit` of `osm-script`, which set the same
+  `timeout` and `element-limit` attributes of `osm-script`, which set the same
   limits there. `osm3s_query` also sets process limits from them, and it uses
   default limits for every scenario, while the old programs set none. At size
   40 every scenario completes within them.

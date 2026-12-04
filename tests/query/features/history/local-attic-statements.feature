@@ -1,5 +1,5 @@
 Feature: Local statements on attic data
-  The statement local gives the same result for a past date as it gave on the
+  The local statement gives the same result for a past date as it gave on the
   current data before the data changed. The scenarios translate the six attic
   cases of the old runner run_unittests_vlt.sh. Each scenario imports the file
   vlt/init.osm into an attic database and applies the changes vlt/diff_1.osc
