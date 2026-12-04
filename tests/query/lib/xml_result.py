@@ -56,13 +56,13 @@ class Element:
 
     A way or a relation can have `bounds` (`out bb` and `out geom`) or a
     `center` (`out center`), but not both. The positions of the nodes of a way
-    are in `node_positions`, with one entry for each reference. An entry is
-    None if the output has no position for the node, which happens without
-    `out geom` and for a node outside the bounding box of `out geom`.
+    are in `node_positions`, with one entry for each reference. An entry is None
+    if the output has no position for the node, which happens without `out geom`
+    and for a node outside the bounding box of `out geom`.
 
     A derived element can have a `geometry`, a tree of groups, vertices,
-    linestrings and a point. It is None if the element has none. Nodes, ways
-    and relations never have it.
+    linestrings and a point. It is None if the element has none. Nodes, ways and
+    relations never have it.
 
     `has_geometry_key` is true if a way in JSON has the key `geometry`. JSON
     writes the key for `out geom`, also when every entry is `null`, so a way
@@ -90,12 +90,12 @@ class Action:
     At least one of `old` and `new` is set. `create` has only `new`, the new
     element. `modify` has `old` and `new`, which are the same element in two
     versions. `show_initial` and `show_final` have only `new`, like `create`.
-    `delete` has `old`, the last version, and with `adiff` also `new`,
-    a deleted element. A deleted element has `visible="false"` if the element
-    was deleted, or `visible="true"` if it still exists but left the result, as
-    `print_deleted` in `src/overpass_api/output_formats/output_xml.cc` writes
-    it for the actions `erase` and `push_away`. It has no coordinates, tags,
-    node references or members. No other element has `visible`.
+    `delete` has `old`, the last version, and with `adiff` also `new`, a deleted
+    element. A deleted element has `visible="false"` if the element was deleted,
+    or `visible="true"` if it still exists but left the result, as
+    `print_deleted` in `src/overpass_api/output_formats/output_xml.cc` writes it
+    for the actions `erase` and `push_away`. It has no coordinates, tags, node
+    references or members. No other element has `visible`.
     """
 
     type: str
@@ -160,16 +160,15 @@ def parse_xml_result(text: str, header_required: bool = True) -> XmlResult:
         XmlResultError: If the text is not well-formed XML, if the root element
             is not `osm`, if it lacks `version` or `generator` and
             `header_required` is true, if `note`, the header `meta` or `bounds`
-            appears twice, if these three are not in this order, if one of
-            them comes after an element or an action, if the header
-            `meta` has no `osm_base`, if a child of `osm` is not supported, if
-            an element has an attribute or a child that the model does not
-            carry, if there is text other than whitespace outside `note`, if a
-            tag comes before an `nd` or a `member`,
-            if geometry appears where Overpass never writes it or does not
-            follow the forms in `parse_derived_geometry`, if the body mixes
-            elements and actions, or if an action does not follow the rules in
-            `Action`.
+            appears twice, if these three are not in this order, if one of them
+            comes after an element or an action, if the header `meta` has no
+            `osm_base`, if a child of `osm` is not supported, if an element has
+            an attribute or a child that the model does not carry, if there is
+            text other than whitespace outside `note`, if a tag comes before an
+            `nd` or a `member`, if geometry appears where Overpass never writes
+            it or does not follow the forms in `parse_derived_geometry`, if the
+            body mixes elements and actions, or if an action does not follow the
+            rules in `Action`.
     """
     try:
         root = ET.fromstring(text.strip())
