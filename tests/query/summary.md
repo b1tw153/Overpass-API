@@ -76,7 +76,7 @@ The suite uses Overpass binaries that are already built and installed, with the
 test programs in `test-bin` turned on, because the scenarios use its data
 generators. From `tests/query`:
 
-```
+```bash
 uv run pytest --bin-dir=<install directory>
 ```
 
@@ -84,7 +84,7 @@ uv installs Python and the locked dependencies. The whole suite has 688
 scenarios and takes about 2.5 minutes on one machine. Each scenario gets
 markers from its own steps and path, so a subset can be selected, for example:
 
-```
+```bash
 uv run pytest --bin-dir=<install directory> -m attic
 uv run pytest --bin-dir=<install directory> -m "interpreter and json"
 ```
