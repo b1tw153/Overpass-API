@@ -25,8 +25,9 @@ VALUE_LIMIT = 200
 POSITION_LIMIT = 3
 """The number of changed positions of one element that a report names."""
 
-_Value = Position | Bounds | int | None
-"""What a report compares at one place: a position, a bounding box or a count."""
+_Value = Position | Bounds | int | str | None
+"""What a report compares at one place: a position, a bounding box, a count,
+or a word such as `present`."""
 
 _Change = tuple[str, _Value, _Value]
 """The name of a place, and the value that was expected and found there."""
@@ -293,6 +294,11 @@ def _element_changes(expected: Element, actual: Element) -> str:
             )
     if expected.geometry != actual.geometry:
         parts.append(f"{_geometry_difference(expected.geometry, actual.geometry)}.")
+    if expected.has_geometry_key != actual.has_geometry_key:
+        parts.append(
+            f'key "geometry": expected {_presence(expected.has_geometry_key)}, '
+            f"got {_presence(actual.has_geometry_key)}."
+        )
     parts += _position_lines(
         _node_position_changes(expected, actual)
         + _member_geometry_changes(expected.members, actual.members)
@@ -336,6 +342,14 @@ def _member_geometry_changes(
         label = f"member {number}"
         if wanted.position != found.position:
             changes.append((f"position of {label}", wanted.position, found.position))
+        if wanted.has_geometry_key != found.has_geometry_key:
+            changes.append(
+                (
+                    f'key "geometry" of {label}',
+                    _presence(wanted.has_geometry_key),
+                    _presence(found.has_geometry_key),
+                )
+            )
         if len(wanted.geometry) != len(found.geometry):
             changes.append(
                 (
@@ -353,6 +367,11 @@ def _member_geometry_changes(
             if wanted_nd != found_nd
         ]
     return changes
+
+
+def _presence(present: bool) -> str:
+    """Write whether a key is present."""
+    return "present" if present else "absent"
 
 
 def _member_identity(member: Member) -> tuple[str, int, str]:
@@ -383,7 +402,7 @@ def _position_lines(changes: list[_Change]) -> list[str]:
 
 
 def _describe(value: _Value) -> str:
-    """Write a position, a bounding box, a count or its absence in plain words."""
+    """Write a position, a bounding box, a count, a word or an absence."""
     if value is None:
         return "none"
     if isinstance(value, Position):

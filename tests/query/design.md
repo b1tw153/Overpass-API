@@ -963,6 +963,13 @@ reason for an exception.
 XML and JSON share one model of elements, because they carry the same content.
 Each has its own parser, because they differ in a few ways, such as where
 the error indication appears.
+
+The XML parser accepts only the structure that `output_xml.cc` writes, so that
+the model holds everything in which two results can differ. The header is
+`note`, the header `meta` with `osm_base`, and `bounds`, in this order and
+before the body. No element holds text, except `note`. A `tag` holds nothing,
+and the tags of an element come after its `nd` and `member` children. Each
+`member` has a `role`. Any other form fails the parse.
 CSV has its own model, a list of rows. Each row is its text without the line
 end, and the first row is the header when the query asks for one. The parser
 cannot tell a header row from a data row without the settings of the query, as
@@ -1128,6 +1135,12 @@ number of entries is compared. This holds also for a way member that lies
 wholly outside the bounding box of `out geom`, whose `geometry` holds only
 `null`. The XML output writes no `nd` child for such a member, but the suite
 never compares XML with JSON.
+
+Whether a way or a way member has the key `geometry` is part of the model.
+`output_json.cc` writes the key for `out geom` also when it holds only `null`,
+and for a way member also when it is empty. So a way without the key and a way
+whose `geometry` holds only `null` are different results. XML has no such
+marker, and the XML parser leaves it unset.
 
 A key `"remark"` is a remark. The strict check does not support it and fails
 the parse, as it does for a `remark` element in XML. The interpreter
