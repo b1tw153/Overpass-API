@@ -1,20 +1,9 @@
 Feature: Union statements
   The union statement collects the results of its sub-statements into one set.
-  The scenarios translate the cases union_1 to union_6 of the old runner
-  run_unittests_statements.sh. Each query is the XML form of what the C++
-  program in src/overpass_api/statements/union.test.cc executes. Each C++
-  statement becomes the XML element of the same statement class with the same
-  attributes in the same order. The sub-statements of the union become child
-  elements. The program writes no header fields, so the results compare elements
-  only.
-
-  The runner gives the program the database directory and the node offset
-  10000000000, and no size. The program does not read a size. The node IDs carry
-  the offset, as the database has it. The cases 4 to 6 write the way 1 into the
-  set A, and the union reads it with an item statement and writes the sets B and
-  C inside. They differ in the set that they print. The cases 1 and 3 have the
-  same expected result. The case 4 has the same expected result as difference_6
-  and if_2, and the case 5 the same as difference_2.
+  The scenarios translate the union_1 to union_6 cases of the old
+  run_unittests_statements.sh runner. Each query is the XML form of what the C++
+  program in src/overpass_api/statements/union.test.cc executes. The program
+  writes no header fields, so the results compare elements only.
 
   # union.test.cc, lines 55 to 98. The node ID is 2 + 10000000000 = 10000000002.
   @id:Q0393 @old:statements-union_1

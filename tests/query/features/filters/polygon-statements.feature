@@ -1,35 +1,15 @@
 Feature: Polygon statements
   The polygon-query statement restricts a query to a polygon. The scenarios
-  translate the cases polygon_query_1 to polygon_query_5 of the old runner
-  run_unittests_statements.sh. Each query is the XML form of what the C++
-  program in src/overpass_api/statements/polygon_query.test.cc builds. Each C++
-  statement becomes the XML element of the same statement class with the same
-  attributes. The program writes no header fields, so the results compare
-  elements only.
-
-  The old program gets no node offset, because it computes no ID. The nodes of
-  the result carry the offset that the database has, 10000000000.
-
-  The program computes the corners of the polygons from the size and writes
-  every number with 7 decimals, except an integer, as in case 2. In the cases 1
-  and 3, each latitude is 30 + a*(20/2/size) and each longitude is -120 +
-  b*(60/2/size), with a different factor a or b for each corner, such as 11
-  and 14.9 for the first corner.
-  In the cases 4 and 5, the corners are (-10, 45), (-10, 75), (-10 +
-  90/size, 75 + 120/2/size) and (-10 + 90/size, 45).
+  translate the polygon_query_1 to polygon_query_5 cases of the old
+  run_unittests_statements.sh runner. Each query is the XML form of what the C++
+  program in src/overpass_api/statements/polygon_query.test.cc executes. The
+  program writes no header fields, so the results compare elements only.
 
   Deviation from the old cases: the bounds have no trailing space. The program
-  passes the text of each case with a space at its end. For that space, the
-  statement records the static error "an even number of float values must be
-  provided", and still builds the polygon from the numbers before it. The
-  program never checks for static errors, so it runs the query anyway.
-  osm3s_query does check, and it rejects the query with that error. With the
-  space, a scenario would test the rejection of a malformed text, which the old
-  case never tested, and it would not test the polygon query at all. Without
-  the space, the statement builds the same polygon from the same numbers, as
-  the code of polygon_query.cc shows, and the query runs as the program's does.
-
-  The comment above each scenario gives the corners computed for size 40.
+  passes each bounds text with a space at its end. The statement records a
+  static error for the space and still builds the polygon from the numbers
+  before it. The program ignores static errors, but osm3s_query rejects the
+  query. Without the space, the statement builds the same polygon.
 
   # polygon_query.test.cc, lines 95 to 115, and the perform_polygon_print
   # helper, lines 31 to 48.

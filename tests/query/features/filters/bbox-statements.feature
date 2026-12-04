@@ -1,18 +1,9 @@
 Feature: Bounding box statements
-  The bbox-query statement selects the nodes inside a rectangle. The
-  scenarios translate the cases bbox_query_1 to bbox_query_8 of the old runner
-  run_unittests_statements.sh. Each query is the XML form of what the C++ program in
-  src/overpass_api/statements/bbox_query.test.cc builds. The perform_bbox_print
-  helper makes a bbox_query statement and a print statement, which
-  become the XML elements bbox-query and print with the same attributes. The
+  The bbox-query statement selects the nodes inside a rectangle. The scenarios
+  translate the bbox_query_1 to bbox_query_8 cases of the old
+  run_unittests_statements.sh runner. Each query is the XML form of what the C++
+  program in src/overpass_api/statements/bbox_query.test.cc executes. The
   program writes no header fields, so the results compare elements only.
-
-  The old program gets no node offset, because it computes no ID. The nodes of
-  the result carry the offset that the database has, 10000000000, and the
-  expected result generated with that offset contains it.
-
-  The cases 5 and 7 have the same empty expected result, so the result cannot
-  tell them apart.
 
   # bbox_query.test.cc, lines 69 to 70, and the perform_bbox_print helper, lines
   # 29 to 48.

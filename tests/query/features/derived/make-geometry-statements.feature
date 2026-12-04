@@ -1,44 +1,9 @@
 Feature: Make statements with geometry
   The make statement builds a derived element from its sub-statements. The
-  scenarios translate the cases make_91 to make_133 of the old runner
-  run_unittests_statements.sh. Each query is the XML form of what the C++
-  program in src/overpass_api/statements/make.test.cc executes. Each C++
-  statement becomes the XML element of the same statement class with the same
-  attributes in the same order. The sub-statements that the program adds to a
-  parent become child elements in the order the program adds them. A helper that
-  assigns the result of add_stmt to subs nests the next statement in it. The
-  classes become these elements: Set_Prop_Statement is set-prop, Union_Statement
-  is union, Id_Query_Statement is id-query, Item_Statement is item,
-  Evaluator_Fixed is eval-fixed, Evaluator_Point is eval-point,
-  Evaluator_Linestring is eval-linestring, Evaluator_Polygon is eval-polygon,
-  Evaluator_Times is eval-times, Evaluator_Max_Value is eval-umax,
-  Evaluator_Length is eval-length, Evaluator_Geometry is eval-geometry,
-  Evaluator_Geom_Concat_Value is eval-geom-concat, Evaluator_Center is
-  eval-center, Evaluator_Trace is eval-trace, Evaluator_Hull is eval-hull,
-  Evaluator_Abs is eval-abs and Ternary_Evaluator is eval-ternary. The names
-  come from the statement makers of the classes. The program writes no header
-  fields, so the results compare elements only.
-
-  The runner gives the program the size 40, the database directory and the node
-  offset 10000000000. The program does not use the size. The add_point helper,
-  lines 1021 to 1027, adds an eval-point with two eval-fixed
-  children, the latitude and then the longitude. The helpers write the
-  coordinates as strings and the XML gives them as the program passes them,
-  including the trailing dot in 51. and 7. The values out of range in the cases
-  92 and 93 are strings in eval-fixed, so osm3s_query accepts them. Most
-  helpers print with geometry="full". The helpers that print more than once
-  in one resource manager, in the cases 108 and 109, become one query with the
-  makes and prints in the program's order.
-
-  The prepare_value_test helper, lines 230 to 247, fills the default set with
-  a union of id-queries. It writes the set name as the attribute into of the
-  union. The id-queries are the node with the ID ref1 plus the node offset, the
-  way with the ID ref1, the relation with the ID ref1 and, if ref2 differs from
-  ref1, the node with the ID ref2 plus the node offset. The program converts
-  these IDs with to_string, which writes the plain decimal number.
-
-  No value in the cases 91 to 133 needs escaping for quotes, the less-than sign
-  or the ampersand.
+  scenarios translate the make_91 to make_133 cases of the old
+  run_unittests_statements.sh runner. Each query is the XML form of what the C++
+  program in src/overpass_api/statements/make.test.cc executes. The program
+  writes no header fields, so the results compare elements only.
 
   # make.test.cc, lines 1865 to 1866. The make_point_test helper, lines 991 to
   # 1018. The call in main: make_point_test("make-point", 7, "51.25", "7.15",

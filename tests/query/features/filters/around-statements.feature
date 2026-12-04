@@ -1,30 +1,10 @@
 Feature: Around statements
   The around statement selects the elements within a radius of the elements of
   its input set, of a coordinate or of a polyline. The scenarios translate the
-  cases around_1 to around_19 of the old runner run_unittests_statements.sh.
+  around_1 to around_19 cases of the old run_unittests_statements.sh runner.
   Each query is the XML form of what the C++ program in
-  src/overpass_api/statements/around.test.cc builds. Each C++ statement becomes
-  the XML element of the same statement class with the same attributes. The
-  program writes no header fields, so the results compare elements only.
-
-  The program gets the node offset 10000000000 as its last argument. It uses
-  it for the node IDs that it computes from the size, and the XML queries give
-  those IDs with the offset. The nodes of the result carry the same offset.
-
-  Where the program passes a number computed from the size to a statement, the
-  XML gives the text exactly as the program passes it. The program converts
-  numbers with a to_string that writes 14 significant digits, so the radius
-  200000./size is passed as 5000 and not as 5000.000000. The comment above the
-  scenario says how each value is computed for size 40.
-
-  Where the program collects the results of several id-queries into one set in
-  its own code, no statement class corresponds to that. A union of the
-  id-queries gives the same set.
-
-  Several cases have the same expected result. The cases 1, 2, 4, 5, 7 and 8
-  write only the start node. The cases 3 and 9 are the same. The cases 10, 14,
-  15 and 16 are the same, and so are the cases 11, 12 and 13. Each group cannot
-  tell its members apart by the result.
+  src/overpass_api/statements/around.test.cc executes. The program writes no
+  header fields, so the results compare elements only.
 
   # around.test.cc, lines 153 to 154, and the perform_around_print helper, lines
   # 36 to 53.

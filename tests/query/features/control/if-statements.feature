@@ -2,19 +2,12 @@ Feature: If statements
   The if statement runs its first block when its condition evaluates to a value
   that is not empty and not zero, and otherwise its second block. The first
   block is the statements before the else statement, and the second block is the
-  statements after it. The scenarios translate the cases if_1 to if_6 of the old
-  runner run_unittests_statements.sh. Each query is the XML form of what the C++
-  program in src/overpass_api/statements/if.test.cc executes. Each C++ statement
-  becomes the XML element of the same statement class with the same attributes
-  in the same order. The condition, the first block and the second block become
-  child elements of the if, and the else statement is an empty element between
-  the two blocks. The program writes no header fields, so the results compare
-  elements only.
-
-  The runner gives the program the database directory and the node offset
-  10000000000, and no size. The program uses neither. All IDs are those of ways,
-  which have no offset. The cases 1, 3 and 5 have the same expected result. The
-  case 2 has the same expected result as union_4 and difference_6.
+  statements after it. In the XML form, the condition, the first block and the
+  second block are child elements of the if, and the else statement is an empty
+  element between the two blocks. The scenarios translate the if_1 to if_6 cases
+  of the old run_unittests_statements.sh runner. Each query is the XML form of
+  what the C++ program in src/overpass_api/statements/if.test.cc executes. The
+  program writes no header fields, so the results compare elements only.
 
   # if.test.cc, lines 79 to 97, and the execute_base_test_case helper, lines 41
   # to 65.

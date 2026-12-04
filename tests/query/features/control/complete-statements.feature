@@ -1,18 +1,9 @@
 Feature: Complete statements
   The complete statement repeats its body until the output set stops growing.
-  The scenarios translate the cases complete_1 to complete_7 of the old runner
-  run_unittests_statements.sh. Each query is the XML form of what the C++
-  program in src/overpass_api/statements/complete.test.cc executes. Each C++
-  statement becomes the XML element of the same statement class with the same
-  attributes in the same order. The body of the complete becomes its child
-  elements. The program writes no header fields, so the results compare elements
-  only.
-
-  The runner gives the program the size 40, the database directory and the node
-  offset 10000000000. Every case starts with the fill_set_with_all_types helper,
-  which the comment above each scenario expands. The cases 1 to 5 have the same
-  expected result, the three elements that the helper collects. The program uses
-  the size only in the case 7, for the bounding box.
+  The scenarios translate the complete_1 to complete_7 cases of the old
+  run_unittests_statements.sh runner. Each query is the XML form of what the C++
+  program in src/overpass_api/statements/complete.test.cc executes. The program
+  writes no header fields, so the results compare elements only.
 
   # complete.test.cc, lines 85 to 114. The fill_set_with_all_types helper, lines
   # 43 to 65, executes a union into the set a of an id-query for the node 1 +

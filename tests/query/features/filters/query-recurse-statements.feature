@@ -1,94 +1,12 @@
 Feature: Query statements with a recurse subquery
   The query statement can hold a recurse statement. It then selects the elements
   of its type that the elements of the input set refer to, or that refer to
-  them, and applies its other filters to them. The scenarios translate the cases
+  them, and applies its other filters to them. The scenarios translate the
   query_51 to query_90, query_106 to query_117, query_133 to query_138,
-  query_160 to query_169 and query_175 to query_178 of the old runner
-  run_unittests_statements.sh. Each query is the XML form of what the C++
-  program in src/overpass_api/statements/query.test.cc builds. The cases 51 to
-  90, 106 to 117, 160, 163, 165 and 167 call the perform_query_with_recurse
-  helper, lines 891 to 997. The cases 133 to 138, 161, 162,
-  164, 166, 168 and 169 call the perform_query_with_role_recurse helper, lines
-  1043 to 1106. The cases 175 to 178 call the perform_recurse_cnt_link helper,
-  lines 1000 to 1040. Each C++ statement becomes the XML element of the same
-  statement class with the same attributes, in the order that the program
-  executes them. The program writes no header fields, so the results compare
-  elements only.
-
-  The perform_query_with_recurse helper first runs an id-query that puts the
-  start elements into the set _. Which id-query it runs depends on the recurse
-  type, and the comment above each scenario says which one and how its values
-  are computed for size 40. The helper calls them pattern_size, which is the
-  size 40, and global_node_offset, which is the node offset 10000000000 that the
-  runner passes as the last argument. The IDs of the ways and the relations have
-  no offset. The IDs of the nodes have it, and the XML gives them with it. If
-  the helper gets the flag double_recurse, it runs a second id-query that writes
-  into the set elem2, and the query gets a second recurse statement that reads
-  from elem2. The query is then an intersection of the two recurse results. Only
-  the cases 55, 60, 65, 70, 75, 80, 85 and 90 pass this flag, and they pass no
-  key and no bounding box.
-
-  The cases 106 to 117 use the recurse types down, down-rel, up and up-rel. For
-  down the first id-query is the relation 10, and for down-rel it is the
-  relation 9. For up and up-rel the helper puts two id-queries into a union: the
-  node 2 plus the node offset and the way pattern_size*pattern_size/2 - 1 = 799.
-  The union writes into the set _. None of these cases passes a key, a bounding
-  box or the flag double_recurse.
-
-  Then the helper builds a query with the recurse statement, a has-kv statement
-  if the key is not empty, and a bbox-query statement if the south and the north
-  are not above 90, in this order. The cases that want no bounding box pass 100
-  for the south and the north. The helper passes the key and the value to
-  has-kv, and the bbox-query gets n, s, w and e in this order. The helper writes
-  these values with the to_string of src/overpass_api/data/utils.h, which gives
-  14 significant digits, so 51.0 + 2.0/pattern_size is written as 51.05. The
-  comment above the scenario gives each value as the XML has it. After the
-  query, the helper prints the set _ with order="id", and so does the XML.
-
-  The cases 160, 163, 165 and 167 use the recurse types relation-nwr,
-  relation-nw, relation-wr and relation-nr with the query types nwr, nw, wr and
-  nr. The first id-query is the relation 10. They pass no key, no flag
-  double_recurse, and 100 for the south and the north, so the query has only the
-  recurse statement.
-
-  The perform_query_with_role_recurse helper of the cases 133 to 138, 161, 162,
-  164, 166, 168 and 169 first runs an id-query that puts one start element or
-  range into the set _. Which one depends on the recurse type, and the comment
-  above each scenario says which one and how its values are computed. The node
-  IDs of the id-query for node-relation have the node offset 10000000000. Then
-  the helper builds a query of the type that the recurse type gives: node for
-  relation-node, way for relation-way, nwr, nw, wr and nr for relation-nwr,
-  relation-nw, relation-wr and relation-nr, and relation for all other recurse
-  types. The query holds a recurse statement with the attributes type and role.
-  No call passes a key, so the query has no has-kv, and it has no bbox-query.
-  The helper prints the set _ with order="id".
-
-  The perform_recurse_cnt_link helper of the cases 175 to 178 first runs an
-  id-query for the ways 761 and 780 in one statement, with the attributes ref
-  and ref_1. The helper writes both values with std::to_string of an int. If the
-  flag bypass_get_data is set, the helper then runs a bbox-query that writes
-  into the set nn. This bbox-query is built with fixed texts for s and w, and
-  with std::to_string of a double for n and e, which writes 6 decimals, so 51.5
-  + 2./pattern_size is written as 51.550000. This is a different conversion from
-  the to_string of src/overpass_api/data/utils.h that the other helpers use. The
-  query of type node then has an item that reads from nn if the flag is set, a
-  recurse statement with the type way-count or way-link and lower and upper both
-  2, and a bbox-query with fixed texts if the flag is not set. The helper prints
-  the set _ with order="id".
-
-  Unlike in the cases 1 to 50, none of these helpers builds a second form of the
-  result or compares sets, so the scenarios need no symmetric difference.
-
-  Several cases have the same expected result, so the result cannot tell the
-  members of a group apart. The groups are 61 and 65, 69 and 79, 78 and 80, 81,
-  83 and 85, 82, 84, 87, 88 and 89, and 86 and 90. The cases from 106 to 117 add
-  the groups 107 and 110, 108, 112 and 115, and 113 and 116. The cases 107 and
-  110 write the same elements as the cases 61 and 65. The cases 108, 112 and 115
-  write no element, and so does the case 128 of the other feature file. The
-  cases from 133 to 178 add the groups 161 and 164, 162 and 166, and 175 and
-  176, and join two more. The case 137 writes the same elements as the cases 81,
-  83 and 85. The case 136 writes the same elements as the cases 20 and 159, and
-  the case 159 is in the other feature file.
+  query_160 to query_169 and query_175 to query_178 cases of the old
+  run_unittests_statements.sh runner. Each query is the XML form of what the C++
+  program in src/overpass_api/statements/query.test.cc executes. The program
+  writes no header fields, so the results compare elements only.
 
   # query.test.cc, lines 1412 to 1413, and the perform_query_with_recurse
   # helper, lines 891 to 997. It runs the branch of the
