@@ -1,5 +1,5 @@
 Feature: Recurse statements
-  The statement recurse writes the elements that the elements of the input set
+  The recurse statement writes the elements that the elements of the input set
   refer to, or that refer to them. The scenarios translate the cases recurse_1
   to recurse_36 of the old runner run_unittests_statements.sh. Each query is
   the XML form of what the C++ program in

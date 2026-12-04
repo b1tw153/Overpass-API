@@ -18,7 +18,7 @@ _LINE_LIMIT = 20
 def normalize_stderr(text: str) -> list[str]:
     """Return the lines of `text` that the old suite compares.
 
-    This does what the function `normalize_stderr` of the old runners does,
+    This does what the `normalize_stderr` function of the old runners does,
     line for line:
 
     - A line that starts with lowercase letters, a space and `remark: ` is

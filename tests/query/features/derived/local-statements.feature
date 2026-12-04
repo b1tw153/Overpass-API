@@ -1,5 +1,5 @@
 Feature: Local statements
-  The statement local turns elements into derived elements that describe how
+  The local statement turns elements into derived elements that describe how
   their geometry relates to the geometry of the other elements: vertex, link,
   trigraph, equal_geom and equal_tags, with point, linestring and group
   children. The scenarios translate the cases of the old runner

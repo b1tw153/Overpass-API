@@ -1,5 +1,5 @@
 Feature: Printing meta data
-  The mode meta of the statement print writes the version, the timestamp, the
+  The meta mode of the print statement writes the version, the timestamp, the
   changeset and the user of each element. The scenarios compare the output of
   print with mode meta to the data that generate_test_file_meta writes, before
   and after a change.

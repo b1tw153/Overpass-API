@@ -1,7 +1,7 @@
 Feature: Static errors
   A query that is well-formed but has an invalid statement fails before any
   statement runs. The error names the line, the element and the attribute. With
-  the option `--quiet` the program writes nothing at all, and exits with status
+  the `--quiet` option the program writes nothing at all, and exits with status
   0, as it does for a query that completes with an empty result. No outcome step
   can tell the two apart, so the scenario for `--quiet` checks only that
   standard output and standard error are empty.

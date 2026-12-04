@@ -34,7 +34,7 @@ ALLOWED_ATTRIBUTES = {
 """The attributes that the model carries. Any other attribute is an error.
 
 Nodes, ways and relations also allow the attributes in `META_ATTRIBUTES`.
-The attribute `visible` is not listed. The parser accepts it only on a deleted
+The `visible` attribute is not listed. The parser accepts it only on a deleted
 element, and checks it there.
 Derived elements and `meta` are not listed. Derived elements keep all their
 attributes, and so does `meta`.

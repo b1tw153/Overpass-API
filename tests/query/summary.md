@@ -187,7 +187,7 @@ migrated:
 
 | Part | What it tests | Why it was not migrated |
 | - | - | - |
-| The runners `template_db`, `osm_backend`, `diff_updater`, `map_ql` and `translate_xapi` | The storage layer, the database backend, the diff updater, the translation between query languages and the XAPI translator | They test other parts of the system than query results |
+| The `template_db`, `osm_backend`, `diff_updater`, `map_ql` and `translate_xapi` runners | The storage layer, the database backend, the diff updater, the translation between query languages and the XAPI translator | They test other parts of the system than query results |
 | The CGI cases of `interpreter` and `regressions` | JSONP callbacks, redirects and other CGI behavior | They belong to a separate CGI test group |
 | 21 cases of `interpreter` | The custom output format | Its content depends on server templates outside the query |
 | 8 cases of `osm3s_query` and `statements` `query_42` | | The old runners skip them |

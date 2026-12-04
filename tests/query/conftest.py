@@ -69,7 +69,7 @@ def _parse_time_limit(text: str) -> float:
         seconds = math.nan
     if not (0 < seconds < math.inf):
         raise pytest.UsageError(
-            f"The option --query-timeout needs a positive number of seconds, "
+            f"The --query-timeout option needs a positive number of seconds, "
             f"but got {text!r}."
         )
     return seconds
@@ -89,7 +89,7 @@ def pytest_configure(config: pytest.Config) -> None:
     )
     value = config.getoption("--bin-dir")
     if value is None:
-        raise pytest.UsageError("The option --bin-dir=<directory> is required.")
+        raise pytest.UsageError("The --bin-dir=<directory> option is required.")
     bin_dir = Path(value)
     missing = [
         name for name in REQUIRED_BINARIES if not (bin_dir / "bin" / name).is_file()
