@@ -1,44 +1,12 @@
 Feature: Make statements with values from sets and with value operators
   The make statement builds a derived element from its sub-statements. The
-  scenarios translate the cases make_68 to make_90 of the old runner
-  run_unittests_statements.sh. Each query is the XML form of what the C++
-  program in src/overpass_api/statements/make.test.cc executes. Each C++
-  statement becomes the XML element of the same statement class with the same
-  attributes in the same order. The sub-statements that the program adds to a
-  make become child elements in the order the program adds them. A helper that
-  assigns the result of add_stmt to subs nests the next statement in it. The
-  classes become these elements: Set_Prop_Statement is set-prop, Union_Statement
-  is union, Id_Query_Statement is id-query, Evaluator_Fixed is eval-fixed,
-  Evaluator_Value is eval-value, Evaluator_Union_Value is eval-union,
-  Evaluator_Min_Value is eval-min, Evaluator_Max_Value is eval-umax,
-  Evaluator_Set_Value is eval-set, Evaluator_Id is eval-id, Evaluator_Type is
-  eval-type, Evaluator_Is_Closed is eval-is-closed, Evaluator_Generic is
-  eval-generic, Evaluator_Number is eval-number, Evaluator_Is_Num is
-  eval-is-number, Evaluator_Date is eval-date, Evaluator_Is_Date is
-  eval-is-date, Evaluator_Suffix is eval-suffix, Evaluator_Lrs_In is eval-lrs-in,
-  Evaluator_Lrs_Isect is eval-lrs-isect, Evaluator_Lrs_Union is eval-lrs-union,
-  Evaluator_Lrs_Max is eval-lrs-max, Evaluator_Lrs_Min is eval-lrs-min and
-  Ternary_Evaluator is eval-ternary. The names come from the stmt_name functions
-  and the statement makers of the classes. The program writes no header fields,
-  so the results compare elements only.
+  scenarios translate the make_68 to make_90 cases of the old
+  run_unittests_statements.sh runner. Each query is the XML form of what the C++
+  program in src/overpass_api/statements/make.test.cc executes. The program
+  writes no header fields, so the results compare elements only.
 
-  The runner gives the program the size 40, the database directory and the node
-  offset 10000000000. The program does not use the size. The prepare_value_test
-  helpers, lines 230 to 247, fill the input set with a union of
-  id-queries. Where the helper gets a set name that is not empty, it writes it
-  as the attribute into of the union and as the attribute from of the
-  evaluators. The id-queries are the node with the ID ref1 plus the node offset,
-  the way with the ID ref1, the relation with the ID ref1 and, if ref2 differs
-  from ref1, the node with the ID ref2 plus the node offset. The program
-  converts these IDs with to_string, which writes the plain decimal number. The
-  cases 70 and 71, 72 and 73, and 74 and 75 are each one call twice, so each
-  pair is one scenario with two old tags. The generator writes the same
-  expected result for each pair.
-
-  No value in the cases 68 to 90 needs escaping for quotes, the less-than sign
-  or the ampersand. The case 82 has a tab and a line feed, which the XML writes
-  as character references and the scenario explains. Values with a leading or
-  trailing space keep it inside the quoted attribute.
+  The old make_70 and make_71 cases run the same call, and so do make_72 and
+  make_73, and make_74 and make_75. Each pair is one scenario with two old tags.
 
   # make.test.cc, lines 1819 to 1820. The union_value_test helper, lines 250 to
   # 285. The call in main: union_value_test("union-value", "_", 1,

@@ -1,20 +1,14 @@
 Feature: Difference statements
   The difference statement removes the elements of its second sub-statement from
-  those of its first. The scenarios translate the cases difference_1 to
-  difference_6 of the old runner run_unittests_statements.sh. Each query is the
-  XML form of what the C++ program in
-  src/overpass_api/statements/difference.test.cc executes. Each C++ statement
-  becomes the XML element of the same statement class with the same attributes
-  in the same order. The sub-statements of the difference become child elements.
-  The program writes no header fields, so the results compare elements only.
+  those of its first. The scenarios translate the difference_1 to difference_6
+  cases of the old run_unittests_statements.sh runner. Each query is the XML
+  form of what the C++ program in src/overpass_api/statements/difference.test.cc
+  executes. The program writes no header fields, so the results compare elements
+  only.
 
-  The runner gives the program the database directory and the node offset
-  10000000000, and no size. The program reads the database directory as the size
-  and gets 0, so the cases 1 and 2 pass the ID 0 to an id-query. osm3s_query
-  rejects that ID, so the XML gives 1600 instead, an ID that no node has either.
-  The cases 1 and 3 have the same expected result, an empty one, like
-  foreach_2. The case 2 has the same expected result as union_5, and the case 6
-  the same as union_4 and if_2.
+  Deviation from the old difference_1 and difference_2 cases: the program passes
+  0 as the ID of an id-query, and osm3s_query rejects that ID. The query uses
+  1600 instead, which no node has either.
 
   # difference.test.cc, lines 56 to 91. The runner gives the program the
   # database directory as its second argument, and line 47 reads that argument

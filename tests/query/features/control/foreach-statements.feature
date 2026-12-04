@@ -1,23 +1,10 @@
 Feature: Foreach statements
   The foreach statement runs its body once for each element of a set, with that
   element as the only element of the output set. The scenarios translate the
-  cases foreach_1 to foreach_4 of the old runner run_unittests_statements.sh.
+  foreach_1 to foreach_4 cases of the old run_unittests_statements.sh runner.
   Each query is the XML form of what the C++ program in
-  src/overpass_api/statements/foreach.test.cc executes. Each C++ statement
-  becomes the XML element of the same statement class with the same attributes
-  in the same order. The body of the foreach becomes its child elements. The
-  program writes no header fields, so the results compare elements only.
-
-  The runner gives the program the size 40, the database directory and the node
-  offset 10000000000. The fill_loop_set helper uses the size for the IDs of the
-  ways, as way_id_offset = 2 * (40/2 + 1) * (40/2 - 1) + 40/2 = 818, so the two
-  ways have the IDs 818 + 1 = 819 and 2 * 818 + 1 = 1637. It uses the offset for
-  the three nodes. The helper runs its id-queries in a partial resource manager
-  and copies the first element of each result into the set. The XML builds the
-  same set with a union of the id-queries. The cases 1 and 2 fill the set _ and
-  the cases 3 and 4 fill the set A. The cases 1, 3 and 4 have the same expected
-  result, and the case 2 an empty one. The cases difference_1 and difference_3
-  are empty too.
+  src/overpass_api/statements/foreach.test.cc executes. The program writes no
+  header fields, so the results compare elements only.
 
   # foreach.test.cc, lines 108 to 117. The fill_loop_set helper, lines 42 to 85,
   # fills the set _ from seven id-queries (nodes 1, 2, 3 plus the offset, ways

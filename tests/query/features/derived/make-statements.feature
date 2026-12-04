@@ -1,28 +1,13 @@
 Feature: Make statements
   The make statement builds a derived element from its sub-statements. The
-  scenarios translate the cases make_1 to make_67 of the old runner
-  run_unittests_statements.sh. Each query is the XML form of what the C++
-  program in src/overpass_api/statements/make.test.cc executes. Each C++
-  statement becomes the XML element of the same statement class with the same
-  attributes in the same order. The sub-statements that the program adds to a
-  make become child elements in the order the program adds them:
-  Set_Prop_Statement is set-prop, Evaluator_Fixed is eval-fixed,
-  Evaluator_Set_Count is eval-set-count, Evaluator_Sum_Value is eval-sum and
-  Evaluator_Properties_Count is eval-prop-count. The evaluator classes of the
-  pair and prefix helpers become eval-and, eval-or, eval-not, eval-equal,
-  eval-less, eval-less-equal, eval-greater, eval-greater-equal, eval-plus,
-  eval-times, eval-minus, eval-negate and eval-divided-by. The program writes
-  no header fields, so the results compare elements only.
+  scenarios translate the make_1 to make_67 cases of the old
+  run_unittests_statements.sh runner. Each query is the XML form of what the C++
+  program in src/overpass_api/statements/make.test.cc executes. The program
+  writes no header fields, so the results compare elements only.
 
-  The runner gives the program the size 40, the database directory and the node
-  offset 10000000000. The program does not use the size. No value in the cases 1
-  to 67 needs XML escaping, so the XML text of each value is the C++ text.
-  Values with a leading or trailing space keep it inside the quoted attribute.
-  The cases 6 and 7 pass the set name _ as the attribute into of the union and
-  as the attribute from of the counting evaluators, and the XML does the same.
-  The cases 6 to 8 build their input set with a union of id-queries and an empty
-  make of the type foo. The case 7 passes the ID 0, which osm3s_query rejects,
-  so its comment explains the ID that the XML gives instead.
+  Deviation from the old make_7 case: the program passes 0 as the ID of the way
+  and relation id-queries, and osm3s_query rejects that ID. The query uses
+  100000 instead, which no way or relation has either.
 
   # make.test.cc, lines 1685 to 1686. The attribute_test helper, lines 51 to 63.
   # The call in main: attribute_test(global_settings, transaction, "_", "one");
