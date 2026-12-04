@@ -74,10 +74,10 @@ def classify_interpreter(record: RunRecord) -> RunRecord:
     - No `Status` header and a `remark` element in an XML body:
       `COMPLETED_WITH_RUNTIME_ERROR`.
     - No `Status` header and no remark in an XML body: `COMPLETED`.
-    - No `Status` header, `Content-type: application/json` and a body that is a
-      JSON object with the key `remark`: `COMPLETED_WITH_RUNTIME_ERROR`. An
-      object without it: `COMPLETED`. A body that is not a JSON object:
-      `UNCLASSIFIED`.
+    - No `Status` header and `Content-type: application/json`: the body is
+      read as JSON. A JSON object with the key `remark` is
+      `COMPLETED_WITH_RUNTIME_ERROR`. A JSON object without the key `remark`
+      is `COMPLETED`. A body that is not a JSON object is `UNCLASSIFIED`.
     - No `Status` header and `Content-type: text/csv`: `COMPLETED`, because CSV
       has no remarks. The body is not read.
     - No `Status` header and another content type: `UNCLASSIFIED`, because the

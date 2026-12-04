@@ -49,14 +49,13 @@ def describe_differences(
 
     Elements are matched by type and ID. An element that appears several times
     is matched occurrence by occurrence, in output order. The report lists the
-    differences in the header fields, a difference in the `bounds` element
-    after the header, a different order of the elements that both results hold,
-    the missing elements, the extra elements and the changed elements with the
-    parts that changed. These parts include the bounds and the center of an
-    element, the positions on its `nd` children and members, and the geometry
-    of a derived element. After a first
-    line with the counts, it shows at most `line_limit` lines and says how many
-    more there are.
+    differences in the header fields, a difference in the `bounds` element after
+    the header, a different order of the elements that both results hold, the
+    missing elements, the extra elements and the changed elements with the parts
+    that changed. These parts include the bounds and the center of an element,
+    the positions on its `nd` children and members, and the geometry of a
+    derived element. After a first line with the counts, it shows at most
+    `line_limit` lines and says how many more there are.
 
     Actions are matched in the same way, by the type and ID of the element that
     each concerns. The report lists a different order of the actions, the
