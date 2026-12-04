@@ -101,7 +101,6 @@ def a_generated_database(
 
 
 @given(_CHANGE_FROM_GENERATOR)
-@when(_CHANGE_FROM_GENERATOR)
 def the_change_generated_by(
     generator: str,
     arguments: str,
@@ -114,7 +113,6 @@ def the_change_generated_by(
 
 
 @given(parsers.parse('the change from the file "{name}"'))
-@when(parsers.parse('the change from the file "{name}"'))
 def the_change_from_the_file(
     request: pytest.FixtureRequest,
     name: str,
