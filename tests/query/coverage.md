@@ -27,7 +27,7 @@ counted which source lines each size executed.
 The build used the CI steps in a copy of the source, outside the repository,
 with coverage instrumentation:
 
-```
+```bash
 cd osm-3s_testing && ./turn_testing_on.sh
 cd src && autoreconf -i -W none
 ../src/configure --prefix=<scratch> CXXFLAGS="-O0 -g --coverage" LDFLAGS="--coverage"
