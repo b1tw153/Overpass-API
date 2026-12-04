@@ -1,10 +1,9 @@
 Feature: Queries on an attic database after the first change
   The scenarios import attic/init.osm and apply attic/diff_1.osc. They run the
   same queries as the scenarios after the import, and one more with a time span.
-  Past dates must still give the data of that time.
-  The scenarios import without a database timestamp, as the old runner
-  does. Each scenario builds its own database, where the old runner builds
-  one for all cases.
+  Past dates must still give the data of that time. The scenarios import without
+  a database timestamp, as the old runner does. Each scenario builds its own
+  database, where the old runner builds one for all cases.
 
   # run_unittests_attic.sh, the update_database calls with init.osm, diff_1.osc
   # and the call of osm3s_query for diff_1_query: cat $INPUTDIR/query.ql.

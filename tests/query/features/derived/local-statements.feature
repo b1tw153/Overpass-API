@@ -9,13 +9,13 @@ Feature: Local statements
   keep the empty osm_base. The queries run with --concise, as the old runner
   runs them.
 
-  Each of the six now cases runs the text of now.ql, a union of bounding box and
-  ID queries, followed by one line that holds a local statement and out geom.
-  The variants differ in the mode of the local statement and in whether the line
-  has a bounding box. The last scenario translates the case delta_test. It
-  applies the two changes vlt/diff_1.osc and vlt/killall.osc and then runs the
-  query vlt/delta_test.overpassql, which uses a diff query, make, convert and
-  compare.
+  Each of the first six scenarios cases runs the text of now.ql, a union of
+  bounding box and ID queries, followed by one line that holds a local statement
+  and out geom. The variants differ in the mode of the local statement and in
+  whether the line has a bounding box. The last scenario translates the case
+  delta_test. It applies the two changes vlt/diff_1.osc and vlt/killall.osc and
+  then runs the query vlt/delta_test.overpassql, which uses a diff query, make,
+  convert and compare.
 
   # run_unittests_vlt.sh, the update_database call with init.osm and the call
   # of osm3s_query for now_global: { cat now.ql; echo "local; out geom;"; }.

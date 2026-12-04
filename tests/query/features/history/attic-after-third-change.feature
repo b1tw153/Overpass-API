@@ -2,10 +2,10 @@ Feature: Queries on an attic database after the third change
   The scenarios import attic/init.osm and apply attic/diff_1.osc,
   attic/diff_2.osc and attic/diff_3.osc, in this order. They run the same
   queries as the scenarios after the second change, and then queries with the
-  filter changed, with the date after or before the time of the filter.
-  The scenarios import without a database timestamp, as the old runner
-  does. Each scenario builds its own database, where the old runner builds
-  one for all cases.
+  filter changed, with the date after or before the time of the filter. The
+  scenarios import without a database timestamp, as the old runner does. Each
+  scenario builds its own database, where the old runner builds one for all
+  cases.
 
   # run_unittests_attic.sh, the update_database calls with init.osm, diff_1.osc,
   # diff_2.osc, diff_3.osc and the call of osm3s_query for diff_3_query: cat
