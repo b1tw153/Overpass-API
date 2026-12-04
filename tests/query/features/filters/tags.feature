@@ -181,4 +181,4 @@ Feature: Filtering elements by their tags
       """
     Then the query completes
     And standard error is empty
-    And the XML result is the file "tags-way-few-ids.osm"
+    And the XML result is the same as the file "tags-way-few-ids.osm"

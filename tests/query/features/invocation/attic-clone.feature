@@ -35,7 +35,7 @@ Feature: Cloning an attic database
     When I run the query from the file "attic/query.ql" with osm3s_query --concise
     Then the query completes
     And standard error is empty
-    And the XML result is the file "attic/diff_clone_query.osm"
+    And the XML result is the same as the file "attic/diff_clone_query.osm"
 
   # run_unittests_attic.sh, the update_database calls with init.osm, diff_1.osc,
   # diff_2.osc, diff_3.osc, the call of osm3s_query --clone and the call of
@@ -52,7 +52,7 @@ Feature: Cloning an attic database
     When I run the query from the file "attic/query.ql" with osm3s_query --concise, preceded by the line '[date:"2013-07-01T09:01:00Z"];'
     Then the query completes
     And standard error is empty
-    And the XML result is the file "attic/diff_clone_query_0901.osm"
+    And the XML result is the same as the file "attic/diff_clone_query_0901.osm"
 
   # run_unittests_attic.sh, the update_database calls with init.osm, diff_1.osc,
   # diff_2.osc, diff_3.osc, the call of osm3s_query --clone and the call of
@@ -69,7 +69,7 @@ Feature: Cloning an attic database
     When I run the query from the file "attic/query.ql" with osm3s_query --concise, preceded by the line '[date:"2013-07-01T09:02:00Z"];'
     Then the query completes
     And standard error is empty
-    And the XML result is the file "attic/diff_clone_query_0902.osm"
+    And the XML result is the same as the file "attic/diff_clone_query_0902.osm"
 
   # run_unittests_attic.sh, the update_database calls with init.osm, diff_1.osc,
   # diff_2.osc, diff_3.osc, the call of osm3s_query --clone and the call of
@@ -86,7 +86,7 @@ Feature: Cloning an attic database
     When I run the query from the file "attic/query.ql" with osm3s_query --concise, preceded by the line '[date:"2013-07-01T09:03:00Z"];'
     Then the query completes
     And standard error is empty
-    And the XML result is the file "attic/diff_clone_query_0903.osm"
+    And the XML result is the same as the file "attic/diff_clone_query_0903.osm"
 
   # run_unittests_attic.sh, the update_database calls with init.osm, diff_1.osc,
   # diff_2.osc, diff_3.osc, the call of osm3s_query --clone and the call of
@@ -103,7 +103,7 @@ Feature: Cloning an attic database
     When I run the query from the file "attic/query.ql" with osm3s_query --concise, preceded by the line '[date:"2013-07-01T09:04:00Z"];'
     Then the query completes
     And standard error is empty
-    And the XML result is the file "attic/diff_clone_query_0904.osm"
+    And the XML result is the same as the file "attic/diff_clone_query_0904.osm"
 
   # run_unittests_attic.sh, the update_database calls with init.osm, diff_1.osc,
   # diff_2.osc, diff_3.osc, the call of osm3s_query --clone and the call of
@@ -120,7 +120,7 @@ Feature: Cloning an attic database
     When I run the query from the file "attic/query.ql" with osm3s_query --concise, preceded by the line '[date:"2013-07-01T09:05:00Z"];'
     Then the query completes
     And standard error is empty
-    And the XML result is the file "attic/diff_clone_query_0905.osm"
+    And the XML result is the same as the file "attic/diff_clone_query_0905.osm"
 
   # run_unittests_attic.sh, the update_database calls with init.osm, diff_1.osc,
   # diff_2.osc, diff_3.osc, the call of osm3s_query --clone and the call of
@@ -137,7 +137,7 @@ Feature: Cloning an attic database
     When I run the query from the file "attic/diff_0902.ql" with osm3s_query --concise
     Then the query completes
     And standard error is empty
-    And the XML result is the file "attic/diff_clone_diff_0902.osm"
+    And the XML result is the same as the file "attic/diff_clone_diff_0902.osm"
 
   # run_unittests_attic.sh, the update_database calls with init.osm, diff_1.osc,
   # diff_2.osc, diff_3.osc, the call of osm3s_query --clone and the call of
@@ -154,4 +154,4 @@ Feature: Cloning an attic database
     When I run the query from the file "attic/adiff_0902.ql" with osm3s_query --concise
     Then the query completes
     And standard error is empty
-    And the XML result is the file "attic/diff_clone_adiff_0902.osm"
+    And the XML result is the same as the file "attic/diff_clone_adiff_0902.osm"

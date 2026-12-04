@@ -100,21 +100,27 @@ STEP_MARKERS: dict[str, StepMarkers] = {
     "steps.query.the_query_fails_at_runtime": _NONE,
     "steps.standard_error.standard_error_is": _NONE,
     "steps.standard_error.standard_error_is_empty": _NONE,
-    "steps.standard_error.standard_error_is_the_file": _NONE,
+    "steps.standard_error.standard_error_is_the_same_as_the_file": _NONE,
     "steps.standard_output.standard_output_is_empty": _NONE,
     "steps.cgi.the_cgi_headers_are": _NONE,
     # Steps that check the output in one format.
     "steps.xml_result.the_xml_result_is": StepMarkers(("xml",)),
-    "steps.xml_result.the_xml_result_is_the_file": StepMarkers(("xml",)),
-    "steps.xml_result.the_xml_result_is_generated_by": StepMarkers(("xml",)),
-    "steps.xml_result.the_xml_elements_are_the_file": StepMarkers(("xml",)),
-    "steps.xml_result.the_xml_elements_are_generated_by": StepMarkers(("xml",)),
-    "steps.xml_result.the_xml_elements_in_any_order_are_generated_by": StepMarkers(
+    "steps.xml_result.the_xml_result_is_the_same_as_the_file": StepMarkers(("xml",)),
+    "steps.xml_result.the_xml_result_is_the_same_as_generated": StepMarkers(("xml",)),
+    "steps.xml_result.the_xml_elements_are_the_same_as_the_file": StepMarkers(("xml",)),
+    "steps.xml_result.the_xml_elements_are_the_same_as_generated": StepMarkers(
         ("xml",)
     ),
-    "steps.json_result.the_json_result_is_generated_by": StepMarkers(("json",)),
-    "steps.csv_result.the_csv_result_is_the_file": StepMarkers(("csv",)),
-    "steps.html_error_page.the_html_error_page_is_generated_by": StepMarkers(("html",)),
+    (
+        "steps.xml_result.the_xml_elements_in_any_order_are_the_same_as_generated"
+    ): StepMarkers(("xml",)),
+    "steps.json_result.the_json_result_is_the_same_as_generated": StepMarkers(
+        ("json",)
+    ),
+    "steps.csv_result.the_csv_result_is_the_same_as_the_file": StepMarkers(("csv",)),
+    "steps.html_error_page.the_html_error_page_is_the_same_as_generated": StepMarkers(
+        ("html",)
+    ),
 }
 
 
