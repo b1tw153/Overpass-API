@@ -67,7 +67,6 @@ def an_empty_area_database(database: Database) -> None:
 
 
 @given("the areas built from the rules")
-@when("the areas built from the rules")
 def the_areas_built_from_the_rules(
     bin_dir: Path, database: Database, run_settings: RunSettings, docstring: str
 ) -> None:
