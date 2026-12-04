@@ -10,7 +10,7 @@ from pytest_bdd.parser import Step
 from lib.automatic_markers import MARKER_DESCRIPTIONS, markers_of_scenario
 from lib.database import Database
 from lib.dispatcher import Dispatcher, DispatcherError, stop_dispatcher
-from lib.osm3s import read_build_id
+from lib.osm3s_query import read_build_id
 from lib.run_settings import RunSettings
 from lib.runner import DEFAULT_TIME_LIMIT_SECONDS, RunLimits
 from lib.scenario_tags import (

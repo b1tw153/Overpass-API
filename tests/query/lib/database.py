@@ -4,7 +4,7 @@ import enum
 from dataclasses import dataclass
 from pathlib import Path
 
-from lib.osm3s import run_osm3s_query_clone, run_osm3s_query_rules
+from lib.osm3s_query import run_osm3s_query_clone, run_osm3s_query_rules
 from lib.run_record import Outcome, RunRecord
 from lib.runner import RunLimits, run_binary
 from lib.standard_error import normalize_stderr
