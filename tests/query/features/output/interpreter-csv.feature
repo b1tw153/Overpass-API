@@ -2,12 +2,14 @@ Feature: CSV output of the interpreter
   The `[out:csv(...)]` query setting makes the interpreter write a table. Each
   element gives one row, and the settings choose the columns, the header row and
   the separator. The response has the header `Content-type: text/csv` and no
-  `Status` header. CSV has no remarks, so a query that completes has no other
-  sign of it. All cases query the same twelve elements: nodes 1, 2, 7 and 14,
-  ways 1, 2, 7 and 14, and relations 1, 2, 42 and 161. The scenarios run the
-  query as a form-encoded POST request, where the old runner pipes the raw body.
-  In a query, `"\t"` is a backslash and the letter t, which the query parser
-  reads as a tab.
+  `Status` header. CSV cannot report a runtime error, so the suite counts every
+  CSV response without a `Status` header as a completed query. A runtime error
+  shows only as missing rows, which the comparison with the expected file
+  catches. All cases query the same twelve elements: nodes 1, 2, 7 and 14, ways
+  1, 2, 7 and 14, and relations 1, 2, 42 and 161. The scenarios run the query as
+  a form-encoded POST request, where the old runner pipes the raw body. In a
+  query, `"\t"` is a backslash and the letter t, which the query parser reads as
+  a tab.
 
   # run_unittests_output_csv.sh, line 129: the echo of the body of output_csv_1.
   # The runner then calls cgi-bin/interpreter on it.

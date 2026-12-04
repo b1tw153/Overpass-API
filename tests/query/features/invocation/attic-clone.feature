@@ -1,9 +1,9 @@
 Feature: Cloning an attic database
-  The --clone option of osm3s_query copies the database to a new directory
-  and writes nothing to standard output. The clone gives the same results as
-  the database. The scenarios import attic/init.osm into an attic database,
-  apply attic/diff_1.osc, attic/diff_2.osc and attic/diff_3.osc in this order,
-  and clone it with osm3s_query and no other option. The scenarios import
+  The --clone option of osm3s_query copies the database to a new directory and
+  writes nothing to standard output. The clone gives the same results as the
+  database. The scenarios import attic/init.osm into an attic database, apply
+  attic/diff_1.osc, attic/diff_2.osc and attic/diff_3.osc in this order, and
+  clone it with osm3s_query --clone and no other option. The scenarios import
   without a database timestamp, as the old runner does.
 
   # run_unittests_attic.sh, the update_database calls with init.osm, diff_1.osc,

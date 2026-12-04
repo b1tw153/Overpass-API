@@ -1388,8 +1388,9 @@ and its remarks, because its exit status is always 0. The rules, in order:
   with a runtime error. A remark is a `remark` element in XML or a `"remark"`
   key in JSON.
 - No `Status` header and no remark mean that the query completed.
-- No `Status` header and the `Content-type` `text/csv` mean that the query
-  completed, because CSV has no remarks.
+- No `Status` header and the `Content-type` `text/csv` count as a completed
+  query. CSV cannot report a runtime error, so a runtime error shows only as
+  missing rows in the result.
 - Any other `Status` header is unclassified.
 
 The suite finds remarks in XML and JSON. With no `Status` header and the
