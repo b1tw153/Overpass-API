@@ -6,8 +6,9 @@ Feature: Convert statements
   writes no header fields, so the results compare elements only.
 
   Deviation from the old convert_2 case: the program passes 0 as the ID of the
-  way and relation id-queries, and osm3s_query rejects that ID. The query uses
-  100000 instead, which no way or relation has either.
+  way and relation id-queries as an ID that matches no element, but osm3s_query
+  rejects ID 0. The query uses 100000 instead, which no way or relation has
+  either.
 
   # convert.test.cc, lines 489 to 490, and the just_copy_test helper, lines 85
   # to 100. The call in main: just_copy_test(global_settings, transaction,
