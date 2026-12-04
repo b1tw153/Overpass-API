@@ -18,8 +18,8 @@ def standard_error_is_empty(run_record: RunRecord) -> None:
     check_standard_error("", run_record)
 
 
-@then(parsers.parse('standard error is the file "{name}"'))
-def standard_error_is_the_file(
+@then(parsers.parse('standard error is the same as the file "{name}"'))
+def standard_error_is_the_same_as_the_file(
     request: pytest.FixtureRequest, run_record: RunRecord, name: str
 ) -> None:
     text = read_scenario_file(request.node.obj, name, "expected standard error")

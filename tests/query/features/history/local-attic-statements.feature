@@ -36,7 +36,7 @@ Feature: Local statements on attic data
       """
     Then the query completes
     And standard error is empty
-    And the XML result is the file "vlt/now_global.osm"
+    And the XML result is the same as the file "vlt/now_global.osm"
 
   # run_unittests_vlt.sh, the update_database calls with diff_1.osc and
   # killall.osc and the call of osm3s_query for attic_global_ll:
@@ -59,7 +59,7 @@ Feature: Local statements on attic data
       """
     Then the query completes
     And standard error is empty
-    And the XML result is the file "vlt/now_global_ll.osm"
+    And the XML result is the same as the file "vlt/now_global_ll.osm"
 
   # run_unittests_vlt.sh, the update_database calls with diff_1.osc and
   # killall.osc and the call of osm3s_query for attic_global_llb:
@@ -82,7 +82,7 @@ Feature: Local statements on attic data
       """
     Then the query completes
     And standard error is empty
-    And the XML result is the file "vlt/now_global_llb.osm"
+    And the XML result is the same as the file "vlt/now_global_llb.osm"
 
   # run_unittests_vlt.sh, the update_database calls with diff_1.osc and
   # killall.osc and the call of osm3s_query for attic_bbox:
@@ -105,7 +105,7 @@ Feature: Local statements on attic data
       """
     Then the query completes
     And standard error is empty
-    And the XML result is the file "vlt/now_bbox.osm"
+    And the XML result is the same as the file "vlt/now_bbox.osm"
 
   # run_unittests_vlt.sh, the update_database calls with diff_1.osc and
   # killall.osc and the call of osm3s_query for attic_bbox_ll:
@@ -128,7 +128,7 @@ Feature: Local statements on attic data
       """
     Then the query completes
     And standard error is empty
-    And the XML result is the file "vlt/now_bbox_ll.osm"
+    And the XML result is the same as the file "vlt/now_bbox_ll.osm"
 
   # run_unittests_vlt.sh, the update_database calls with diff_1.osc and
   # killall.osc and the call of osm3s_query for attic_bbox_llb:
@@ -151,4 +151,4 @@ Feature: Local statements on attic data
       """
     Then the query completes
     And standard error is empty
-    And the XML result is the file "vlt/now_bbox_llb.osm"
+    And the XML result is the same as the file "vlt/now_bbox_llb.osm"

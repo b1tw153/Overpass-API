@@ -18,7 +18,7 @@ Feature: Queries on an attic database after the second change
     When I run the query from the file "attic/query.ql" with osm3s_query --concise
     Then the query completes
     And standard error is empty
-    And the XML result is the file "attic/diff_2_query.osm"
+    And the XML result is the same as the file "attic/diff_2_query.osm"
 
   # run_unittests_attic.sh, the update_database calls with init.osm, diff_1.osc,
   # diff_2.osc and the call of osm3s_query for diff_2_query_0901: { echo
@@ -32,7 +32,7 @@ Feature: Queries on an attic database after the second change
     When I run the query from the file "attic/query.ql" with osm3s_query --concise, preceded by the line '[date:"2013-07-01T09:01:00Z"];'
     Then the query completes
     And standard error is empty
-    And the XML result is the file "attic/diff_2_query_0901.osm"
+    And the XML result is the same as the file "attic/diff_2_query_0901.osm"
 
   # run_unittests_attic.sh, the update_database calls with init.osm, diff_1.osc,
   # diff_2.osc and the call of osm3s_query for diff_2_query_0902: { echo
@@ -46,7 +46,7 @@ Feature: Queries on an attic database after the second change
     When I run the query from the file "attic/query.ql" with osm3s_query --concise, preceded by the line '[date:"2013-07-01T09:02:00Z"];'
     Then the query completes
     And standard error is empty
-    And the XML result is the file "attic/diff_2_query_0902.osm"
+    And the XML result is the same as the file "attic/diff_2_query_0902.osm"
 
   # run_unittests_attic.sh, the update_database calls with init.osm, diff_1.osc,
   # diff_2.osc and the call of osm3s_query for diff_2_query_0903: { echo
@@ -60,7 +60,7 @@ Feature: Queries on an attic database after the second change
     When I run the query from the file "attic/query.ql" with osm3s_query --concise, preceded by the line '[date:"2013-07-01T09:03:00Z"];'
     Then the query completes
     And standard error is empty
-    And the XML result is the file "attic/diff_2_query_0903.osm"
+    And the XML result is the same as the file "attic/diff_2_query_0903.osm"
 
   # run_unittests_attic.sh, the update_database calls with init.osm, diff_1.osc,
   # diff_2.osc and the call of osm3s_query for diff_2_query_0904: { echo
@@ -74,7 +74,7 @@ Feature: Queries on an attic database after the second change
     When I run the query from the file "attic/query.ql" with osm3s_query --concise, preceded by the line '[date:"2013-07-01T09:04:00Z"];'
     Then the query completes
     And standard error is empty
-    And the XML result is the file "attic/diff_2_query_0904.osm"
+    And the XML result is the same as the file "attic/diff_2_query_0904.osm"
 
   # run_unittests_attic.sh, the update_database calls with init.osm, diff_1.osc,
   # diff_2.osc and the call of osm3s_query for diff_2_query_0905: { echo
@@ -88,7 +88,7 @@ Feature: Queries on an attic database after the second change
     When I run the query from the file "attic/query.ql" with osm3s_query --concise, preceded by the line '[date:"2013-07-01T09:05:00Z"];'
     Then the query completes
     And standard error is empty
-    And the XML result is the file "attic/diff_2_query_0905.osm"
+    And the XML result is the same as the file "attic/diff_2_query_0905.osm"
 
   # run_unittests_attic.sh, the update_database calls with init.osm, diff_1.osc,
   # diff_2.osc and the call of osm3s_query for diff_2_query_timeline: cat
@@ -102,7 +102,7 @@ Feature: Queries on an attic database after the second change
     When I run the query from the file "attic/timeline.ql" with osm3s_query --concise
     Then the query completes
     And standard error is empty
-    And the XML result is the file "attic/diff_2_query_timeline.osm"
+    And the XML result is the same as the file "attic/diff_2_query_timeline.osm"
 
   # run_unittests_attic.sh, the update_database calls with init.osm, diff_1.osc,
   # diff_2.osc and the call of osm3s_query for diff_2_diff_0902:
@@ -116,7 +116,7 @@ Feature: Queries on an attic database after the second change
     When I run the query from the file "attic/diff_0902.ql" with osm3s_query --concise
     Then the query completes
     And standard error is empty
-    And the XML result is the file "attic/diff_2_diff_0902.osm"
+    And the XML result is the same as the file "attic/diff_2_diff_0902.osm"
 
   # run_unittests_attic.sh, the update_database calls with init.osm, diff_1.osc,
   # diff_2.osc and the call of osm3s_query for diff_2_adiff_0902:
@@ -130,7 +130,7 @@ Feature: Queries on an attic database after the second change
     When I run the query from the file "attic/adiff_0902.ql" with osm3s_query --concise
     Then the query completes
     And standard error is empty
-    And the XML result is the file "attic/diff_2_adiff_0902.osm"
+    And the XML result is the same as the file "attic/diff_2_adiff_0902.osm"
 
   # run_unittests_attic.sh, the update_database calls with init.osm, diff_1.osc,
   # diff_2.osc and the call of osm3s_query for diff_2_adiff_0902_03:
@@ -144,4 +144,4 @@ Feature: Queries on an attic database after the second change
     When I run the query from the file "attic/adiff_0902_03.ql" with osm3s_query --concise
     Then the query completes
     And standard error is empty
-    And the XML result is the file "attic/diff_2_adiff_0902_03.osm"
+    And the XML result is the same as the file "attic/diff_2_adiff_0902_03.osm"

@@ -25,7 +25,7 @@ Feature: CSV output of the interpreter
       """
       Content-type: text/csv
       """
-    And the CSV result is the file "output_csv/1.csv"
+    And the CSV result is the same as the file "output_csv/1.csv"
 
   # run_unittests_output_csv.sh, line 130: the echo of the body of output_csv_2.
   # The runner then calls cgi-bin/interpreter on it.
@@ -43,7 +43,7 @@ Feature: CSV output of the interpreter
       """
       Content-type: text/csv
       """
-    And the CSV result is the file "output_csv/2.csv"
+    And the CSV result is the same as the file "output_csv/2.csv"
 
   # run_unittests_output_csv.sh, line 131: the echo of the body of output_csv_3.
   # The runner then calls cgi-bin/interpreter on it.
@@ -61,7 +61,7 @@ Feature: CSV output of the interpreter
       """
       Content-type: text/csv
       """
-    And the CSV result is the file "output_csv/3.csv"
+    And the CSV result is the same as the file "output_csv/3.csv"
 
   # run_unittests_output_csv.sh, line 134: the echo of the body of output_csv_4.
   # The runner then calls cgi-bin/interpreter on it.
@@ -79,7 +79,7 @@ Feature: CSV output of the interpreter
       """
       Content-type: text/csv
       """
-    And the CSV result is the file "output_csv/4.csv"
+    And the CSV result is the same as the file "output_csv/4.csv"
 
   # run_unittests_output_csv.sh, line 135: the echo of the body of output_csv_5.
   # The runner then calls cgi-bin/interpreter on it.
@@ -97,7 +97,7 @@ Feature: CSV output of the interpreter
       """
       Content-type: text/csv
       """
-    And the CSV result is the file "output_csv/5.csv"
+    And the CSV result is the same as the file "output_csv/5.csv"
 
   # run_unittests_output_csv.sh, line 136: the echo of the body of output_csv_6.
   # The runner then calls cgi-bin/interpreter on it.
@@ -115,7 +115,7 @@ Feature: CSV output of the interpreter
       """
       Content-type: text/csv
       """
-    And the CSV result is the file "output_csv/6.csv"
+    And the CSV result is the same as the file "output_csv/6.csv"
 
   # run_unittests_output_csv.sh, line 137: the echo of the body of output_csv_7.
   # The runner then calls cgi-bin/interpreter on it.
@@ -133,7 +133,7 @@ Feature: CSV output of the interpreter
       """
       Content-type: text/csv
       """
-    And the CSV result is the file "output_csv/7.csv"
+    And the CSV result is the same as the file "output_csv/7.csv"
 
   # run_unittests_output_csv.sh, line 140: the echo of the body of output_csv_8.
   # The runner then calls cgi-bin/interpreter on it.
@@ -151,7 +151,7 @@ Feature: CSV output of the interpreter
       """
       Content-type: text/csv
       """
-    And the CSV result is the file "output_csv/8.csv"
+    And the CSV result is the same as the file "output_csv/8.csv"
 
   # run_unittests_output_csv.sh, line 141: the echo of the body of output_csv_9.
   # The runner then calls cgi-bin/interpreter on it.
@@ -169,7 +169,7 @@ Feature: CSV output of the interpreter
       """
       Content-type: text/csv
       """
-    And the CSV result is the file "output_csv/9.csv"
+    And the CSV result is the same as the file "output_csv/9.csv"
 
   # run_unittests_output_csv.sh, line 142: the echo of the body of output_csv_10.
   # The runner then calls cgi-bin/interpreter on it.
@@ -187,7 +187,7 @@ Feature: CSV output of the interpreter
       """
       Content-type: text/csv
       """
-    And the CSV result is the file "output_csv/10.csv"
+    And the CSV result is the same as the file "output_csv/10.csv"
 
   # run_unittests_output_csv.sh, line 143: the echo of the body of output_csv_11.
   # The runner then calls cgi-bin/interpreter on it.
@@ -205,7 +205,7 @@ Feature: CSV output of the interpreter
       """
       Content-type: text/csv
       """
-    And the CSV result is the file "output_csv/11.csv"
+    And the CSV result is the same as the file "output_csv/11.csv"
 
   # run_unittests_output_csv.sh, line 144: the echo of the body of output_csv_12.
   # The runner then calls cgi-bin/interpreter on it.
@@ -223,7 +223,7 @@ Feature: CSV output of the interpreter
       """
       Content-type: text/csv
       """
-    And the CSV result is the file "output_csv/12.csv"
+    And the CSV result is the same as the file "output_csv/12.csv"
 
   # run_unittests_output_csv.sh, line 145: the echo of the body of output_csv_13.
   # The runner then calls cgi-bin/interpreter on it.
@@ -241,7 +241,7 @@ Feature: CSV output of the interpreter
       """
       Content-type: text/csv
       """
-    And the CSV result is the file "output_csv/13.csv"
+    And the CSV result is the same as the file "output_csv/13.csv"
 
   # run_unittests_output_csv.sh, line 146: the echo of the body of output_csv_14.
   # The runner then calls cgi-bin/interpreter on it.
@@ -259,7 +259,7 @@ Feature: CSV output of the interpreter
       """
       Content-type: text/csv
       """
-    And the CSV result is the file "output_csv/14.csv"
+    And the CSV result is the same as the file "output_csv/14.csv"
 
   # run_unittests_output_csv.sh, line 147: the echo of the body of output_csv_15.
   # The runner then calls cgi-bin/interpreter on it.
@@ -277,7 +277,7 @@ Feature: CSV output of the interpreter
       """
       Content-type: text/csv
       """
-    And the CSV result is the file "output_csv/15.csv"
+    And the CSV result is the same as the file "output_csv/15.csv"
 
   # run_unittests_output_csv.sh, line 150: the echo of the body of output_csv_16.
   # The runner then calls cgi-bin/interpreter on it.
@@ -295,7 +295,7 @@ Feature: CSV output of the interpreter
       """
       Content-type: text/csv
       """
-    And the CSV result is the file "output_csv/16.csv"
+    And the CSV result is the same as the file "output_csv/16.csv"
 
   # run_unittests_output_csv.sh, line 151: the echo of the body of output_csv_17.
   # The runner then calls cgi-bin/interpreter on it.
@@ -313,7 +313,7 @@ Feature: CSV output of the interpreter
       """
       Content-type: text/csv
       """
-    And the CSV result is the file "output_csv/17.csv"
+    And the CSV result is the same as the file "output_csv/17.csv"
 
   # run_unittests_output_csv.sh, line 152: the echo of the body of output_csv_18.
   # The runner then calls cgi-bin/interpreter on it.
@@ -331,7 +331,7 @@ Feature: CSV output of the interpreter
       """
       Content-type: text/csv
       """
-    And the CSV result is the file "output_csv/18.csv"
+    And the CSV result is the same as the file "output_csv/18.csv"
 
   # run_unittests_output_csv.sh, line 153: the echo of the body of output_csv_19.
   # The runner then calls cgi-bin/interpreter on it.
@@ -349,7 +349,7 @@ Feature: CSV output of the interpreter
       """
       Content-type: text/csv
       """
-    And the CSV result is the file "output_csv/19.csv"
+    And the CSV result is the same as the file "output_csv/19.csv"
 
   # run_unittests_output_csv.sh, line 156: the echo of the body of output_csv_20.
   # The runner then calls cgi-bin/interpreter on it.
@@ -367,7 +367,7 @@ Feature: CSV output of the interpreter
       """
       Content-type: text/csv
       """
-    And the CSV result is the file "output_csv/20.csv"
+    And the CSV result is the same as the file "output_csv/20.csv"
 
   # run_unittests_output_csv.sh, line 157: the echo of the body of output_csv_21.
   # The runner then calls cgi-bin/interpreter on it.
@@ -385,7 +385,7 @@ Feature: CSV output of the interpreter
       """
       Content-type: text/csv
       """
-    And the CSV result is the file "output_csv/21.csv"
+    And the CSV result is the same as the file "output_csv/21.csv"
 
   # run_unittests_output_csv.sh, line 158: the echo of the body of output_csv_22.
   # The runner then calls cgi-bin/interpreter on it.
@@ -403,7 +403,7 @@ Feature: CSV output of the interpreter
       """
       Content-type: text/csv
       """
-    And the CSV result is the file "output_csv/22.csv"
+    And the CSV result is the same as the file "output_csv/22.csv"
 
   # run_unittests_output_csv.sh, line 159: the echo of the body of output_csv_23.
   # The runner then calls cgi-bin/interpreter on it.
@@ -421,7 +421,7 @@ Feature: CSV output of the interpreter
       """
       Content-type: text/csv
       """
-    And the CSV result is the file "output_csv/23.csv"
+    And the CSV result is the same as the file "output_csv/23.csv"
 
   # run_unittests_output_csv.sh, line 160: the echo of the body of output_csv_24.
   # The runner then calls cgi-bin/interpreter on it.
@@ -439,7 +439,7 @@ Feature: CSV output of the interpreter
       """
       Content-type: text/csv
       """
-    And the CSV result is the file "output_csv/24.csv"
+    And the CSV result is the same as the file "output_csv/24.csv"
 
   # run_unittests_output_csv.sh, line 161: the echo of the body of output_csv_25.
   # The runner then calls cgi-bin/interpreter on it.
@@ -457,7 +457,7 @@ Feature: CSV output of the interpreter
       """
       Content-type: text/csv
       """
-    And the CSV result is the file "output_csv/25.csv"
+    And the CSV result is the same as the file "output_csv/25.csv"
 
   # run_unittests_output_csv.sh, line 162: the echo of the body of output_csv_26.
   # The runner then calls cgi-bin/interpreter on it.
@@ -475,7 +475,7 @@ Feature: CSV output of the interpreter
       """
       Content-type: text/csv
       """
-    And the CSV result is the file "output_csv/26.csv"
+    And the CSV result is the same as the file "output_csv/26.csv"
 
   # run_unittests_output_csv.sh, line 163: the echo of the body of output_csv_27.
   # The runner then calls cgi-bin/interpreter on it.
@@ -493,7 +493,7 @@ Feature: CSV output of the interpreter
       """
       Content-type: text/csv
       """
-    And the CSV result is the file "output_csv/27.csv"
+    And the CSV result is the same as the file "output_csv/27.csv"
 
   # run_unittests_output_csv.sh, line 164: the echo of the body of output_csv_28.
   # The runner then calls cgi-bin/interpreter on it.
@@ -511,7 +511,7 @@ Feature: CSV output of the interpreter
       """
       Content-type: text/csv
       """
-    And the CSV result is the file "output_csv/28.csv"
+    And the CSV result is the same as the file "output_csv/28.csv"
 
   # run_unittests_output_csv.sh, line 165: the echo of the body of output_csv_29.
   # The runner then calls cgi-bin/interpreter on it.
@@ -529,7 +529,7 @@ Feature: CSV output of the interpreter
       """
       Content-type: text/csv
       """
-    And the CSV result is the file "output_csv/29.csv"
+    And the CSV result is the same as the file "output_csv/29.csv"
 
   # run_unittests_output_csv.sh, line 166: the echo of the body of output_csv_30.
   # The runner then calls cgi-bin/interpreter on it.
@@ -547,4 +547,4 @@ Feature: CSV output of the interpreter
       """
       Content-type: text/csv
       """
-    And the CSV result is the file "output_csv/30.csv"
+    And the CSV result is the same as the file "output_csv/30.csv"

@@ -34,7 +34,7 @@ Feature: Local statements
       """
     Then the query completes
     And standard error is empty
-    And the XML result is the file "vlt/now_global.osm"
+    And the XML result is the same as the file "vlt/now_global.osm"
 
   # run_unittests_vlt.sh, the update_database call with init.osm and the call
   # of osm3s_query for now_global_ll: { cat now.ql; echo "local ll; out geom;"; }.
@@ -53,7 +53,7 @@ Feature: Local statements
       """
     Then the query completes
     And standard error is empty
-    And the XML result is the file "vlt/now_global_ll.osm"
+    And the XML result is the same as the file "vlt/now_global_ll.osm"
 
   # run_unittests_vlt.sh, the update_database call with init.osm and the call
   # of osm3s_query for now_global_llb: { cat now.ql; echo "local llb; out geom;"; }.
@@ -72,7 +72,7 @@ Feature: Local statements
       """
     Then the query completes
     And standard error is empty
-    And the XML result is the file "vlt/now_global_llb.osm"
+    And the XML result is the same as the file "vlt/now_global_llb.osm"
 
   # run_unittests_vlt.sh, the update_database call with init.osm and the call
   # of osm3s_query for now_bbox: { cat now.ql; echo "local (52,8,53,9); out geom;"; }.
@@ -91,7 +91,7 @@ Feature: Local statements
       """
     Then the query completes
     And standard error is empty
-    And the XML result is the file "vlt/now_bbox.osm"
+    And the XML result is the same as the file "vlt/now_bbox.osm"
 
   # run_unittests_vlt.sh, the update_database call with init.osm and the call
   # of osm3s_query for now_bbox_ll: { cat now.ql; echo "local ll(52,8,53,9); out geom;"; }.
@@ -110,7 +110,7 @@ Feature: Local statements
       """
     Then the query completes
     And standard error is empty
-    And the XML result is the file "vlt/now_bbox_ll.osm"
+    And the XML result is the same as the file "vlt/now_bbox_ll.osm"
 
   # run_unittests_vlt.sh, the update_database call with init.osm and the call
   # of osm3s_query for now_bbox_llb: { cat now.ql; echo "local llb(52,8,53,9); out geom;"; }.
@@ -129,7 +129,7 @@ Feature: Local statements
       """
     Then the query completes
     And standard error is empty
-    And the XML result is the file "vlt/now_bbox_llb.osm"
+    And the XML result is the same as the file "vlt/now_bbox_llb.osm"
 
   # run_unittests_vlt.sh, the update_database calls with init.osm
   # and the call of osm3s_query for delta_test: cat delta_test.ql.
@@ -142,4 +142,4 @@ Feature: Local statements
     When I run the query from the file "vlt/delta_test.ql" with osm3s_query --concise
     Then the query completes
     And standard error is empty
-    And the XML result is the file "vlt/delta_test.osm"
+    And the XML result is the same as the file "vlt/delta_test.osm"
