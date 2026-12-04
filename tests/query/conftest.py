@@ -84,9 +84,10 @@ def pytest_configure(config: pytest.Config) -> None:
         config.addinivalue_line("markers", f"{name}: {description}")
     if config.option.help:
         return
-    config.stash[TIME_LIMIT_KEY] = _parse_time_limit(
-        config.getoption("--query-timeout")
-    )
+    text = config.getoption("--query-timeout")
+    if not isinstance(text, str):
+        raise pytest.UsageError("The --query-timeout option needs a value.")
+    config.stash[TIME_LIMIT_KEY] = _parse_time_limit(text)
     value = config.getoption("--bin-dir")
     if value is None:
         raise pytest.UsageError("The --bin-dir=<directory> option is required.")
