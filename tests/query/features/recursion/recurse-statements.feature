@@ -1,23 +1,23 @@
 Feature: Recurse statements
   The recurse statement writes the elements that the elements of the input set
   refer to, or that refer to them. The scenarios translate the cases recurse_1
-  to recurse_36 of the old runner run_unittests_statements.sh. Each query is
-  the XML form of what the C++ program in
+  to recurse_36 of the old runner run_unittests_statements.sh. Each query is the
+  XML form of what the C++ program in
   src/overpass_api/statements/recurse.test.cc builds. Each case makes an
   id-query for the start elements, a recurse statement and a print statement,
   which become the XML elements id-query, recurse and print with the same
-  attributes. Some cases use a union of id-queries, as said below, and the
-  cases 29 to 36 use one id-query with several refs. The program writes no
-  header fields, so the results compare elements only.
+  attributes. Some cases use a union of id-queries, as said below, and the cases
+  29 to 36 use one id-query with several refs. The program writes no header
+  fields, so the results compare elements only.
 
   Where the program collects the results of several id-queries into one set in
   its own code, no statement class corresponds to that. A union of the
   id-queries gives the same set. A comment above the scenario says so.
 
   The C++ loops are reduced to size 40. The IDs that a loop probes and that
-  exist at size 40 are kept. recurse_1 and recurse_5 probe no missing ID at
-  size 40, so they keep all their IDs and add none. The IDs that the other
-  cases compute from the size are the IDs for size 40.
+  exist at size 40 are kept. recurse_1 and recurse_5 probe no missing ID at size
+  40, so they keep all their IDs and add none. The IDs that the other cases
+  compute from the size are the IDs for size 40.
 
   Some comments in the C++ source are wrong. Where they are, the comment above
   the scenario says what the program executes. The titles say what the program

@@ -1,9 +1,12 @@
 Feature: Parse errors
-  A query that is not well-formed XML fails before any statement runs. The error
-  names the line. With the `--quiet` option the program writes nothing at all,
-  and exits with status 0, as it does for a query that completes with an empty
-  result. No outcome step can tell the two apart, so the scenario for `--quiet`
-  checks only that standard output and standard error are empty.
+  A query that is not well-formed XML fails before any statement runs. An XML
+  query without the root element osm-script gets two lines added in front of it,
+  an XML declaration and the start tag osm-script (user_interface.cc, lines 76
+  to 91). Its static errors therefore name a line two higher than the line of
+  the element in the query. With the `--quiet` option the program writes nothing
+  at all, and exits with status 0, as it does for a query that completes with an
+  empty result. No outcome step can tell the two apart, so the scenario for
+  `--quiet` checks only that standard output and standard error are empty.
 
   The scenario for the nesting limit runs `osm3s_query` without `--db-dir` and
   starts no dispatcher, as the old case does. The query fails while it is

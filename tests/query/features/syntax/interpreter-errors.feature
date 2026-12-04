@@ -1,12 +1,14 @@
 Feature: Errors of the interpreter in a query
-  The interpreter reports every failure in its output. A query that fails
-  before any statement runs gets the response header `Status: 400 Bad Request`
-  and an HTML page with the copyright note and one paragraph for each error,
-  whatever the output format of the query. The exit status is 0 and standard
-  error is empty. The error texts name the line of the error, and the scenarios
-  with two lines show that the line numbers count in the query as the old
-  runner sends it. The static errors of an XML query name a line two higher
-  than the line of the element in the query, as the old expected files have it.
+  The interpreter reports every failure in its output. A query that fails before
+  any statement runs gets the response header `Status: 400 Bad Request` and an
+  HTML page with the copyright note and one paragraph for each error, whatever
+  the output format of the query. The exit status is 0 and standard error is
+  empty. The error texts name the line of the error, and the scenarios with two
+  lines show that the line numbers count in the query as the old runner sends
+  it. An XML query without the root element osm-script gets two lines added in
+  front of it, an XML declaration and the start tag osm-script
+  (user_interface.cc, lines 76 to 91). Its static errors therefore name a line
+  two higher than the line of the element in the query.
 
   # run_testsuite_interpreter.sh, line 141: the echo of the body of interpreter_3.
   # The runner then calls cgi-bin/interpreter on it.
