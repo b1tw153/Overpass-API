@@ -188,10 +188,12 @@ AREA_FILES = ("area_tags_local.bin", "area_blocks.bin")
 
 
 def create_empty_area_files(database: Database) -> None:
-    """Create the two empty area files in the directory of `database`.
+    """Create the files `area_tags_local.bin` and `area_blocks.bin`, empty.
 
-    Queries with `is_in` or the `area` filter open these files, also when no
-    area was built. The old runner creates them as empty files.
+    The files go in the directory of `database`. Together they form an area
+    database with no areas. A query with `is_in` or the `area` filter fails
+    without them, even when it needs no area. The old runner creates them in
+    the same way (run_unittests_implicit_areas.sh, lines 114 and 115).
 
     Raises:
         DatabaseBuildError: If a file exists already.

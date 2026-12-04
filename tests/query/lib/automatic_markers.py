@@ -64,14 +64,18 @@ _DATABASE = StepMarkers(argument="kind")
 _OSM3S_QUERY = StepMarkers(("osm3s_query",))
 _INTERPRETER = StepMarkers(("interpreter",))
 
-# Every step definition of the suite has an entry, also if it gives no marker.
-# A step that is not listed here fails collection. So the author of a new step
-# must decide which markers it gives. The key is the module and the name of the
-# function of the step definition.
+# This table lists the markers that each step definition gives to a scenario
+# that uses it. The key is the module and function name of the step
+# definition, such as "steps.query.run_query_with_osm3s_query". The value is a
+# StepMarkers: the markers that the step always gives, and the name of a group
+# in the step text whose value is also a marker, if there is one. Every step
+# definition needs an entry, and one that gives no marker has the entry _NONE.
+# Collection fails on a step whose definition has no entry, so a new step
+# definition cannot be added without stating its markers.
 STEP_MARKERS: dict[str, StepMarkers] = {
-    # Steps that build or change a database. Only the database steps give a
-    # database type. The build steps of an import, the areas and the dispatcher
-    # run no query binary.
+    # Steps that build or change a database. The three steps that build a
+    # database give its type as a marker, taken from the group kind. The other
+    # steps give no marker.
     "steps.database.a_database": _DATABASE,
     "steps.database.a_database_from_the_file": _DATABASE,
     "steps.database.a_generated_database": _DATABASE,
