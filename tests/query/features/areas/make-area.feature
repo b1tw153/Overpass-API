@@ -79,31 +79,73 @@ Feature: Areas built with make-area
       """
     When I run the query from the file "make-area/make_area_1_1.xml" with osm3s_query
     Then the query completes
-    And standard error is empty
+    And standard error is
+      """
+      encoding remark: Please enter your query and terminate it with CTRL+D.
+      encoding remark: Your input contains an 'osm-script' tag. Thus, a line with the
+      datatype declaration is added. This shifts line numbering by -1 line(s).
+      runtime remark: Timeout is 180 and maxsize is 536870912.
+      """
     And the elements of the XML result are the same as the elements in the file "make-area/make_area_1_1.expected.xml"
     When I run the query from the file "make-area/make_area_1_2.xml" with osm3s_query
     Then the query completes
-    And standard error is empty
+    And standard error is
+      """
+      encoding remark: Please enter your query and terminate it with CTRL+D.
+      encoding remark: Your input contains an 'osm-script' tag. Thus, a line with the
+      datatype declaration is added. This shifts line numbering by -1 line(s).
+      runtime remark: Timeout is 180 and maxsize is 536870912.
+      """
     And the elements of the XML result are the same as the elements in the file "make-area/make_area_1_2.expected.xml"
     When I run the query from the file "make-area/make_area_1_3.xml" with osm3s_query
     Then the query completes
-    And standard error is empty
+    And standard error is
+      """
+      encoding remark: Please enter your query and terminate it with CTRL+D.
+      encoding remark: Your input contains an 'osm-script' tag. Thus, a line with the
+      datatype declaration is added. This shifts line numbering by -1 line(s).
+      runtime remark: Timeout is 180 and maxsize is 536870912.
+      """
     And the elements of the XML result are the same as the elements in the file "make-area/make_area_1_3.expected.xml"
     When I run the query from the file "make-area/make_area_1_4.xml" with osm3s_query
     Then the query completes
-    And standard error is empty
+    And standard error is
+      """
+      encoding remark: Please enter your query and terminate it with CTRL+D.
+      encoding remark: Your input contains an 'osm-script' tag. Thus, a line with the
+      datatype declaration is added. This shifts line numbering by -1 line(s).
+      runtime remark: Timeout is 180 and maxsize is 536870912.
+      """
     And the elements of the XML result are the same as the elements in the file "make-area/make_area_1_4.expected.xml"
     When I run the query from the file "make-area/make_area_1_5.xml" with osm3s_query
     Then the query completes
-    And standard error is empty
+    And standard error is
+      """
+      encoding remark: Please enter your query and terminate it with CTRL+D.
+      encoding remark: Your input contains an 'osm-script' tag. Thus, a line with the
+      datatype declaration is added. This shifts line numbering by -1 line(s).
+      runtime remark: Timeout is 180 and maxsize is 536870912.
+      """
     And the elements of the XML result are the same as the elements in the file "make-area/make_area_1_5.expected.xml"
     When I run the query from the file "make-area/make_area_1_6.xml" with osm3s_query
     Then the query completes
-    And standard error is empty
+    And standard error is
+      """
+      encoding remark: Please enter your query and terminate it with CTRL+D.
+      encoding remark: Your input contains an 'osm-script' tag. Thus, a line with the
+      datatype declaration is added. This shifts line numbering by -1 line(s).
+      runtime remark: Timeout is 180 and maxsize is 536870912.
+      """
     And the elements of the XML result are the same as the elements in the file "make-area/make_area_1_6.expected.xml"
     When I run the query from the file "make-area/make_area_1_7.xml" with osm3s_query
     Then the query completes
-    And standard error is empty
+    And standard error is
+      """
+      encoding remark: Please enter your query and terminate it with CTRL+D.
+      encoding remark: Your input contains an 'osm-script' tag. Thus, a line with the
+      datatype declaration is added. This shifts line numbering by -1 line(s).
+      runtime remark: Timeout is 180 and maxsize is 536870912.
+      """
     And the elements of the XML result are the same as the elements in the file "make-area/make_area_1_7.expected.xml"
 
   # make_area.test.cc, lines 171 to 187 for the grids, and lines 41 to 89 for
@@ -144,7 +186,13 @@ Feature: Areas built with make-area
       """
     When I run the query from the file "make-area/make_area_2.xml" with osm3s_query
     Then the query completes
-    And standard error is empty
+    And standard error is
+      """
+      encoding remark: Please enter your query and terminate it with CTRL+D.
+      encoding remark: Your input contains an 'osm-script' tag. Thus, a line with the
+      datatype declaration is added. This shifts line numbering by -1 line(s).
+      runtime remark: Timeout is 180 and maxsize is 536870912.
+      """
     And the elements of the XML result are the same as the elements in the file "make-area/make_area_2.expected.xml"
 
   # make_area.test.cc, lines 188 to 194 for the grids, and lines 41 to 89 for
@@ -184,7 +232,13 @@ Feature: Areas built with make-area
       """
     When I run the query from the file "make-area/make_area_3.xml" with osm3s_query
     Then the query completes
-    And standard error is empty
+    And standard error is
+      """
+      encoding remark: Please enter your query and terminate it with CTRL+D.
+      encoding remark: Your input contains an 'osm-script' tag. Thus, a line with the
+      datatype declaration is added. This shifts line numbering by -1 line(s).
+      runtime remark: Timeout is 180 and maxsize is 536870912.
+      """
     And the elements of the XML result are the same as the elements in the file "make-area/make_area_3.expected.xml"
 
   # make_area.test.cc, lines 195 to 206. The program runs an area-query with the
@@ -227,5 +281,12 @@ Feature: Areas built with make-area
       <area-query ref="2400000121"/><print/>
       """
     Then the query completes
-    And standard error is empty
+    And standard error is
+      """
+      encoding remark: Please enter your query and terminate it with CTRL+D.
+      encoding remark: Your input starts with a tag but not the root tag. Thus, a line with the
+      datatype declaration and a line with the root tag 'osm-script' is
+      added. This shifts line numbering by -2 line(s).
+      runtime remark: Timeout is 180 and maxsize is 536870912.
+      """
     And the elements of the XML result are the same as the elements generated by "generate_test_file_areas" with the arguments "40 result"

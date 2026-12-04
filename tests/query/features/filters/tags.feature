@@ -21,7 +21,13 @@ Feature: Filtering elements by their tags
       </osm-script>
       """
     Then the query completes
-    And standard error is empty
+    And standard error is
+      """
+      encoding remark: Please enter your query and terminate it with CTRL+D.
+      encoding remark: Your input contains an 'osm-script' tag. Thus, a line with the
+      datatype declaration is added. This shifts line numbering by -1 line(s).
+      runtime remark: Timeout is 3600 and maxsize is 1073741824.
+      """
     And the XML result is
       """
       <?xml version="1.0" encoding="UTF-8"?>
@@ -60,7 +66,13 @@ Feature: Filtering elements by their tags
       </osm-script>
       """
     Then the query completes
-    And standard error is empty
+    And standard error is
+      """
+      encoding remark: Please enter your query and terminate it with CTRL+D.
+      encoding remark: Your input contains an 'osm-script' tag. Thus, a line with the
+      datatype declaration is added. This shifts line numbering by -1 line(s).
+      runtime remark: Timeout is 3600 and maxsize is 1073741824.
+      """
     And the XML result is
       """
       <?xml version="1.0" encoding="UTF-8"?>
@@ -98,7 +110,13 @@ Feature: Filtering elements by their tags
       </osm-script>
       """
     Then the query completes
-    And standard error is empty
+    And standard error is
+      """
+      encoding remark: Please enter your query and terminate it with CTRL+D.
+      encoding remark: Your input contains an 'osm-script' tag. Thus, a line with the
+      datatype declaration is added. This shifts line numbering by -1 line(s).
+      runtime remark: Timeout is 3600 and maxsize is 1073741824.
+      """
     And the XML result is
       """
       <?xml version="1.0" encoding="UTF-8"?>
@@ -180,5 +198,11 @@ Feature: Filtering elements by their tags
       </osm-script>
       """
     Then the query completes
-    And standard error is empty
+    And standard error is
+      """
+      encoding remark: Please enter your query and terminate it with CTRL+D.
+      encoding remark: Your input contains an 'osm-script' tag. Thus, a line with the
+      datatype declaration is added. This shifts line numbering by -1 line(s).
+      runtime remark: Timeout is 3600 and maxsize is 1073741824.
+      """
     And the XML result is the same as the file "tags-way-few-ids.osm"

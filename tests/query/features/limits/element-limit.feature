@@ -22,7 +22,13 @@ Feature: Limiting the number of elements of a query
       </osm-script>
       """
     Then the query completes
-    And standard error is empty
+    And standard error is
+      """
+      encoding remark: Please enter your query and terminate it with CTRL+D.
+      encoding remark: Your input contains an 'osm-script' tag. Thus, a line with the
+      datatype declaration is added. This shifts line numbering by -1 line(s).
+      runtime remark: Timeout is 3600 and maxsize is 1024.
+      """
     And the XML result is
       """
       <?xml version="1.0" encoding="UTF-8"?>
@@ -84,7 +90,13 @@ Feature: Limiting the number of elements of a query
       </osm-script>
       """
     Then the query completes
-    And standard error is empty
+    And standard error is
+      """
+      encoding remark: Please enter your query and terminate it with CTRL+D.
+      encoding remark: Your input contains an 'osm-script' tag. Thus, a line with the
+      datatype declaration is added. This shifts line numbering by -1 line(s).
+      runtime remark: Timeout is 3600 and maxsize is 1024.
+      """
     And the XML result is
       """
       <?xml version="1.0" encoding="UTF-8"?>
@@ -124,6 +136,10 @@ Feature: Limiting the number of elements of a query
     Then the query fails at runtime
     And standard error is
       """
+      encoding remark: Please enter your query and terminate it with CTRL+D.
+      encoding remark: Your input contains an 'osm-script' tag. Thus, a line with the
+      datatype declaration is added. This shifts line numbering by -1 line(s).
+      runtime remark: Timeout is 3600 and maxsize is 1024.
       After: in "query", part 9, on line 4.
       runtime error: Query run out of memory in "query" at line 4 using about 0 MB of RAM.
       """
@@ -157,7 +173,13 @@ Feature: Limiting the number of elements of a query
       </osm-script>
       """
     Then the query completes
-    And standard error is empty
+    And standard error is
+      """
+      encoding remark: Please enter your query and terminate it with CTRL+D.
+      encoding remark: Your input contains an 'osm-script' tag. Thus, a line with the
+      datatype declaration is added. This shifts line numbering by -1 line(s).
+      runtime remark: Timeout is 3600 and maxsize is 1024.
+      """
     And the XML result is
       """
       <?xml version="1.0" encoding="UTF-8"?>
@@ -190,6 +212,10 @@ Feature: Limiting the number of elements of a query
     Then the query fails at runtime
     And standard error is
       """
+      encoding remark: Please enter your query and terminate it with CTRL+D.
+      encoding remark: Your input contains an 'osm-script' tag. Thus, a line with the
+      datatype declaration is added. This shifts line numbering by -1 line(s).
+      runtime remark: Timeout is 3600 and maxsize is 1024.
       After: in "bbox-query", part 0, on line 4.
       runtime error: Query run out of memory in "bbox-query" at line 4 using about 0 MB of RAM.
       """
@@ -220,6 +246,10 @@ Feature: Limiting the number of elements of a query
     Then the query fails at runtime
     And standard error is
       """
+      encoding remark: Please enter your query and terminate it with CTRL+D.
+      encoding remark: Your input contains an 'osm-script' tag. Thus, a line with the
+      datatype declaration is added. This shifts line numbering by -1 line(s).
+      runtime remark: Timeout is 3600 and maxsize is 80.
       After: in "recurse", part 0, on line 5.
       runtime error: Query run out of memory in "recurse" at line 5 using about 0 MB of RAM.
       """
@@ -250,6 +280,10 @@ Feature: Limiting the number of elements of a query
     Then the query fails at runtime
     And standard error is
       """
+      encoding remark: Please enter your query and terminate it with CTRL+D.
+      encoding remark: Your input contains an 'osm-script' tag. Thus, a line with the
+      datatype declaration is added. This shifts line numbering by -1 line(s).
+      runtime remark: Timeout is 3600 and maxsize is 80.
       After: in "recurse", part 0, on line 5.
       runtime error: Query run out of memory in "recurse" at line 5 using about 0 MB of RAM.
       """
@@ -280,6 +314,10 @@ Feature: Limiting the number of elements of a query
     Then the query fails at runtime
     And standard error is
       """
+      encoding remark: Please enter your query and terminate it with CTRL+D.
+      encoding remark: Your input contains an 'osm-script' tag. Thus, a line with the
+      datatype declaration is added. This shifts line numbering by -1 line(s).
+      runtime remark: Timeout is 3600 and maxsize is 200.
       After: in "recurse", part 0, on line 5.
       runtime error: Query run out of memory in "recurse" at line 5 using about 0 MB of RAM.
       """
@@ -310,6 +348,10 @@ Feature: Limiting the number of elements of a query
     Then the query fails at runtime
     And standard error is
       """
+      encoding remark: Please enter your query and terminate it with CTRL+D.
+      encoding remark: Your input contains an 'osm-script' tag. Thus, a line with the
+      datatype declaration is added. This shifts line numbering by -1 line(s).
+      runtime remark: Timeout is 3600 and maxsize is 200.
       After: in "recurse", part 0, on line 5.
       runtime error: Query run out of memory in "recurse" at line 5 using about 0 MB of RAM.
       """
@@ -340,6 +382,10 @@ Feature: Limiting the number of elements of a query
     Then the query fails at runtime
     And standard error is
       """
+      encoding remark: Please enter your query and terminate it with CTRL+D.
+      encoding remark: Your input contains an 'osm-script' tag. Thus, a line with the
+      datatype declaration is added. This shifts line numbering by -1 line(s).
+      runtime remark: Timeout is 3600 and maxsize is 280.
       After: in "recurse", part 0, on line 5.
       runtime error: Query run out of memory in "recurse" at line 5 using about 0 MB of RAM.
       """
@@ -370,6 +416,10 @@ Feature: Limiting the number of elements of a query
     Then the query fails at runtime
     And standard error is
       """
+      encoding remark: Please enter your query and terminate it with CTRL+D.
+      encoding remark: Your input contains an 'osm-script' tag. Thus, a line with the
+      datatype declaration is added. This shifts line numbering by -1 line(s).
+      runtime remark: Timeout is 3600 and maxsize is 280.
       After: in "recurse", part 0, on line 5.
       runtime error: Query run out of memory in "recurse" at line 5 using about 0 MB of RAM.
       """
@@ -400,6 +450,10 @@ Feature: Limiting the number of elements of a query
     Then the query fails at runtime
     And standard error is
       """
+      encoding remark: Please enter your query and terminate it with CTRL+D.
+      encoding remark: Your input contains an 'osm-script' tag. Thus, a line with the
+      datatype declaration is added. This shifts line numbering by -1 line(s).
+      runtime remark: Timeout is 3600 and maxsize is 280.
       After: in "recurse", part 0, on line 5.
       runtime error: Query run out of memory in "recurse" at line 5 using about 0 MB of RAM.
       """
@@ -430,6 +484,10 @@ Feature: Limiting the number of elements of a query
     Then the query fails at runtime
     And standard error is
       """
+      encoding remark: Please enter your query and terminate it with CTRL+D.
+      encoding remark: Your input contains an 'osm-script' tag. Thus, a line with the
+      datatype declaration is added. This shifts line numbering by -1 line(s).
+      runtime remark: Timeout is 3600 and maxsize is 280.
       After: in "recurse", part 0, on line 5.
       runtime error: Query run out of memory in "recurse" at line 5 using about 0 MB of RAM.
       """

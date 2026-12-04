@@ -21,7 +21,11 @@ Feature: The pivot filter
       way(101)->.a;way(pivot.a);out ids;
       """
     Then the query completes
-    And standard error is empty
+    And standard error is
+      """
+      encoding remark: Please enter your query and terminate it with CTRL+D.
+      runtime remark: Timeout is 180 and maxsize is 536870912.
+      """
     And the XML result is
       """
       <?xml version="1.0" encoding="UTF-8"?>
@@ -47,7 +51,11 @@ Feature: The pivot filter
       way(101)->.a;way(101);way._(pivot.a);out ids;
       """
     Then the query completes
-    And standard error is empty
+    And standard error is
+      """
+      encoding remark: Please enter your query and terminate it with CTRL+D.
+      runtime remark: Timeout is 180 and maxsize is 536870912.
+      """
     And the XML result is
       """
       <?xml version="1.0" encoding="UTF-8"?>
@@ -73,7 +81,11 @@ Feature: The pivot filter
       way(101)->.a;way.b(pivot.a);out ids;
       """
     Then the query completes
-    And standard error is empty
+    And standard error is
+      """
+      encoding remark: Please enter your query and terminate it with CTRL+D.
+      runtime remark: Timeout is 180 and maxsize is 536870912.
+      """
     And the XML result is
       """
       <?xml version="1.0" encoding="UTF-8"?>
@@ -97,7 +109,11 @@ Feature: The pivot filter
       way(101);way(pivot);out ids;
       """
     Then the query completes
-    And standard error is empty
+    And standard error is
+      """
+      encoding remark: Please enter your query and terminate it with CTRL+D.
+      runtime remark: Timeout is 180 and maxsize is 536870912.
+      """
     And the XML result is
       """
       <?xml version="1.0" encoding="UTF-8"?>

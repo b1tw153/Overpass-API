@@ -7,7 +7,7 @@ from pathlib import Path
 from lib.osm3s_query import run_osm3s_query_clone, run_osm3s_query_rules
 from lib.run_record import Outcome, RunRecord
 from lib.runner import RunLimits, run_binary
-from lib.standard_error import normalize_stderr
+from lib.standard_error import lines_other_than_remarks
 
 DATABASE_TIMESTAMP = "mock-up-init"
 """The default `--version` value of every import and change.
@@ -172,7 +172,9 @@ def clone_database_cleanly(
     """
     original_path = database.path
     record = clone_database(bin_dir, database, clone_dir, limits)
-    if record.outcome is Outcome.COMPLETED and not normalize_stderr(record.stderr):
+    if record.outcome is Outcome.COMPLETED and not lines_other_than_remarks(
+        record.stderr
+    ):
         return
     database.path = original_path
     raise DatabaseBuildError(
@@ -228,7 +230,9 @@ def build_areas(
             diagnosis of the run.
     """
     record = run_osm3s_query_rules(bin_dir, database.path, rules, limits)
-    if record.outcome is Outcome.COMPLETED and not normalize_stderr(record.stderr):
+    if record.outcome is Outcome.COMPLETED and not lines_other_than_remarks(
+        record.stderr
+    ):
         return
     raise DatabaseBuildError(
         "osm3s_query failed to build the areas. The run must complete with an "

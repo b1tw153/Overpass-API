@@ -16,19 +16,34 @@ _LINE_LIMIT = 20
 
 
 def normalize_stderr(text: str) -> list[str]:
-    """Return the lines of `text` that the old suite compares.
+    """Return the lines of `text` with the parts that vary between runs removed.
 
-    This does what the `normalize_stderr` function of the old runners does,
-    line for line:
-
-    - A line that starts with lowercase letters, a space and `remark: ` is
-      dropped. The lines after it are dropped too, up to the next line that
-      starts with lowercase letters and a space and then `remark` or `error`,
-      with `line N:` or with `After`. That line is kept. So `line 3: parse
-      remark: …` is kept, while `encoding remark: …` and `runtime remark: …`
-      are dropped.
     - `After 1h2m3s: ` at the start of a line becomes `After: `.
     - ` Stack: ` and the rest of the line are removed from every line.
+
+    These rules come from the sed code of `normalize_stderr` in the old
+    runners. Remarks are kept, because they do not vary between runs.
+
+    Args:
+        text: The standard error of a run.
+
+    Returns:
+        The lines, without line ends.
+    """
+    return [_normalize_line(line) for line in _lines(text)]
+
+
+def lines_other_than_remarks(text: str) -> list[str]:
+    """Return the lines of `text` that are not part of a remark.
+
+    A line that starts with lowercase letters, a space and `remark: ` is
+    dropped. The lines after it are dropped too, up to the next line that
+    starts with lowercase letters and a space and then `remark` or `error`,
+    with `line N:` or with `After`. That line is kept. These rules come from
+    the awk code of `normalize_stderr` in the old runners.
+
+    The steps that build the test setup use this to require a run without
+    errors. The steps that check standard error compare remarks too.
 
     Args:
         text: The standard error of a run.
@@ -36,20 +51,25 @@ def normalize_stderr(text: str) -> list[str]:
     Returns:
         The remaining lines, without line ends.
     """
-    lines = text.split("\n")
-    if lines[-1] == "":
-        lines.pop()
     kept: list[str] = []
     skipping = False
-    for line in lines:
+    for line in _lines(text):
         if _REMARK_START.match(line):
             skipping = True
             continue
         if _REMARK_END.match(line):
             skipping = False
         if not skipping:
-            kept.append(_normalize_line(line))
+            kept.append(line)
     return kept
+
+
+def _lines(text: str) -> list[str]:
+    """Split `text` into lines, without an empty line after the last line end."""
+    lines = text.split("\n")
+    if lines[-1] == "":
+        lines.pop()
+    return lines
 
 
 def _normalize_line(line: str) -> str:
@@ -79,7 +99,7 @@ def check_standard_error(expected_text: str, record: RunRecord) -> None:
     if expected == actual:
         return
     raise AssertionError(
-        "Standard error differs after remarks, elapsed times and stacks were "
+        "Standard error differs after elapsed times and stacks were "
         f"removed.\nExpected lines:\n{_show(expected)}\n"
         f"Remaining actual lines:\n{_show(actual)}\n{record.diagnosis()}"
     )
@@ -89,8 +109,7 @@ def check_standard_error_text(expected_text: str, record: RunRecord) -> None:
     """Compare the normalized expected text with the normalized standard error.
 
     This is `check_standard_error` for an expected text as the old suite stores
-    it, with remarks, elapsed times and stacks. The old runners normalize both
-    sides, so this does too.
+    it, with elapsed times and stacks. Both sides are normalized.
 
     Args:
         expected_text: The expected standard error, before normalization.

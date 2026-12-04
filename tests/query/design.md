@@ -790,48 +790,67 @@ describes, has no step of its own, because no old case expects it.
 ### Standard error
 
 The old suite compares standard error in every case that has an expected
-standard error, which is almost every case. Before it compares, it removes:
+standard error, which is almost every case. Before it compares, its runners
+change both sides in three ways:
 
-- every remark, that is a line that starts with lowercase letters, a space and
-  `remark: `, such as `encoding remark: ` or `runtime remark: `. The lines after
-  it go too, up to the next line that starts with lowercase letters, a space and
-  `remark` or `error`, or with `line N:` or `After`. So `line 3: parse remark: `
-  is not removed;
-- the elapsed time at the start of a line, as in `After 0h0m2s: in "query", part
-  5, on line 8.`, which becomes `After: in "query", part 5, on line 8.`;
-- the text from ` Stack: ` to the end of the line, in any line.
+- They remove every remark, that is a line that starts with lowercase letters,
+  a space and `remark: `, such as `encoding remark: ` or `runtime remark: `,
+  and the lines that continue it.
+- They replace the elapsed time at the start of a line, as in `After 0h0m2s: in
+  "query", part 5, on line 8.`, with `After: in "query", part 5, on line 8.`
+- They remove the text from ` Stack: ` to the end of the line, in any line.
 
 These rules come from the awk and sed code of `normalize_stderr` in the old
-runners, which the suite copies.
+runners. The removal of remarks came in with the commit "test suites: fix stale
+expected outputs and skip timing-dependent tests" (`344b4e2c`), which gives as
+its reason that remarks depend on defaults, the machine and timing.
 
-Everything else on standard error must match exactly. This includes the text of
-every parse error, static error and runtime error, with its line number.
+The suite keeps the second and the third rule and checks remarks. The remarks
+that the scenarios produce do not vary between runs. Two full runs give the same
+standard error in every scenario, once elapsed times and stacks are replaced.
+They are four kinds of lines:
 
-The suite checks standard error in the same way, with this step:
+- `encoding remark: Please enter your query and terminate it with CTRL+D.`
+- `runtime remark: Timeout is N and maxsize is M.`, with the limits of the query
+- `encoding remark: Your input contains an 'osm-script' tag. …`, which says
+  that a line with the XML declaration was added
+- `encoding remark: Your input starts with a tag but not the root tag. …`,
+  which says that the XML declaration and the root tag were added
+
+A change in any of them is a change in what the program writes, so the
+scenarios check them. The `--concise` option leaves out the remarks, and the
+`--quiet` option also leaves out parse errors and static errors.
+
+Everything on standard error must match exactly, apart from the elapsed times
+and stacks. This includes the text of every remark, parse error, static error
+and runtime error, with its line number.
+
+The suite checks standard error with this step:
 
 ```gherkin
 Then standard error is
   """
+  encoding remark: Please enter your query and terminate it with CTRL+D.
+  encoding remark: Your input starts with a tag but not the root tag. Thus, a line with the
+  datatype declaration and a line with the root tag 'osm-script' is
+  added. This shifts line numbering by -2 line(s).
   line 3: static error: For the attribute "ref" of the element "id-query" the only allowed values are positive integers.
   """
 ```
 
-The step removes remarks, elapsed times and stacks from the actual standard
-error as the old suite does, and compares the remaining lines in order. The
-expected text in the step holds only the remaining lines. An empty docstring, or
-the form `Then standard error is empty`, expects no remaining lines.
+The step replaces elapsed times and removes stacks in the actual standard
+error, and compares the lines in order. An empty docstring, or the form `Then
+standard error is empty`, expects no line.
 
 For a long standard error,
 `Then standard error is the same as the file "nesting-limit.err"` reads the
-expected text from a file beside the feature file. The file holds the
-standard error as the old suite has it, remarks included, and the step removes
-them from both sides.
+expected text from a file beside the feature file. The file holds the standard
+error as the old suite has it, and the step applies the same two rules to both
+sides.
 
-Remarks are removed because they are not part of the result. The old suite
-does not check them either. The `--concise` option changes only the remarks.
-The `--quiet` option also hides parse errors and static errors. The old
-expected files of cases 13 and 17 hold an empty standard error for a query that
-fails statically.
+The steps that build the test setup, such as the build of the areas and the
+clone of a database, check only that the run completes and that its standard
+error holds nothing but remarks. They prepare a scenario and are not its test.
 
 Every migrated scenario checks standard error where its old case did.
 

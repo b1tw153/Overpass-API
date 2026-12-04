@@ -33,7 +33,11 @@ Feature: The area filter
       way(101);node(area)(if:id()>=10100 && id()<=10199);out;
       """
     Then the query completes
-    And standard error is empty
+    And standard error is
+      """
+      encoding remark: Please enter your query and terminate it with CTRL+D.
+      runtime remark: Timeout is 180 and maxsize is 536870912.
+      """
     And the XML result is
       """
       <?xml version="1.0" encoding="UTF-8"?>
@@ -77,7 +81,11 @@ Feature: The area filter
       way(101);rel(area)(if:id()>=10100 && id()<=10199);out geom;
       """
     Then the query completes
-    And standard error is empty
+    And standard error is
+      """
+      encoding remark: Please enter your query and terminate it with CTRL+D.
+      runtime remark: Timeout is 180 and maxsize is 536870912.
+      """
     And the XML result is
       """
       <?xml version="1.0" encoding="UTF-8"?>
@@ -137,7 +145,11 @@ Feature: The area filter
       way(101);way(area)(if:id()>=10100 && id()<=10199);out geom;
       """
     Then the query completes
-    And standard error is empty
+    And standard error is
+      """
+      encoding remark: Please enter your query and terminate it with CTRL+D.
+      runtime remark: Timeout is 180 and maxsize is 536870912.
+      """
     And the XML result is
       """
       <?xml version="1.0" encoding="UTF-8"?>
@@ -199,7 +211,11 @@ Feature: The area filter
       way(102);node(area)(if:id()>=10200 && id()<=10299);out;
       """
     Then the query completes
-    And standard error is empty
+    And standard error is
+      """
+      encoding remark: Please enter your query and terminate it with CTRL+D.
+      runtime remark: Timeout is 180 and maxsize is 536870912.
+      """
     And the XML result is
       """
       <?xml version="1.0" encoding="UTF-8"?>
@@ -262,7 +278,11 @@ Feature: The area filter
       way(103);node(area)(if:id()>=10300 && id()<=10399);out;
       """
     Then the query completes
-    And standard error is empty
+    And standard error is
+      """
+      encoding remark: Please enter your query and terminate it with CTRL+D.
+      runtime remark: Timeout is 180 and maxsize is 536870912.
+      """
     And the XML result is
       """
       <?xml version="1.0" encoding="UTF-8"?>
@@ -304,7 +324,11 @@ Feature: The area filter
       way(201);node(area)(if:id()>=20100 && id()<=20199);out;
       """
     Then the query completes
-    And standard error is empty
+    And standard error is
+      """
+      encoding remark: Please enter your query and terminate it with CTRL+D.
+      runtime remark: Timeout is 180 and maxsize is 536870912.
+      """
     And the XML result is
       """
       <?xml version="1.0" encoding="UTF-8"?>
@@ -347,7 +371,11 @@ Feature: The area filter
       way(202);node(area)(if:id()>=20200 && id()<=20299);out;
       """
     Then the query completes
-    And standard error is empty
+    And standard error is
+      """
+      encoding remark: Please enter your query and terminate it with CTRL+D.
+      runtime remark: Timeout is 180 and maxsize is 536870912.
+      """
     And the XML result is
       """
       <?xml version="1.0" encoding="UTF-8"?>
@@ -390,7 +418,11 @@ Feature: The area filter
       way(203);node(area)(if:id()>=20300 && id()<=20399);out;
       """
     Then the query completes
-    And standard error is empty
+    And standard error is
+      """
+      encoding remark: Please enter your query and terminate it with CTRL+D.
+      runtime remark: Timeout is 180 and maxsize is 536870912.
+      """
     And the XML result is
       """
       <?xml version="1.0" encoding="UTF-8"?>
@@ -433,7 +465,11 @@ Feature: The area filter
       way(204);node(area)(if:id()>=20400 && id()<=20499);out;
       """
     Then the query completes
-    And standard error is empty
+    And standard error is
+      """
+      encoding remark: Please enter your query and terminate it with CTRL+D.
+      runtime remark: Timeout is 180 and maxsize is 536870912.
+      """
     And the XML result is
       """
       <?xml version="1.0" encoding="UTF-8"?>
@@ -476,7 +512,11 @@ Feature: The area filter
       way(205);node(area)(if:id()>=20500 && id()<=20599);out;
       """
     Then the query completes
-    And standard error is empty
+    And standard error is
+      """
+      encoding remark: Please enter your query and terminate it with CTRL+D.
+      runtime remark: Timeout is 180 and maxsize is 536870912.
+      """
     And the XML result is
       """
       <?xml version="1.0" encoding="UTF-8"?>
@@ -523,7 +563,11 @@ Feature: The area filter
       way(311);node(area)(if:id()>=30600 && id()<=30699);out;
       """
     Then the query completes
-    And standard error is empty
+    And standard error is
+      """
+      encoding remark: Please enter your query and terminate it with CTRL+D.
+      runtime remark: Timeout is 180 and maxsize is 536870912.
+      """
     And the XML result is
       """
       <?xml version="1.0" encoding="UTF-8"?>
@@ -572,7 +616,11 @@ Feature: The area filter
       way(312);node(area)(if:id()>=30600 && id()<=30699);out;
       """
     Then the query completes
-    And standard error is empty
+    And standard error is
+      """
+      encoding remark: Please enter your query and terminate it with CTRL+D.
+      runtime remark: Timeout is 180 and maxsize is 536870912.
+      """
     And the XML result is
       """
       <?xml version="1.0" encoding="UTF-8"?>
@@ -630,7 +678,11 @@ Feature: The area filter
       way(313);node(area)(if:id()>=30600 && id()<=30699);out;
       """
     Then the query completes
-    And standard error is empty
+    And standard error is
+      """
+      encoding remark: Please enter your query and terminate it with CTRL+D.
+      runtime remark: Timeout is 180 and maxsize is 536870912.
+      """
     And the XML result is
       """
       <?xml version="1.0" encoding="UTF-8"?>
@@ -688,7 +740,11 @@ Feature: The area filter
       way(314);node(area)(if:id()>=30600 && id()<=30699);out;
       """
     Then the query completes
-    And standard error is empty
+    And standard error is
+      """
+      encoding remark: Please enter your query and terminate it with CTRL+D.
+      runtime remark: Timeout is 180 and maxsize is 536870912.
+      """
     And the XML result is
       """
       <?xml version="1.0" encoding="UTF-8"?>
@@ -737,7 +793,11 @@ Feature: The area filter
       way(321);node(area)(if:id()>=30600 && id()<=30699);out;
       """
     Then the query completes
-    And standard error is empty
+    And standard error is
+      """
+      encoding remark: Please enter your query and terminate it with CTRL+D.
+      runtime remark: Timeout is 180 and maxsize is 536870912.
+      """
     And the XML result is
       """
       <?xml version="1.0" encoding="UTF-8"?>
@@ -786,7 +846,11 @@ Feature: The area filter
       way(322);node(area)(if:id()>=30600 && id()<=30699);out;
       """
     Then the query completes
-    And standard error is empty
+    And standard error is
+      """
+      encoding remark: Please enter your query and terminate it with CTRL+D.
+      runtime remark: Timeout is 180 and maxsize is 536870912.
+      """
     And the XML result is
       """
       <?xml version="1.0" encoding="UTF-8"?>
@@ -844,7 +908,11 @@ Feature: The area filter
       way(323);node(area)(if:id()>=30600 && id()<=30699);out;
       """
     Then the query completes
-    And standard error is empty
+    And standard error is
+      """
+      encoding remark: Please enter your query and terminate it with CTRL+D.
+      runtime remark: Timeout is 180 and maxsize is 536870912.
+      """
     And the XML result is
       """
       <?xml version="1.0" encoding="UTF-8"?>
@@ -902,7 +970,11 @@ Feature: The area filter
       way(324);node(area)(if:id()>=30600 && id()<=30699);out;
       """
     Then the query completes
-    And standard error is empty
+    And standard error is
+      """
+      encoding remark: Please enter your query and terminate it with CTRL+D.
+      runtime remark: Timeout is 180 and maxsize is 536870912.
+      """
     And the XML result is
       """
       <?xml version="1.0" encoding="UTF-8"?>
