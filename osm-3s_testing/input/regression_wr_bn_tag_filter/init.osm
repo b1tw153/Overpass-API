@@ -1,0 +1,30 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<osm version="0.6">
+  <node id="1" lat="51.0" lon="7.0" version="1" timestamp="2020-01-01T00:00:00Z" changeset="1" uid="1" user="a"/>
+  <node id="2" lat="51.0" lon="7.1" version="1" timestamp="2020-01-01T00:00:00Z" changeset="1" uid="1" user="a"/>
+  <node id="3" lat="51.1" lon="7.1" version="1" timestamp="2020-01-01T00:00:00Z" changeset="1" uid="1" user="a"/>
+  <node id="4" lat="51.1" lon="7.2" version="1" timestamp="2020-01-01T00:00:00Z" changeset="1" uid="1" user="a"/>
+  <way id="1" version="1" timestamp="2020-01-01T00:00:00Z" changeset="1" uid="1" user="a">
+    <nd ref="1"/>
+    <nd ref="2"/>
+    <tag k="highway" v="residential"/>
+  </way>
+  <way id="2" version="1" timestamp="2020-01-01T00:00:00Z" changeset="1" uid="1" user="a">
+    <nd ref="2"/>
+    <nd ref="3"/>
+    <tag k="building" v="yes"/>
+  </way>
+  <way id="3" version="1" timestamp="2020-01-01T00:00:00Z" changeset="1" uid="1" user="a">
+    <nd ref="3"/>
+    <nd ref="4"/>
+    <tag k="highway" v="residential"/>
+  </way>
+  <relation id="1" version="1" timestamp="2020-01-01T00:00:00Z" changeset="1" uid="1" user="a">
+    <member type="node" ref="1" role=""/>
+    <tag k="type" v="route"/>
+  </relation>
+  <relation id="2" version="1" timestamp="2020-01-01T00:00:00Z" changeset="1" uid="1" user="a">
+    <member type="node" ref="4" role=""/>
+    <tag k="type" v="route"/>
+  </relation>
+</osm>
