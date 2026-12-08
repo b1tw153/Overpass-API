@@ -14,7 +14,7 @@ Feature: Local statements on attic data
   correct when the two outputs were equal. These scenarios compare the output
   with the file that the query without the date line is expected to give, such
   as vlt/now_global.osm. The first six scenarios of
-  derived/local-statements.feature check that the query without the date line
+  derived/local.feature check that the query without the date line
   gives that file. When they pass, the comparison here is the same as the old
   runner's. The files in vlt/ are copies of the files of the same names in
   derived/vlt/.

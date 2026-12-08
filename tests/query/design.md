@@ -140,7 +140,7 @@ Each directory holds one feature file per topic. For example:
 
 ```text
 features/
-  output/       print.feature, meta.feature, interpreter-json.feature, interpreter-csv.feature
+  output/       print-statements.feature, meta.feature, interpreter-json.feature, interpreter-csv.feature
   filters/      tags.feature, bbox.feature, user.feature, newer.feature
   recursion/    recurse.feature, recurse-statements.feature
   sets/         union-statements.feature, difference-statements.feature
@@ -164,6 +164,11 @@ place. The old suite is grouped by runner instead. One runner mixes many
 features, and one feature appears in several runners. The grouping does not
 follow the old runners, because they are the origin of the suite and not its
 structure.
+
+A feature file whose name ends in `-statements` holds the cases translated from
+the C++ unit tests of the old `statements` runner, as `migration.md` describes.
+No other scenarios go into such a file. A new scenario for the same language
+element goes into a file without the suffix in the same directory.
 
 There are no directories for the binary or the database type. The same feature
 can be tested with both binaries and with all three database types. The steps
@@ -1514,7 +1519,7 @@ these runners to the new suite:
 | `vlt` | Current and attic queries, global and in a bounding box |
 | `areas` | Area creation and area queries |
 | `implicit_areas` | Implicit areas |
-| `regressions` | The nesting limit and user-touched relations cases |
+| `regressions` | The nesting limit, user-touched relations and `wr(bn)` with tag filter cases. The CGI cases are not included |
 | `statements` | 13 statement types. See below |
 
 `migration.md` is the record of the migration. It lists every old case, the
@@ -1579,16 +1584,23 @@ A new scenario goes into the suite as follows.
    language, as "Feature files" describes. Add the scenario to the feature
    file of the language element it tests, or create a feature file in the
    directory of that feature. The directory must be one of those in
-   "Automatic markers". Data and expected files that a scenario reads go
-   beside its feature file.
+   "Automatic markers". A file whose name ends in `-statements` takes no new
+   scenarios. Data and expected files that a scenario reads go beside its
+   feature file.
 2. Give the scenario an ID. The next free ID is one above the highest ID
    that was ever used. An ID is never reused, even for a scenario that was
    deleted, so do not fill gaps. Deleted scenarios may have had the highest
-   IDs, so check the history of the feature files as well as
-   `grep -rhoE '@id:Q[0-9]{4}' features | sort | tail -1`. When the suite was
-   added, the highest ID was Q0690, and Q0022 and Q0049 were not in use.
+   IDs. This command, run in `tests/query`, finds the highest ID in the
+   feature files and in their history:
+
+   ```bash
+   { grep -rhoE '@id:Q[0-9]{4}' features; git log -p --all -- features | grep -oE '@id:Q[0-9]{4}'; } | sort -u | tail -1
+   ```
+
 3. Add the tags from "Tags and markers". A scenario has exactly one `@id`. A
-   bug-fix scenario has an `@issue` tag with the number of its issue. A new
+   bug-fix scenario has an `@issue` tag with the number of its issue. A
+   scenario migrated from a case of the old suite has an `@old` tag, named as
+   `migration.md` describes, and the case gets a row in `migration.md`. A new
    scenario has no `@old` tag. `@slow` marks a long scenario. No other tag is
    allowed.
 4. Write the steps with the existing steps. "Test data", "Running queries"

@@ -61,7 +61,7 @@ test, so pytest's selection, reports and options all apply.
 
 | Path | Contents |
 | - | - |
-| `features/` | The 44 feature files, grouped by feature of the query language, such as `filters/`, `areas/`, `history/` and `output/`, with the data and expected files they need beside them |
+| `features/` | The 45 feature files, grouped by feature of the query language, such as `filters/`, `areas/`, `history/` and `output/`, with the data and expected files they need beside them |
 | `steps/` | The step definitions, the Python functions behind each Gherkin step |
 | `lib/` | The support code: running binaries, building databases, parsing and comparing output |
 | `tools/` | Scripts that wrote files of the suite from the old suite |
@@ -80,7 +80,7 @@ generators. From `tests/query`:
 uv run pytest --bin-dir=<install directory>
 ```
 
-uv installs Python and the locked dependencies. The whole suite has 688
+uv installs Python and the locked dependencies. The whole suite has 690
 scenarios and takes about 2.5 minutes on one machine. Each scenario gets
 markers from its own steps and path, so a subset can be selected, for example:
 
@@ -138,7 +138,7 @@ the steps show the data, the query and the expected result in one place.
 
 The new suite covers ten old runners: `osm3s_query`, `interpreter`,
 `output_csv`, `meta`, `attic`, `vlt`, `areas`, `implicit_areas`,
-`regressions` and `statements`. 688 scenarios replace 691 old cases. Three
+`regressions` and `statements`. 690 scenarios replace 693 old cases. Three
 pairs of cases share one scenario, because each pair runs the same query.
 Each scenario checks what its old case checked: the output, standard error
 after remarks are removed, and for the interpreter the response headers. The
@@ -150,9 +150,7 @@ The new suite checks some things that the old one did not:
 - the outcome of every query, from the exit status, signals and standard
   error, so a crash or an unexpected exit status fails a scenario even when
   the output matches;
-- the build version in the output;
-- two `regressions` cases, the nesting limit and relations touched by a user,
-  which `run_testsuite.sh` never ran, so CI did not run them before.
+- the build version in the output.
 
 ### How coverage changed
 

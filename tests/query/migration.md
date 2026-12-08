@@ -98,10 +98,10 @@ into a file beside the feature file (`file-exp`).
 | `vlt` | 13 | 13 | |
 | `areas` | 4, and the rule processor run | 4 | The rule processor run, whose check is commented out |
 | `implicit_areas` | 34 | 34 | |
-| `regressions` | 5 | 2 | 3 CGI cases |
+| `regressions` | 7 | 4 | 3 CGI cases |
 | `statements` | 428 | 427 | `query_42`, skipped by the old runner |
 
-That makes 691 old cases in 688 scenarios. Three pairs of `statements` cases,
+That makes 693 old cases in 690 scenarios. Three pairs of `statements` cases,
 `make_70` and `make_71`, `make_72` and `make_73`, and `make_74` and `make_75`,
 share one scenario each, as the section on `make` describes.
 
@@ -493,8 +493,8 @@ runs the dated query, and checks it against a copy of the `now` file in
 `history/vlt/`. The old runner compared the attic output with the actual `now`
 output of the same run. When the `now` case passes, this is the same check.
 The `now` scenarios and `delta_test` are in
-`derived/local-statements.feature`. The attic scenarios are in
-`history/local-attic-statements.feature`.
+`derived/local.feature`. The attic scenarios are in
+`history/local-attic.feature`.
 
 ## `areas`
 
@@ -613,13 +613,16 @@ suite.
 | - | - | - | - | - |
 | `ql_nesting_limit` | A query of 3081 bytes, mostly opening parentheses. Issue #807 | Empty output, parse errors including the nesting limit of 1023 | `file-query`, `stderr` | `syntax/` |
 | `user_touched_relations` | `rel(1); nwr._(uid_touched:…); out count;` twice, on an attic database from a 12-line file | Two `count` elements. Standard error is not compared | | `filters/` |
+| `wr_bn_tag_filter` | `node(id:1,2); wr(bn)[…]; out ids;` with a `highway` and a `type=route` filter, on a meta database from a 30-line file. Issue #810 | Way 1, then relation 1. Standard error is not compared | | `filters/` |
+| `wr_bn_tag_filter_date` | `[date:…]; node(1); wr(bn)[type=route]; out ids;` on an attic database from a 22-line file. Issue #810 | Relation 1. Standard error is not compared | | `filters/` |
 | `cgi_bbox_not_numeric` | CGI | Not migrated | | |
 | `cgi_custom_url_line_break` | CGI | Not migrated | | |
 | `cgi_truncated_percent` | CGI | Not migrated | | |
 
-The two migrated cases are the scenarios Q0098 and Q0099.
+The four migrated cases are the scenarios Q0098, Q0099, Q0691 and Q0692.
 `ql_nesting_limit` also has `@issue:807`. Its query could also be a docstring
 of one 3081-character line. A file is easier to read in a review.
+`wr_bn_tag_filter` and `wr_bn_tag_filter_date` also have `@issue:810`.
 
 ## `statements`
 
