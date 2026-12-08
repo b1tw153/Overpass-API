@@ -246,9 +246,9 @@ any CGI variables. The expected output, headers included, comes from
 `generate_test_file_interpreter 40 interpreter_<n>`. Standard error must be
 empty.
 
-The `[out:custom]` cases and the JSONP case are not migrated. `design.md`
-excludes the custom format, and JSONP callbacks belong to the separate CGI test
-group. Neither changes the old suite.
+The `[out:custom]` cases and the JSONP case are not migrated. Both belong to
+the separate CGI test group, as `design.md` says. They stay in the old suite,
+and CI no longer runs them.
 
 The migrated cases are the scenarios Q0632 to Q0656. Cases 1 to 10 are Q0632 to
 Q0641, in `features/output/interpreter-xml.feature` and
@@ -607,7 +607,7 @@ when it runs from inside `osm-3s_testing/`.
 
 The runner runs each directory `input/regression_*/`. A directory with an `env`
 file is a CGI test of the interpreter. `design.md` keeps the CGI cases in the old
-suite.
+suite, and CI no longer runs them.
 
 | Case | What it tests | Old expectation | Needs | Directory |
 | - | - | - | - | - |

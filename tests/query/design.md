@@ -24,7 +24,9 @@ reports a clear pass or fail for each test case.
 
 CI runs this suite and no longer runs the old runners that it replaced. It
 still runs the old runners that test other parts of the system, as "CI" says.
-The whole old suite stays in the repository and can be run by hand.
+The cases of the replaced runners that the suite leaves out, such as the CGI
+cases, no longer run in CI. The whole old suite stays in the repository and can
+be run by hand.
 
 ## Scope
 
@@ -34,15 +36,17 @@ The suite covers:
   only. A meta database also holds metadata such as version, timestamp, user and
   changeset. An attic database also holds earlier versions of elements, so
   queries can ask about past dates.
-- The output formats XML, JSON and CSV. The custom format is excluded,
-  because its content depends on server templates outside the query.
+- The output formats XML, JSON and CSV. The custom format is excluded. It
+  takes the `url`, `template` and `redirect` parameters of the CGI request, so
+  it belongs to the CGI test group.
 - Failed queries, including queries that crash or never finish.
 
 The suite does not test the CGI programs as such. Examples are JSONP callbacks,
-the `redirect` parameter and the `url` parameter. These belong to a separate
-CGI test group. When a scenario runs the interpreter, the suite still sends a
-fixed POST request and can check all of its output, including its response
-headers.
+the `redirect` parameter, the `url` parameter and the decoding of malformed
+requests. These belong to a separate CGI test group. CI does not run the old
+cases of this kind, as "CI" says. When a scenario runs the interpreter, the
+suite still sends a fixed POST request and can check all of its output,
+including its response headers.
 
 ## Tools
 
@@ -1477,10 +1481,15 @@ locked packages. `--locked` makes the step fail if `uv.lock` does not match
 `pyproject.toml`, instead of updating the lock in CI.
 
 This step replaces the runners of the old suite that it migrated. CI no longer
-runs `run_testsuite.sh`. Every case of the migrated runners has a scenario, as
-"Migration from the old suite" lists. This suite reports each failure in the
-job log, with the message of the step that failed, as "Checking results"
-describes.
+runs `run_testsuite.sh`. Every case of the migrated runners has a scenario,
+except the cases that `migration.md` lists as not migrated. CI no longer runs
+those cases. The old runners skip some of them or do not check their result.
+The others are the CGI cases of `interpreter` and `regressions` and the custom
+format cases of `interpreter`. They wait for a separate CGI test group, as
+"Future work" says.
+
+This suite reports each failure in the job log, with the message of the step
+that failed, as "Checking results" describes.
 
 The runners that stay in the old suite, `template_db`, `osm_backend`,
 `map_ql`, `diff_updater` and `translate_xapi`, still run in CI, in a step of
@@ -1533,7 +1542,9 @@ query parser. Each of its cases became an XML query that runs with
 The other runners test other parts of the system, such as storage, the
 dispatcher, the updaters and the XAPI translator. They stay in the old suite,
 and CI still runs them, as "CI" describes.
-The CGI cases from `interpreter` and `regressions` also stay.
+The CGI cases of `interpreter` and `regressions` and the custom format cases of
+`interpreter` stay in the old suite too. CI no longer runs them, as "CI"
+describes.
 
 The migration began with the simplest cases, across all runners. A case was
 simple when the framework could already run it, or nearly so: for example, an
@@ -1652,8 +1663,9 @@ This work is named in the documents of the suite and is not done.
   test as its XML counterpart, as "Migration from the old suite" says for
   cases 11 and 15 of `osm3s_query`.
 - **A separate CGI test group.** The suite does not test the CGI programs as
-  such, as "Scope" says. JSONP callbacks, redirects and the other CGI cases of
-  the old suite belong to a test group of their own.
+  such, as "Scope" says. JSONP callbacks, redirects, the custom format and the
+  other CGI cases of the old suite belong to a test group of their own. CI runs
+  none of these cases until that group exists.
 - **Replacing the old runners that CI still runs.** The `template_db`,
   `osm_backend`, `map_ql`, `diff_updater` and `translate_xapi` runners test
   other parts of the system, and nothing else tests them yet, as "CI" says.
