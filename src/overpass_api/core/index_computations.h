@@ -368,8 +368,9 @@ inline std::pair< Uint32_Index, Uint32_Index > calc_bbox_bounds(Uint31_Index way
       offset = 0x8000;
     }
 
-    return std::make_pair(ll_upper(lat<<16, lon<<16),
-		      ll_upper((lat+2*offset-1)<<16, (lon+2*offset-1)<<16)+1);
+    uint32 lat_max = std::min(lat + 2*offset - 1, 0x7fffu);
+    uint32 lon_max = std::min(lon + 2*offset - 1, 0xffffu);
+    return std::make_pair(ll_upper(lat<<16, lon<<16), ll_upper(lat_max<<16, lon_max<<16)+1);
   }
   else if (way_rel_idx.val() > 0xff)
     return std::make_pair(way_rel_idx.val(), way_rel_idx.val() + 1);
