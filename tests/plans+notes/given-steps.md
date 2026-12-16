@@ -7,9 +7,7 @@ describe input data. It draws on the methods in `input-data-forms.md`.
 
 A table grid places nodes on a map. Each label in a cell is a node ID, and
 the step creates a node with that ID at the cell's position. Later steps
-can add tags to these nodes or use them in ways and relations. The grid
-can't show ways or relations, because their geometry comes from their
-nodes and members.
+can add tags to these nodes or use them in ways and relations.
 
 ```gherkin
 Given the grid
@@ -31,7 +29,7 @@ Given the grid with cell size 0.001 centered at 51.2 7.1
   position. An empty cell creates nothing.
 - Columns run west to east, and rows run north to south.
 - The center of the grid sits at the point given after `centered at`. The
-  default center is 0,0.
+  default center is `0 0`.
 - The cell size is in degrees. The default cell size is 0.0001°, which is
   about 11 m at the equator.
 - Coordinates in the step text give latitude first, then longitude. This
