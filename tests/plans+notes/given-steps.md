@@ -91,6 +91,35 @@ Given the relations
   at each end of a cell.
 - Tag values use OPL escaping. To put a literal `|` in a cell, write `\|`.
 
+### Metadata columns
+
+All 3 tables accept a column for each OPL metadata field. Cells hold strict
+OPL, the same as the other columns.
+
+| Column | OPL field | Example cell |
+|---|---|---|
+| `version` | `v` | `2` |
+| `visible` | `d` | `V` or `D` |
+| `changeset` | `c` | `1234` |
+| `timestamp` | `t` | `2024-01-01T00:00:00Z` |
+| `uid` | `i` | `42` |
+| `user` | `u` | `alice` |
+
+```gherkin
+Given the nodes
+  | id | version | visible | timestamp            | user  | tags         |
+  | 1  | 1       | V       | 2024-01-01T00:00:00Z | alice | amenity=cafe |
+  | 1  | 2       | D       | 2024-06-01T00:00:00Z | bob   |              |
+```
+
+- In the `visible` column, `V` marks a visible version and `D` marks a
+  deleted version.
+- Several rows with the same ID and different versions describe the
+  history of one element. An ID and version pair can appear only once.
+- The framework leaves an omitted attribute out of the loaded data. It
+  doesn't fill in a default, so every value a test loads appears in the
+  test.
+
 ### OPL details
 
 These details were measured with pyosmium 4.4.0, which uses libosmium, and
