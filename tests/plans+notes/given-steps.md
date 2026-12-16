@@ -116,9 +116,20 @@ Given the nodes
   deleted version.
 - Several rows with the same ID and different versions describe the
   history of one element. An ID and version pair can appear only once.
+- A version is a positive integer.
 - The framework leaves an omitted attribute out of the loaded data. It
   doesn't fill in a default, so every value a test loads appears in the
-  test.
+  test. The synthetic timestamp is the one exception.
+
+### Synthetic timestamp
+
+If a row gives a version and no timestamp, the framework sets the
+timestamp to 2020-01-01T00:00:00Z plus (version − 1) days. Version 1 gets
+2020-01-01T00:00:00Z, and version 3 gets 2020-01-03T00:00:00Z.
+
+Overpass drops earlier versions of an element unless their timestamps are
+strictly increasing. The synthetic timestamp lets a test give a history
+with versions alone.
 
 ### OPL details
 
