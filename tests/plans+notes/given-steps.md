@@ -150,3 +150,28 @@ with the cell parser in `gherkin-official` 43.1.1.
 
 Strict OPL lets any cell be pasted into an OPL file unchanged. The
 framework can then parse cells with libosmium instead of its own parser.
+
+## Raw OPL
+
+A doc string of OPL passes to the loaded data unchanged. A test can use it
+to keep all its data in one place.
+
+```gherkin
+Given the OPL data
+  """
+  n1 v1 x7.1 y51.2 Tamenity=cafe
+  n2 v1 x7.2 y51.2
+  w10 v1 Thighway=residential Nn1,n2
+  """
+```
+
+### Rules
+
+- The framework doesn't change the OPL. It doesn't fill in coordinates
+  from a grid, and it doesn't add synthetic timestamps. Nominatim fills in
+  node coordinates from its grid, which works because its OPL omits the
+  node fields. Doing the same here would mean parsing more OPL fields.
+- Raw OPL can refer to elements from a grid or an element table, such as
+  a way that lists grid nodes.
+- An element in raw OPL that a grid or an element table already gives is
+  an error.
