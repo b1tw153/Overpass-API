@@ -53,3 +53,60 @@ even number, it falls between cells.
 In the first example, node 5 sits at 0,0, and node 1 sits at lat 0.0001,
 lon −0.0001. In the second example, nodes 10 and 11 sit half a cell either
 side of the center, at lon 7.09995 and lon 7.10005.
+
+## Element tables
+
+Three steps describe elements, one for each element type. Each row is one
+element. A test that wants all its data in one place can use raw OPL in a
+doc string instead.
+
+```gherkin
+Given the nodes
+  | id | lat  | lon | tags                     |
+  | 1  |      |     | amenity=cafe,name=Corner |
+  | 7  | 51.2 | 7.1 | name=A%2c%%20%B          |
+
+Given the ways
+  | id | nodes       | tags                |
+  | 10 | n1,n2,n3,n4 | highway=residential |
+
+Given the relations
+  | id  | members                 | tags              |
+  | 100 | w10@outer,w11@inner,n7@ | type=multipolygon |
+```
+
+### Rules
+
+- The `id` cell holds a plain number, such as `1`. The step names the
+  element type, so the cell doesn't repeat OPL's type letter.
+- A row for a node that a grid created adds to that node, such as its
+  tags. Its `lat` and `lon` cells must be empty.
+- A row for a node that no grid created must have values in `lat` and
+  `lon`. These columns let a test give explicit coordinates instead of
+  using a grid.
+- The other cells follow strict OPL syntax. Each cell holds what follows
+  OPL's field letter. A `tags` cell holds what follows `T`, a `nodes` cell
+  holds what follows `N`, and a `members` cell holds what follows `M`.
+- A cell has no spaces inside it. The Gherkin parser removes the padding
+  at each end of a cell.
+- Tag values use OPL escaping. To put a literal `|` in a cell, write `\|`.
+
+### OPL details
+
+These details were measured with pyosmium 4.4.0, which uses libosmium, and
+with the cell parser in `gherkin-official` 43.1.1.
+
+- OPL escapes a character as its hex code between `%` signs. A comma is
+  `%2c%`, a space is `%20%`, `=` is `%3d%`, `@` is `%40%`, and `%` is
+  `%25%`. OPL doesn't escape `|`.
+- Every member needs `@`, even with an empty role. The reader rejects
+  `w11` and accepts `w11@`.
+- Way node references need the `n` prefix. The reader rejects `1,2` and
+  accepts `n1,n2`.
+- The reader rejects a space after a comma, as in `n1, n2`.
+- In a Gherkin cell, `\|` becomes `|`, `\\` becomes `\`, and `\n` becomes
+  a newline. A backslash before any other character stays as written, so
+  OPL escapes pass through unchanged.
+
+Strict OPL lets any cell be pasted into an OPL file unchanged. The
+framework can then parse cells with libosmium instead of its own parser.
