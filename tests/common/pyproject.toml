@@ -1,0 +1,12 @@
+[project]
+name = "overpass-tests"
+version = "0.1.0"
+description = "Shared library and step definitions for the Overpass API test suites"
+requires-python = ">=3.11"
+dependencies = [
+    "pytest-bdd>=8",
+]
+
+[build-system]
+requires = ["uv_build>=0.11.8,<0.12.0"]
+build-backend = "uv_build"
