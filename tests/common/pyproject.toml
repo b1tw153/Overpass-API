@@ -4,6 +4,7 @@ version = "0.1.0"
 description = "Shared library and step definitions for the Overpass API test suites"
 requires-python = ">=3.11"
 dependencies = [
+    "osmium>=4.4.0",
     "pytest-bdd>=8",
 ]
 

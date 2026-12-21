@@ -2,5 +2,5 @@
 
 pytest_plugins = [
     "overpass_tests.environment",
-    "overpass_tests.steps.grid",
+    "overpass_tests.steps.opl",
 ]
