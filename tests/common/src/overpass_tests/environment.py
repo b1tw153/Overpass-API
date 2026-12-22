@@ -4,6 +4,8 @@ from pathlib import Path
 
 import pytest
 
+from overpass_tests.wrappers.osm3s_query import osm3s_query_version
+
 PREFIX_OPTION = "--overpass-prefix"
 PREFIX_INI = "overpass_prefix"
 
@@ -74,3 +76,10 @@ def overpass_bin_dir(overpass_prefix: Path) -> Path:
             returncode=pytest.ExitCode.USAGE_ERROR,
         )
     return bin_dir
+
+
+@pytest.fixture(scope="session")
+def generator(overpass_bin_dir: Path) -> str:
+    """Return the generator that the build names in its responses."""
+    version, source_hash = osm3s_query_version(overpass_bin_dir)
+    return f"Overpass API {version} {source_hash[:8]}"

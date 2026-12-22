@@ -1,5 +1,6 @@
 """Steps that generate areas in a test database with the stock rules."""
 
+from dataclasses import replace
 from pathlib import Path
 
 from pytest_bdd import given, parsers
@@ -18,11 +19,14 @@ NO_AREAS_VERSION = "init"
 
 
 @given(
-    parsers.re(r"area generation using (?P<rules_file>areas\.osm3s|areas_delta\.osm3s)")
+    parsers.re(
+        r"area generation using (?P<rules_file>areas\.osm3s|areas_delta\.osm3s)"
+    ),
+    target_fixture="database",
 )
 def given_area_generation(
     rules_file: str, database: Database, overpass_bin_dir: Path
-) -> None:
+) -> Database:
     """Run a stock rules file against the database.
 
     Reads the rules file from src/rules in the source tree. For the
@@ -30,6 +34,9 @@ def given_area_generation(
     the file doesn't exist. Replaces each {{area_version}} in the delta
     rules with the file's contents. Runs osm3s_query on the rules with
     the rules and progress flags.
+
+    Returns a reference to the database with areas and with its base
+    version as the area version.
 
     Raises ValueError for a rules file missing from the source tree.
     Raises ExecutableError when osm3s_query fails.
@@ -46,16 +53,17 @@ def given_area_generation(
             rules=True,
             verbosity=Verbosity.PROGRESS,
         )
-        return
+    else:
+        with rules_path.open("rb") as rules:
+            osm3s_query(
+                overpass_bin_dir,
+                database.directory,
+                stdin=rules,
+                rules=True,
+                verbosity=Verbosity.PROGRESS,
+            )
 
-    with rules_path.open("rb") as rules:
-        osm3s_query(
-            overpass_bin_dir,
-            database.directory,
-            stdin=rules,
-            rules=True,
-            verbosity=Verbosity.PROGRESS,
-        )
+    return replace(database, areas=True, area_version=database.base_version)
 
 
 def _delta_rules(rules_path: Path, database: Database) -> str:

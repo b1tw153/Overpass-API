@@ -1,11 +1,16 @@
 """Wrapper for the osm3s_query executable."""
 
+import re
 import subprocess
 from enum import Enum
 from pathlib import Path
 from typing import IO, Any
 
 from overpass_tests.wrappers import run_executable
+
+VERSION_OUTPUT = re.compile(
+    r"Overpass API version (?P<version>\S+) (?P<source_hash>[0-9a-f]{40})\n"
+)
 
 
 class Verbosity(Enum):
@@ -58,3 +63,17 @@ def osm3s_query(
         timeout=timeout,
         check=check,
     )
+
+
+def osm3s_query_version(bin_dir: Path) -> tuple[str, str]:
+    """Return the software version and source hash of osm3s_query.
+
+    Raises FileNotFoundError for a missing executable. Raises
+    ExecutableError for a nonzero exit status. Raises ValueError for
+    output in an unexpected form.
+    """
+    result = run_executable(bin_dir / "osm3s_query", ["--version"])
+    match = VERSION_OUTPUT.fullmatch(result.stdout)
+    if match is None:
+        raise ValueError(f"Unexpected version from osm3s_query: {result.stdout!r}")
+    return match["version"], match["source_hash"]

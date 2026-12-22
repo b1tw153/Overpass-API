@@ -19,6 +19,9 @@ class Database:
 
     directory: Path
     mode: DatabaseMode
+    areas: bool
+    base_version: str
+    area_version: str
 
 
 @dataclass(frozen=True)

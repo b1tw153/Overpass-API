@@ -8,7 +8,7 @@ and change steps add those positions to the nodes in their OPL.
 import re
 import tempfile
 from collections.abc import Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import UTC, datetime
 from pathlib import Path
 
@@ -241,20 +241,19 @@ def given_a_database_with_the_elements(
 
     db_dir = tmp_path / "db"
     db_dir.mkdir()
-    update_database(
-        overpass_bin_dir, db_dir, osm_xml_path, mode, _database_version(latest)
-    )
-    return Database(db_dir, mode)
+    version = _database_version(latest)
+    update_database(overpass_bin_dir, db_dir, osm_xml_path, mode, version)
+    return Database(db_dir, mode, areas=False, base_version=version, area_version="")
 
 
-@given("a change with the elements")
+@given("a change with the elements", target_fixture="database")
 def given_a_change_with_the_elements(
     docstring: str,
     node_grid: Mapping[int, Coordinate],
     database: Database,
     tmp_path: Path,
     overpass_bin_dir: Path,
-) -> None:
+) -> Database:
     """Apply the OPL in the docstring to the database as a change.
 
     Puts an element with version 1 in the change's create section. Puts
@@ -264,6 +263,8 @@ def given_a_change_with_the_elements(
     needs values for both its x and y fields unless it is deleted. Sets
     the database version to the latest element timestamp, or to
     2000-01-01T00:00:00Z when no element has a timestamp.
+
+    Returns a reference to the database with its new base version.
 
     Raises ValueError for an empty docstring, for a node without a
     position, or for a node with a position both from the grid and in
@@ -279,10 +280,8 @@ def given_a_change_with_the_elements(
     osc_path = osc_dir / "change.osc"
     latest = _write_osm_file(_add_node_coordinates(docstring, node_grid), osc_path)
 
+    version = _database_version(latest)
     update_from_dir(
-        overpass_bin_dir,
-        database.directory,
-        osc_dir,
-        database.mode,
-        _database_version(latest),
+        overpass_bin_dir, database.directory, osc_dir, database.mode, version
     )
+    return replace(database, base_version=version)
