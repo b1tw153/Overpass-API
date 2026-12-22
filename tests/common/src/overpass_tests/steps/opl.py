@@ -229,7 +229,7 @@ def given_a_database_with_the_elements(
     Returns a reference to the database.
 
     Raises ValueError for an empty docstring, for a node without a
-    position, or for a node with a position from both the grid and in
+    position, or for a node with a position both from the grid and in
     its own fields. Raises RuntimeError for malformed OPL. Raises
     ExecutableError when update_database fails.
     """
@@ -257,15 +257,16 @@ def given_a_change_with_the_elements(
 ) -> None:
     """Apply the OPL in the docstring to the database as a change.
 
-    An element with version 1 is created. An element with a higher
-    version or no version is modified. An element with the dD field is
-    deleted. Takes node positions from the grid. A node outside the grid
+    Puts an element with version 1 in the change's create section. Puts
+    an element with a higher version or no version in the modify
+    section. Puts an element with the dD field in the delete section.
+    Takes node positions from the grid. A node outside the grid
     needs values for both its x and y fields unless it is deleted. Sets
     the database version to the latest element timestamp, or to
     2000-01-01T00:00:00Z when no element has a timestamp.
 
     Raises ValueError for an empty docstring, for a node without a
-    position, or for a node with a position from both the grid and in
+    position, or for a node with a position both from the grid and in
     its own fields. Raises RuntimeError for malformed OPL. Raises
     ExecutableError when update_from_dir fails.
     """

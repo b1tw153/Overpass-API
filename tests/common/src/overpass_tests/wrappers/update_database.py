@@ -14,9 +14,12 @@ MODE_FLAGS = {
 def update_database(
     bin_dir: Path, db_dir: Path, osm_xml: Path, mode: DatabaseMode, version: str
 ) -> None:
-    """Load the elements in an OSM XML file into a database.
+    """Run update_database on an OSM XML file.
 
-    Writes the version to the database's version file.
+    Runs the executable from the bin directory with the database
+    directory, so it writes the database without a dispatcher. Adds the
+    flag for the mode and the version. Feeds the OSM XML file to its
+    standard input and waits for it to exit.
 
     Raises ValueError for a database directory that doesn't exist, for
     an empty version, and for a missing executable or input file. Raises

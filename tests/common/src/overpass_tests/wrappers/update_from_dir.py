@@ -14,10 +14,12 @@ MODE_FLAGS = {
 def update_from_dir(
     bin_dir: Path, db_dir: Path, osc_dir: Path, mode: DatabaseMode, version: str
 ) -> None:
-    """Apply the OsmChange files in a directory to a database.
+    """Run update_from_dir on an OsmChange directory.
 
-    Applies every file in the OsmChange directory. Writes the version to
-    the database's version file.
+    Runs the executable from the bin directory with the database
+    directory, so it writes the database without a dispatcher. Adds the
+    OsmChange directory, the flag for the mode and the version. Feeds it
+    no standard input and waits for it to exit.
 
     Raises ValueError for a database or OsmChange directory that doesn't
     exist, for an empty version, and for a missing executable. Raises

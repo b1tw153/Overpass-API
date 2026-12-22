@@ -3,4 +3,5 @@
 pytest_plugins = [
     "overpass_tests.environment",
     "overpass_tests.steps.opl",
+    "overpass_tests.steps.areas",
 ]
