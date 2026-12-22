@@ -1,21 +1,26 @@
-"""Steps that build a test database from elements in OPL format.
+"""Steps that build and change a test database from elements in OPL
+format.
 
 A grid step can place nodes by their position in a table. The database
-step adds those positions to the nodes in its OPL.
+and change steps add those positions to the nodes in their OPL.
 """
 
 import re
+import tempfile
 from collections.abc import Mapping
 from dataclasses import dataclass
+from datetime import UTC, datetime
 from pathlib import Path
 
 import osmium
 import osmium.io
+import osmium.osm
 import pytest
 from pytest_bdd import given, parsers
 
 from overpass_tests.wrappers import Database, DatabaseMode
 from overpass_tests.wrappers.update_database import update_database
+from overpass_tests.wrappers.update_from_dir import update_from_dir
 
 DEFAULT_GRID_SPACING = "0.0001"
 DEFAULT_GRID_BOTTOM_LAT = "0"
@@ -24,6 +29,17 @@ DECIMAL_PLACES = 7
 
 GRID_NODE_ID = re.compile(r"[1-9][0-9]*")
 OPL_NODE_FIELD = re.compile(r"n(?P<id>-?[0-9]+)")
+
+DEFAULT_DATABASE_VERSION = "2000-01-01T00:00:00Z"
+OSM_TIMESTAMP_FORMAT = "%Y-%m-%dT%H:%M:%SZ"
+
+# Osmium stores a timestamp as unsigned 32-bit seconds since the epoch.
+# OPL elements processed through osmium can only have timestamps from
+# 1970-01-01T00:00:01Z to 2106-02-07T06:28:15Z. A time one second before
+# the epoch wraps silently to 2106-02-07T06:28:15Z, and the year 1000
+# fails to parse. Osmium reads an element without a timestamp as the
+# epoch, and its XML writer leaves out an epoch timestamp.
+NO_TIMESTAMP = datetime(1970, 1, 1, tzinfo=UTC)
 
 
 @dataclass(frozen=True)
@@ -118,7 +134,8 @@ def _add_node_coordinates(opl: str, node_grid: Mapping[int, Coordinate]) -> str:
     Leaves other lines unchanged.
 
     Raises ValueError for a grid node that already has an x or y field,
-    and for a node outside the grid without values for both x and y.
+    and for a node outside the grid without values for both x and y
+    unless the node is deleted.
     """
     lines: list[str] = []
     for line in opl.splitlines():
@@ -130,6 +147,10 @@ def _add_node_coordinates(opl: str, node_grid: Mapping[int, Coordinate]) -> str:
         node_id = int(match["id"])
         position = node_grid.get(node_id)
         if position is None:
+            # Overpass ignores the position of a deleted node.
+            if "dD" in fields[1:]:
+                lines.append(line)
+                continue
             has_x = any(f.startswith("x") and len(f) > 1 for f in fields)
             has_y = any(f.startswith("y") and len(f) > 1 for f in fields)
             if not (has_x and has_y):
@@ -150,16 +171,39 @@ def _add_node_coordinates(opl: str, node_grid: Mapping[int, Coordinate]) -> str:
     return "\n".join(lines) + "\n"
 
 
-def _write_osm_xml(opl: str, path: Path) -> None:
-    """Write the elements in the OPL to a new OSM XML file.
+def _write_osm_file(opl: str, path: Path) -> datetime | None:
+    """Write the elements in the OPL to a new file.
+
+    The path's suffix selects the format. The .osm suffix selects OSM
+    XML and the .osc suffix selects OsmChange.
+
+    Returns the latest element timestamp, or None when no element has a
+    timestamp.
 
     Raises RuntimeError for malformed OPL and for a path that already
     exists.
     """
+    latest: datetime | None = None
     elements = osmium.FileProcessor(osmium.io.FileBuffer(opl.encode(), "opl"))
     with osmium.SimpleWriter(path) as writer:
         for element in elements:
             writer.add(element)
+            if not isinstance(element, osmium.osm.OSMObject):
+                continue
+            timestamp = element.timestamp
+            if timestamp != NO_TIMESTAMP and (latest is None or timestamp > latest):
+                latest = timestamp
+    return latest
+
+
+def _database_version(latest: datetime | None) -> str:
+    """Return the database version for the latest element timestamp.
+
+    Returns the default version when there is no timestamp.
+    """
+    if latest is None:
+        return DEFAULT_DATABASE_VERSION
+    return latest.strftime(OSM_TIMESTAMP_FORMAT)
 
 
 @given(
@@ -178,7 +222,9 @@ def given_a_database_with_the_elements(
     docstring.
 
     Takes node positions from the grid. A node outside the grid needs
-    values for both its x and y fields.
+    values for both its x and y fields unless it is deleted. Sets the
+    database version to the latest element timestamp, or to
+    2000-01-01T00:00:00Z when no element has a timestamp.
 
     Returns a reference to the database.
 
@@ -191,9 +237,51 @@ def given_a_database_with_the_elements(
         raise ValueError("The step needs OPL elements in its docstring.")
 
     osm_xml_path = tmp_path / "elements.osm"
-    _write_osm_xml(_add_node_coordinates(docstring, node_grid), osm_xml_path)
+    latest = _write_osm_file(_add_node_coordinates(docstring, node_grid), osm_xml_path)
 
     db_dir = tmp_path / "db"
     db_dir.mkdir()
-    update_database(overpass_bin_dir, db_dir, osm_xml_path, mode)
+    update_database(
+        overpass_bin_dir, db_dir, osm_xml_path, mode, _database_version(latest)
+    )
     return Database(db_dir, mode)
+
+
+@given("a change with the elements")
+def given_a_change_with_the_elements(
+    docstring: str,
+    node_grid: Mapping[int, Coordinate],
+    database: Database,
+    tmp_path: Path,
+    overpass_bin_dir: Path,
+) -> None:
+    """Apply the OPL in the docstring to the database as a change.
+
+    An element with version 1 is created. An element with a higher
+    version or no version is modified. An element with the dD field is
+    deleted. Takes node positions from the grid. A node outside the grid
+    needs values for both its x and y fields unless it is deleted. Sets
+    the database version to the latest element timestamp, or to
+    2000-01-01T00:00:00Z when no element has a timestamp.
+
+    Raises ValueError for an empty docstring, for a node without a
+    position, or for a node with a position from both the grid and in
+    its own fields. Raises RuntimeError for malformed OPL. Raises
+    ExecutableError when update_from_dir fails.
+    """
+    if not docstring.strip():
+        raise ValueError("The step needs OPL elements in its docstring.")
+
+    # The update_from_dir executable applies every file in its
+    # directory. Each change gets a directory of its own.
+    osc_dir = Path(tempfile.mkdtemp(prefix="change-", dir=tmp_path))
+    osc_path = osc_dir / "change.osc"
+    latest = _write_osm_file(_add_node_coordinates(docstring, node_grid), osc_path)
+
+    update_from_dir(
+        overpass_bin_dir,
+        database.directory,
+        osc_dir,
+        database.mode,
+        _database_version(latest),
+    )
