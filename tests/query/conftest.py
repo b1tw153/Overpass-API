@@ -7,4 +7,5 @@ pytest_plugins = [
     "overpass_tests.steps.query",
     "overpass_tests.steps.out_xml",
     "overpass_tests.steps.out_json",
+    "overpass_tests.steps.out_csv",
 ]
