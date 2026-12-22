@@ -22,8 +22,9 @@ def update_from_dir(
     no standard input and waits for it to exit.
 
     Raises ValueError for a database or OsmChange directory that doesn't
-    exist, for an empty version, and for a missing executable. Raises
-    ExecutableError when update_from_dir fails.
+    exist and for an empty version. Raises FileNotFoundError for a
+    missing executable. Raises ExecutableError when update_from_dir
+    fails.
     """
     if not db_dir.is_dir():
         raise ValueError(f"The {db_dir} database directory doesn't exist.")

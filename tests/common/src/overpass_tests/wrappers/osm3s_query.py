@@ -1,28 +1,46 @@
 """Wrapper for the osm3s_query executable."""
 
+import subprocess
+from enum import Enum
 from pathlib import Path
+from typing import IO, Any
 
 from overpass_tests.wrappers import run_executable
+
+
+class Verbosity(Enum):
+    """How much osm3s_query writes to standard error."""
+
+    CONCISE = "--concise"
+    PROGRESS = "--progress"
 
 
 def osm3s_query(
     bin_dir: Path,
     db_dir: Path,
-    request: Path,
     *,
+    stdin: int | IO[Any] | None = subprocess.DEVNULL,
+    input: str | None = None,
     rules: bool = False,
-    progress: bool = False,
-) -> None:
-    """Run osm3s_query on a request file.
+    verbosity: Verbosity | None = None,
+    timeout: float | None = None,
+    check: bool = True,
+) -> subprocess.CompletedProcess[str]:
+    """Run osm3s_query on a request from its standard input.
 
     Runs the executable from the bin directory with the database
     directory, so it reads the database without a dispatcher. Adds the
-    rules and progress flags when they're set. Feeds the request file to
-    its standard input and waits for it to exit.
+    rules flag when it's set and the flag for the verbosity when one is
+    given. Passes stdin, input, timeout and check unchanged to
+    run_executable and waits for osm3s_query to exit.
 
-    Raises ValueError for a database directory that doesn't exist and
-    for a missing executable or request file. Raises ExecutableError
-    when osm3s_query fails.
+    Returns the CompletedProcess object. The exit status alone doesn't
+    show whether the request failed. A request with a parse error exits
+    with status 0 and reports the error on standard error.
+
+    Raises ValueError for a database directory that doesn't exist.
+    Raises FileNotFoundError for a missing executable. Raises
+    ExecutableError for a nonzero exit status when check is set.
     """
     if not db_dir.is_dir():
         raise ValueError(f"The {db_dir} database directory doesn't exist.")
@@ -30,6 +48,13 @@ def osm3s_query(
     arguments = [f"--db-dir={db_dir}"]
     if rules:
         arguments.append("--rules")
-    if progress:
-        arguments.append("--progress")
-    run_executable(bin_dir / "osm3s_query", arguments, input_path=request)
+    if verbosity is not None:
+        arguments.append(verbosity.value)
+    return run_executable(
+        bin_dir / "osm3s_query",
+        arguments,
+        stdin=stdin,
+        input=input,
+        timeout=timeout,
+        check=check,
+    )

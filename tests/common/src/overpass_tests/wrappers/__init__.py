@@ -1,11 +1,11 @@
 """Wrappers that run the installed Overpass API executables."""
 
-import os
 import subprocess
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from enum import Enum
 from pathlib import Path
+from typing import IO, Any
 
 
 class DatabaseMode(Enum):
@@ -24,48 +24,61 @@ class Database:
     mode: DatabaseMode
 
 
-class ExecutableError(RuntimeError):
-    """An executable exited with a nonzero status."""
+class ExecutableError(subprocess.CalledProcessError):
+    """An executable exited with a nonzero status.
 
-    def __init__(self, executable: Path, status: int, stdout: str, stderr: str) -> None:
-        """Keep the executable, its exit status and its output."""
-        super().__init__(
-            f"{executable.name} exited with status {status}.\n"
-            f"Standard output:\n{stdout}\n"
-            f"Standard error:\n{stderr}"
+    Keeps the fields of CalledProcessError. Adds the standard output and
+    standard error to the message.
+    """
+
+    def __str__(self) -> str:
+        """Return the standard message with the output appended."""
+        return (
+            f"{super().__str__()}\n"
+            f"Standard output:\n{self.stdout}\n"
+            f"Standard error:\n{self.stderr}"
         )
-        self.executable = executable
-        self.status = status
-        self.stdout = stdout
-        self.stderr = stderr
 
 
 def run_executable(
-    executable: Path, arguments: Sequence[str], input_path: Path | None = None
-) -> None:
+    executable: Path,
+    arguments: Sequence[str],
+    *,
+    stdin: int | IO[Any] | None = subprocess.DEVNULL,
+    input: str | None = None,
+    env: Mapping[str, str] | None = None,
+    timeout: float | None = None,
+    check: bool = True,
+) -> subprocess.CompletedProcess[str]:
     """Run the executable with the arguments and wait for it to exit.
 
-    Feeds the input file to the executable's standard input when given.
+    Passes stdin, input, env and timeout unchanged to subprocess.run.
+    Reads standard input from the null device unless the caller passes
+    stdin or input. Captures standard output and standard error as text.
 
-    Raises ValueError for an executable that isn't an executable file
-    and for an input path that isn't a file. Raises ExecutableError for
-    a nonzero exit status.
+    Returns the CompletedProcess object.
+
+    Raises ExecutableError for a nonzero exit status when check is set.
+    Raises the exceptions of subprocess.run otherwise, such as
+    FileNotFoundError for a missing executable and TimeoutExpired for a
+    timeout.
     """
-    if not executable.is_file() or not os.access(executable, os.X_OK):
-        raise ValueError(f"The {executable} file isn't an executable.")
-    if input_path is not None and not input_path.is_file():
-        raise ValueError(f"The {input_path} input file doesn't exist.")
-
-    command = [str(executable), *arguments]
-    with (input_path or Path(os.devnull)).open("rb") as input_file:
-        result = subprocess.run(
-            command,
-            stdin=input_file,
-            capture_output=True,
-            text=True,
-            check=False,
-        )
-    if result.returncode != 0:
+    # subprocess.run rejects input with any stdin but None, so the
+    # null device default yields to input.
+    if input is not None and stdin is subprocess.DEVNULL:
+        stdin = None
+    result = subprocess.run(
+        [str(executable), *arguments],
+        stdin=stdin,
+        input=input,
+        env=env,
+        timeout=timeout,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    if check and result.returncode != 0:
         raise ExecutableError(
-            executable, result.returncode, result.stdout, result.stderr
+            result.returncode, result.args, result.stdout, result.stderr
         )
+    return result
