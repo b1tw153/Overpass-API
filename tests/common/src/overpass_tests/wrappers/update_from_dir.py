@@ -2,14 +2,8 @@
 
 from pathlib import Path
 
-from overpass_tests.steps import DatabaseMode
-from overpass_tests.wrappers import run_executable
-
-MODE_FLAGS = {
-    DatabaseMode.BASE: "--data-only",
-    DatabaseMode.META: "--meta",
-    DatabaseMode.ATTIC: "--keep-attic",
-}
+from overpass_tests.database import DatabaseMode
+from overpass_tests.wrappers import UPDATE_MODE_FLAGS, run_executable
 
 
 def update_from_dir(
@@ -32,14 +26,14 @@ def update_from_dir(
     if not osc_dir.is_dir():
         raise ValueError(f"The {osc_dir} OsmChange directory doesn't exist.")
     if not version:
-        raise ValueError("The database version must not be empty.")
+        raise ValueError("The base version must not be empty.")
 
     run_executable(
         bin_dir / "update_from_dir",
         [
             f"--osc-dir={osc_dir}",
             f"--db-dir={db_dir}",
-            MODE_FLAGS[mode],
+            UPDATE_MODE_FLAGS[mode],
             f"--version={version}",
         ],
     )

@@ -18,7 +18,7 @@ import osmium.osm
 import pytest
 from pytest_bdd import given, parsers
 
-from overpass_tests.steps import Database, DatabaseMode
+from overpass_tests.database import Database, DatabaseMode
 from overpass_tests.wrappers.update_database import update_database
 from overpass_tests.wrappers.update_from_dir import update_from_dir
 
@@ -29,8 +29,9 @@ DECIMAL_PLACES = 7
 
 GRID_NODE_ID = re.compile(r"[1-9][0-9]*")
 OPL_NODE_FIELD = re.compile(r"n(?P<id>-?[0-9]+)")
+OPL_DELETED_FIELD = "dD"
 
-DEFAULT_DATABASE_VERSION = "2000-01-01T00:00:00Z"
+DEFAULT_BASE_VERSION = "2000-01-01T00:00:00Z"
 OSM_TIMESTAMP_FORMAT = "%Y-%m-%dT%H:%M:%SZ"
 
 # Osmium stores a timestamp as unsigned 32-bit seconds since the epoch.
@@ -137,72 +138,78 @@ def _add_node_coordinates(opl: str, node_grid: Mapping[int, Coordinate]) -> str:
     and for a node outside the grid without values for both x and y
     unless the node is deleted.
     """
-    lines: list[str] = []
-    for line in opl.splitlines():
+    lines = opl.splitlines()
+    for index, line in enumerate(lines):
         fields = line.split()
         match = OPL_NODE_FIELD.fullmatch(fields[0]) if fields else None
         if match is None:
-            lines.append(line)
             continue
+
         node_id = int(match["id"])
         position = node_grid.get(node_id)
-        if position is None:
-            # Overpass ignores the position of a deleted node.
-            if "dD" in fields[1:]:
-                lines.append(line)
-                continue
-            has_x = any(f.startswith("x") and len(f) > 1 for f in fields)
-            has_y = any(f.startswith("y") and len(f) > 1 for f in fields)
+        if position is not None:
+            # An empty field counts too. The line would hold it twice.
+            if any(field.startswith(("x", "y")) for field in fields[1:]):
+                raise ValueError(
+                    f"Node {node_id} is in the grid and must not have an x or y field."
+                )
+            lines[index] = (
+                f"{line.rstrip()} x{position.lon:.{DECIMAL_PLACES}f}"
+                f" y{position.lat:.{DECIMAL_PLACES}f}"
+            )
+        # Overpass ignores the position of a deleted node.
+        elif OPL_DELETED_FIELD not in fields[1:]:
+            # An empty field doesn't count. It gives the node no
+            # position.
+            has_x = any(field.startswith("x") and len(field) > 1 for field in fields)
+            has_y = any(field.startswith("y") and len(field) > 1 for field in fields)
             if not (has_x and has_y):
                 raise ValueError(
                     f"Node {node_id} needs a position from the grid or "
                     "values for both x and y."
                 )
-            lines.append(line)
-            continue
-        if any(f.startswith(("x", "y")) for f in fields[1:]):
-            raise ValueError(
-                f"Node {node_id} is in the grid and must not have an x or y field."
-            )
-        lines.append(
-            f"{line.rstrip()} x{position.lon:.{DECIMAL_PLACES}f}"
-            f" y{position.lat:.{DECIMAL_PLACES}f}"
-        )
     return "\n".join(lines) + "\n"
 
 
-def _write_osm_file(opl: str, path: Path) -> datetime | None:
+def _write_osm_file(opl: str, path: Path) -> None:
     """Write the elements in the OPL to a new file.
 
     The path's suffix selects the format. The .osm suffix selects OSM
     XML and the .osc suffix selects OsmChange.
 
-    Returns the latest element timestamp, or None when no element has a
-    timestamp.
-
     Raises RuntimeError for malformed OPL and for a path that already
     exists.
     """
-    latest: datetime | None = None
     elements = osmium.FileProcessor(osmium.io.FileBuffer(opl.encode(), "opl"))
     with osmium.SimpleWriter(path) as writer:
         for element in elements:
             writer.add(element)
-            if not isinstance(element, osmium.osm.OSMObject):
-                continue
-            timestamp = element.timestamp
-            if timestamp != NO_TIMESTAMP and (latest is None or timestamp > latest):
-                latest = timestamp
-    return latest
 
 
-def _database_version(latest: datetime | None) -> str:
-    """Return the database version for the latest element timestamp.
+def _find_latest_timestamp(opl: str) -> datetime | None:
+    """Return the latest element timestamp in the OPL.
+
+    Returns None when no element has a timestamp.
+
+    Raises RuntimeError for malformed OPL.
+    """
+    elements = osmium.FileProcessor(osmium.io.FileBuffer(opl.encode(), "opl"))
+    timestamps = [
+        element.timestamp
+        for element in elements
+        if isinstance(element, osmium.osm.OSMObject)
+        and element.timestamp != NO_TIMESTAMP
+    ]
+    return max(timestamps, default=None)
+
+
+def _format_base_version(latest: datetime | None) -> str:
+    """Return the base version for the latest element timestamp.
 
     Returns the default version when there is no timestamp.
     """
     if latest is None:
-        return DEFAULT_DATABASE_VERSION
+        return DEFAULT_BASE_VERSION
     return latest.strftime(OSM_TIMESTAMP_FORMAT)
 
 
@@ -223,7 +230,7 @@ def given_a_database_with_the_elements(
 
     Takes node positions from the grid. A node outside the grid needs
     values for both its x and y fields unless it is deleted. Sets the
-    database version to the latest element timestamp, or to
+    base version to the latest element timestamp, or to
     2000-01-01T00:00:00Z when no element has a timestamp.
 
     Returns a reference to the database.
@@ -236,14 +243,15 @@ def given_a_database_with_the_elements(
     if not docstring.strip():
         raise ValueError("The step needs OPL elements in its docstring.")
 
+    opl = _add_node_coordinates(docstring, node_grid)
     osm_xml_path = tmp_path / "elements.osm"
-    latest = _write_osm_file(_add_node_coordinates(docstring, node_grid), osm_xml_path)
+    _write_osm_file(opl, osm_xml_path)
+    base_version = _format_base_version(_find_latest_timestamp(opl))
 
     db_dir = tmp_path / "db"
     db_dir.mkdir()
-    version = _database_version(latest)
-    update_database(overpass_bin_dir, db_dir, osm_xml_path, mode, version)
-    return Database(db_dir, mode, areas=False, base_version=version, area_version="")
+    update_database(overpass_bin_dir, db_dir, osm_xml_path, mode, base_version)
+    return Database(db_dir, mode, base_version=base_version, area_version=None)
 
 
 @given("a change with the elements", target_fixture="database")
@@ -261,7 +269,7 @@ def given_a_change_with_the_elements(
     section. Puts an element with the dD field in the delete section.
     Takes node positions from the grid. A node outside the grid
     needs values for both its x and y fields unless it is deleted. Sets
-    the database version to the latest element timestamp, or to
+    the base version to the latest element timestamp, or to
     2000-01-01T00:00:00Z when no element has a timestamp.
 
     Returns a reference to the database with its new base version.
@@ -274,14 +282,14 @@ def given_a_change_with_the_elements(
     if not docstring.strip():
         raise ValueError("The step needs OPL elements in its docstring.")
 
+    opl = _add_node_coordinates(docstring, node_grid)
     # The update_from_dir executable applies every file in its
     # directory. Each change gets a directory of its own.
     osc_dir = Path(tempfile.mkdtemp(prefix="change-", dir=tmp_path))
-    osc_path = osc_dir / "change.osc"
-    latest = _write_osm_file(_add_node_coordinates(docstring, node_grid), osc_path)
+    _write_osm_file(opl, osc_dir / "change.osc")
+    base_version = _format_base_version(_find_latest_timestamp(opl))
 
-    version = _database_version(latest)
     update_from_dir(
-        overpass_bin_dir, database.directory, osc_dir, database.mode, version
+        overpass_bin_dir, database.directory, osc_dir, database.mode, base_version
     )
-    return replace(database, base_version=version)
+    return replace(database, base_version=base_version)

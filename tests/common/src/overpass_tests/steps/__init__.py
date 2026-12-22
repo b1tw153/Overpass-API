@@ -1,33 +1,21 @@
-"""Step definitions shared by the Overpass API test suites."""
+"""Data types and constants that the step modules share."""
 
 from dataclasses import dataclass
-from enum import Enum
-from pathlib import Path
 
-
-class DatabaseMode(Enum):
-    """The kind of data a database keeps."""
-
-    BASE = "base"
-    META = "meta"
-    ATTIC = "attic"
-
-
-@dataclass(frozen=True)
-class Database:
-    """A database directory and the mode the database was built in."""
-
-    directory: Path
-    mode: DatabaseMode
-    areas: bool
-    base_version: str
-    area_version: str
+LICENSE_NOTICE = (
+    "The data included in this document is from www.openstreetmap.org. "
+    "The data is made available under ODbL."
+)
 
 
 @dataclass(frozen=True)
 class QueryResult:
     """The result of running a query using osm3s_query or the
     interpreter.
+
+    The header is the CGI header of the response. It is empty for
+    osm3s_query, which doesn't write one. The body is the response
+    document.
     """
 
     header: str

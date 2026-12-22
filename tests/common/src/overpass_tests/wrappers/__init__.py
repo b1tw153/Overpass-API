@@ -5,6 +5,14 @@ from collections.abc import Mapping, Sequence
 from pathlib import Path
 from typing import IO, Any
 
+from overpass_tests.database import DatabaseMode
+
+UPDATE_MODE_FLAGS = {
+    DatabaseMode.BASE: "--data-only",
+    DatabaseMode.META: "--meta",
+    DatabaseMode.ATTIC: "--keep-attic",
+}
+
 
 class ExecutableError(subprocess.CalledProcessError):
     """An executable exited with a nonzero status.

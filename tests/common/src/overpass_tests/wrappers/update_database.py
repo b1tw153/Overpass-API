@@ -2,14 +2,8 @@
 
 from pathlib import Path
 
-from overpass_tests.steps import DatabaseMode
-from overpass_tests.wrappers import run_executable
-
-MODE_FLAGS = {
-    DatabaseMode.BASE: "--data-only",
-    DatabaseMode.META: "--meta",
-    DatabaseMode.ATTIC: "--keep-attic",
-}
+from overpass_tests.database import DatabaseMode
+from overpass_tests.wrappers import UPDATE_MODE_FLAGS, run_executable
 
 
 def update_database(
@@ -30,11 +24,11 @@ def update_database(
     if not db_dir.is_dir():
         raise ValueError(f"The {db_dir} database directory doesn't exist.")
     if not version:
-        raise ValueError("The database version must not be empty.")
+        raise ValueError("The base version must not be empty.")
 
     with osm_xml.open("rb") as osm_xml_file:
         run_executable(
             bin_dir / "update_database",
-            [f"--db-dir={db_dir}", MODE_FLAGS[mode], f"--version={version}"],
+            [f"--db-dir={db_dir}", UPDATE_MODE_FLAGS[mode], f"--version={version}"],
             stdin=osm_xml_file,
         )

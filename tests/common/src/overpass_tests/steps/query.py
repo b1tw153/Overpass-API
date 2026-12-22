@@ -4,7 +4,8 @@ from pathlib import Path
 
 from pytest_bdd import when
 
-from overpass_tests.steps import Database, QueryResult
+from overpass_tests.database import Database
+from overpass_tests.steps import QueryResult
 from overpass_tests.wrappers.osm3s_query import Verbosity, osm3s_query
 
 
@@ -30,9 +31,9 @@ def when_i_run_the_query_with_osm3s_query(
     )
 
     return QueryResult(
-        "",
-        result.stdout,
-        result.returncode,
-        result.stdout,
-        result.stderr,
+        header="",
+        body=result.stdout,
+        returncode=result.returncode,
+        stdout=result.stdout,
+        stderr=result.stderr,
     )
