@@ -89,11 +89,7 @@ def _parse_actual_rows(result: QueryResult, separator: str) -> list[list[str]]:
     try:
         rows = list(csv.reader(lines, delimiter=separator, strict=True))
     except csv.Error as error:
-        pytest.fail(
-            f"The output isn't well-formed CSV: {error}\n"
-            f"Output:\n{result.body}\n"
-            f"Standard error:\n{result.stderr}"
-        )
+        pytest.fail(f"The output isn't well-formed CSV: {error}\n{result}")
 
     # The reader returns an empty list for an empty line. In output with
     # one column, that line is a row with an empty value.
@@ -167,9 +163,7 @@ def then_the_csv_output_contains_the_rows(
     expected = Counter(map(tuple, expected_rows))
     actual = Counter(map(tuple, actual_rows))
     unmatched = "\n".join(map(str, (expected - actual).elements()))
-    assert not unmatched, (
-        f"These expected rows are unmatched:\n{unmatched}\nOutput:\n{query_result.body}"
-    )
+    assert not unmatched, f"These expected rows are unmatched:\n{unmatched}"
 
 
 @then("the CSV output is empty")

@@ -23,3 +23,11 @@ class QueryResult:
     returncode: int
     stdout: str
     stderr: str
+
+    def __str__(self) -> str:
+        """Return the exit status and output of the query as text."""
+        return (
+            f"Exit status: {self.returncode}\n"
+            f"Standard output:\n{self.stdout}\n"
+            f"Standard error:\n{self.stderr}"
+        )

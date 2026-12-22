@@ -42,11 +42,7 @@ def _parse_actual_document(result: QueryResult) -> ET.Element:
     try:
         return ET.fromstring(result.body)
     except ET.ParseError as error:
-        pytest.fail(
-            f"The output isn't well-formed XML: {error}\n"
-            f"Output:\n{result.body}\n"
-            f"Standard error:\n{result.stderr}"
-        )
+        pytest.fail(f"The output isn't well-formed XML: {error}\n{result}")
 
 
 def _extract_actual_elements(result: QueryResult) -> ET.Element:
@@ -124,10 +120,7 @@ def then_the_xml_output_contains_the_elements(
 
     actual = Counter(map(_make_canonical_text, _extract_actual_elements(query_result)))
     unmatched = "\n".join((expected - actual).elements())
-    assert not unmatched, (
-        f"These expected elements are unmatched:\n{unmatched}\n"
-        f"Output:\n{query_result.body}"
-    )
+    assert not unmatched, f"These expected elements are unmatched:\n{unmatched}"
 
 
 @then(

@@ -48,11 +48,7 @@ def _parse_actual_document(result: QueryResult) -> dict[str, Any]:
     try:
         return json.loads(result.body)
     except json.JSONDecodeError as error:
-        pytest.fail(
-            f"The output isn't well-formed JSON: {error}\n"
-            f"Output:\n{result.body}\n"
-            f"Standard error:\n{result.stderr}"
-        )
+        pytest.fail(f"The output isn't well-formed JSON: {error}\n{result}")
 
 
 def _extract_actual_elements(result: QueryResult) -> list[Any]:
@@ -118,10 +114,7 @@ def then_the_json_output_contains_the_elements(
 
     actual = Counter(map(_make_canonical_text, _extract_actual_elements(query_result)))
     unmatched = "\n".join((expected - actual).elements())
-    assert not unmatched, (
-        f"These expected elements are unmatched:\n{unmatched}\n"
-        f"Output:\n{query_result.body}"
-    )
+    assert not unmatched, f"These expected elements are unmatched:\n{unmatched}"
 
 
 @then(
