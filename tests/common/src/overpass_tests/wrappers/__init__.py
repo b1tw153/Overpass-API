@@ -2,26 +2,8 @@
 
 import subprocess
 from collections.abc import Mapping, Sequence
-from dataclasses import dataclass
-from enum import Enum
 from pathlib import Path
 from typing import IO, Any
-
-
-class DatabaseMode(Enum):
-    """The kind of data a database keeps."""
-
-    BASE = "base"
-    META = "meta"
-    ATTIC = "attic"
-
-
-@dataclass(frozen=True)
-class Database:
-    """A database directory and the mode it was built in."""
-
-    directory: Path
-    mode: DatabaseMode
 
 
 class ExecutableError(subprocess.CalledProcessError):

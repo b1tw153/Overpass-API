@@ -4,7 +4,7 @@ from pathlib import Path
 
 from pytest_bdd import given, parsers
 
-from overpass_tests.wrappers import Database
+from overpass_tests.steps import Database
 from overpass_tests.wrappers.osm3s_query import Verbosity, osm3s_query
 
 # The stock rules files aren't installed, so the steps read them from

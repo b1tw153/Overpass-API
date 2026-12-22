@@ -18,7 +18,7 @@ import osmium.osm
 import pytest
 from pytest_bdd import given, parsers
 
-from overpass_tests.wrappers import Database, DatabaseMode
+from overpass_tests.steps import Database, DatabaseMode
 from overpass_tests.wrappers.update_database import update_database
 from overpass_tests.wrappers.update_from_dir import update_from_dir
 

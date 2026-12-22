@@ -2,7 +2,8 @@
 
 from pathlib import Path
 
-from overpass_tests.wrappers import DatabaseMode, run_executable
+from overpass_tests.steps import DatabaseMode
+from overpass_tests.wrappers import run_executable
 
 MODE_FLAGS = {
     DatabaseMode.BASE: "--data-only",
