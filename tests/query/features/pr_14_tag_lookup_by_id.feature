@@ -13,45 +13,73 @@ Feature: Queries that filter by tags return exactly the matching elements
   query that uses the lookup.
   Reference: https://github.com/fossgis/Overpass-API/pull/14
 
+  Some queries search in a bounding box. The four numbers of a box are its
+  south, west, north and east edges, in that order.
+
   Scenario: A key and value filter in a bounding box finds only the matches
+    The query asks for all benches in a box. The box extends from latitude 51 to
+    52 and from longitude 7.0 to 7.02.
+
     The nodes form groups of 1, 2, 3 and 13 at four latitudes. The groups are
     far enough apart that the server handles each one as a separate list. This
-    tests short lists and a longer one. The nodes between the benches are cafes,
-    have only a name or have no tags. Node 20 is a bench but lies east of the
-    box. Each bench has its own ref value, which shows that every node keeps its
-    own tags.
+    tests short lists and a longer one. In the grid, each cell in the first
+    column is a group. The nodes of a group share one position.
 
-    Given a base database with the elements
+    These nodes are benches in the box and must be returned:
+    - Nodes 1, 2, 6, 7, 8, 11, 13, 14, 17 and 19. Each has its own ref value,
+      which shows that every node keeps its own tags.
+
+    These nodes must not be returned:
+    - Nodes 3, 4, 9 and 15 are cafes.
+    - Nodes 10 and 16 have only a name.
+    - Nodes 5, 12 and 18 have no tags.
+    - Node 20 is a bench but lies east of the box.
+
+    Given the grid using 0.3 degree spacing with the bottom left at 51.01 7.01
+      | 7 8 9 10 11 12 13 14 15 16 17 18 19 |    |
+      | 4 5 6                               |    |
+      | 2 3                                 |    |
+      | 1                                   | 20 |
+    And a base database with the elements
       """
-      n1 Tamenity=bench,ref=r1 x7.01 y51.01
-      n2 Tamenity=bench,ref=r2 x7.01 y51.31
-      n3 Tamenity=cafe x7.01 y51.31
-      n4 Tamenity=cafe x7.01 y51.61
-      n5 x7.01 y51.61
-      n6 Tamenity=bench,ref=r6 x7.01 y51.61
-      n7 Tamenity=bench,ref=r7 x7.01 y51.91
-      n8 Tamenity=bench,ref=r8 x7.01 y51.91
-      n9 Tamenity=cafe x7.01 y51.91
-      n10 Tname=x x7.01 y51.91
-      n11 Tamenity=bench,ref=r11 x7.01 y51.91
-      n12 x7.01 y51.91
-      n13 Tamenity=bench,ref=r13 x7.01 y51.91
-      n14 Tamenity=bench,ref=r14 x7.01 y51.91
-      n15 Tamenity=cafe x7.01 y51.91
-      n16 Tname=x x7.01 y51.91
-      n17 Tamenity=bench,ref=r17 x7.01 y51.91
-      n18 x7.01 y51.91
-      n19 Tamenity=bench,ref=r19 x7.01 y51.91
-      n20 Tamenity=bench,ref=r20 x7.05 y51.01
+      # Group of 1
+      n1 Tamenity=bench,ref=r1
+
+      # Group of 2
+      n2 Tamenity=bench,ref=r2
+      n3 Tamenity=cafe
+
+      # Group of 3
+      n4 Tamenity=cafe
+      n5
+      n6 Tamenity=bench,ref=r6
+
+      # Group of 13
+      n7 Tamenity=bench,ref=r7
+      n8 Tamenity=bench,ref=r8
+      n9 Tamenity=cafe
+      n10 Tname=x
+      n11 Tamenity=bench,ref=r11
+      n12
+      n13 Tamenity=bench,ref=r13
+      n14 Tamenity=bench,ref=r14
+      n15 Tamenity=cafe
+      n16 Tname=x
+      n17 Tamenity=bench,ref=r17
+      n18
+      n19 Tamenity=bench,ref=r19
+
+      # East of the box
+      n20 Tamenity=bench,ref=r20
       """
-    When I run the query with osm3s_query
+    When osm3s_query runs the query
       """
       [out:json];
       node["amenity"="bench"](51.0,7.0,52.0,7.02);
       out;
       """
     Then the query completes without errors
-    And the JSON output exactly matches the elements
+    And the JSON output exactly matches the elements in this order
       """
       {"type": "node", "id": 1, "lat": 51.01, "lon": 7.01,
        "tags": {"amenity": "bench", "ref": "r1"}},
@@ -76,66 +104,99 @@ Feature: Queries that filter by tags return exactly the matching elements
       """
 
   Scenario: A tag filter on the areas at a point returns only tagged matches
-    Areas have their own tag filter code. Relations 1 to 8 are squares that
-    become areas. The area id is the relation id plus 3600000000. Squares 1 to 7
-    are nested around the point (51.015,7.015), so is_in finds all of them. The
-    filter must then drop squares 2 and 6, which have another boundary value,
-    and square 5, which has none. Square 8 has the right tag but lies beside the
-    point.
+    Areas have their own tag filter code. The query uses is_in to find all areas
+    that cover the point at latitude 51.015, longitude 7.015. It then keeps the
+    areas with the tag boundary=test.
 
-    Given a base database with the elements
+    The server creates one area from each relation. The id of the area is the
+    relation id plus 3600000000. Relations 201 to 208 are squares. The grid
+    shows the corners of the squares. The first digit of a corner is the number
+    of the square, so nodes 11 to 14 are the corners of the first square,
+    relation 201. The first seven squares are nested around the point. The point
+    is at the empty center of the first square.
+
+    These squares cover the point, have the tag and must be returned:
+    - Relations 201, 203, 204 and 207.
+
+    These squares must not be returned:
+    - Relations 202 and 206 have another boundary value.
+    - Relation 205 has no boundary tag.
+    - Relation 208 has the tag but lies beside the point.
+
+    Given the grid using 0.001 degree spacing with the bottom left at 51.008 7.008
+      | 74 |    |    |    |    |    |    |    |    |    |    |    |    |    | 73 |    |    |
+      |    | 64 |    |    |    |    |    |    |    |    |    |    |    | 63 |    |    |    |
+      |    |    | 54 |    |    |    |    |    |    |    |    |    | 53 |    |    |    |    |
+      |    |    |    | 44 |    |    |    |    |    |    |    | 43 |    |    |    |    |    |
+      |    |    |    |    | 34 |    |    |    |    |    | 33 |    |    |    |    |    |    |
+      |    |    |    |    |    | 24 |    |    |    | 23 |    |    |    |    |    |    |    |
+      |    |    |    |    |    |    | 14 |    | 13 |    |    |    |    |    |    | 84 | 83 |
+      |    |    |    |    |    |    |    |    |    |    |    |    |    |    |    |    |    |
+      |    |    |    |    |    |    | 11 |    | 12 |    |    |    |    |    |    | 81 | 82 |
+      |    |    |    |    |    | 21 |    |    |    | 22 |    |    |    |    |    |    |    |
+      |    |    |    |    | 31 |    |    |    |    |    | 32 |    |    |    |    |    |    |
+      |    |    |    | 41 |    |    |    |    |    |    |    | 42 |    |    |    |    |    |
+      |    |    | 51 |    |    |    |    |    |    |    |    |    | 52 |    |    |    |    |
+      |    | 61 |    |    |    |    |    |    |    |    |    |    |    | 62 |    |    |    |
+      | 71 |    |    |    |    |    |    |    |    |    |    |    |    |    | 72 |    |    |
+    And a base database with the elements
       """
-      n11 x7.014 y51.014
-      n12 x7.016 y51.014
-      n13 x7.016 y51.016
-      n14 x7.014 y51.016
-      n21 x7.013 y51.013
-      n22 x7.017 y51.013
-      n23 x7.017 y51.017
-      n24 x7.013 y51.017
-      n31 x7.012 y51.012
-      n32 x7.018 y51.012
-      n33 x7.018 y51.018
-      n34 x7.012 y51.018
-      n41 x7.011 y51.011
-      n42 x7.019 y51.011
-      n43 x7.019 y51.019
-      n44 x7.011 y51.019
-      n51 x7.010 y51.010
-      n52 x7.020 y51.010
-      n53 x7.020 y51.020
-      n54 x7.010 y51.020
-      n61 x7.009 y51.009
-      n62 x7.021 y51.009
-      n63 x7.021 y51.021
-      n64 x7.009 y51.021
-      n71 x7.008 y51.008
-      n72 x7.022 y51.008
-      n73 x7.022 y51.022
-      n74 x7.008 y51.022
-      n81 x7.023 y51.014
-      n82 x7.024 y51.014
-      n83 x7.024 y51.016
-      n84 x7.023 y51.016
-      w1 Nn11,n12,n13,n14,n11
-      w2 Nn21,n22,n23,n24,n21
-      w3 Nn31,n32,n33,n34,n31
-      w4 Nn41,n42,n43,n44,n41
-      w5 Nn51,n52,n53,n54,n51
-      w6 Nn61,n62,n63,n64,n61
-      w7 Nn71,n72,n73,n74,n71
-      w8 Nn81,n82,n83,n84,n81
-      r1 Ttype=multipolygon,name=a1,boundary=test Mw1@outer
-      r2 Ttype=multipolygon,name=a2,boundary=other Mw2@outer
-      r3 Ttype=multipolygon,name=a3,boundary=test Mw3@outer
-      r4 Ttype=multipolygon,name=a4,boundary=test Mw4@outer
-      r5 Ttype=multipolygon,name=a5 Mw5@outer
-      r6 Ttype=multipolygon,name=a6,boundary=other Mw6@outer
-      r7 Ttype=multipolygon,name=a7,boundary=test Mw7@outer
-      r8 Ttype=multipolygon,name=a8,boundary=test Mw8@outer
+      # The corners of the squares, at their positions in the grid
+      n11
+      n12
+      n13
+      n14
+      n21
+      n22
+      n23
+      n24
+      n31
+      n32
+      n33
+      n34
+      n41
+      n42
+      n43
+      n44
+      n51
+      n52
+      n53
+      n54
+      n61
+      n62
+      n63
+      n64
+      n71
+      n72
+      n73
+      n74
+      n81
+      n82
+      n83
+      n84
+
+      # The outlines of the squares
+      w101 Nn11,n12,n13,n14,n11
+      w102 Nn21,n22,n23,n24,n21
+      w103 Nn31,n32,n33,n34,n31
+      w104 Nn41,n42,n43,n44,n41
+      w105 Nn51,n52,n53,n54,n51
+      w106 Nn61,n62,n63,n64,n61
+      w107 Nn71,n72,n73,n74,n71
+      w108 Nn81,n82,n83,n84,n81
+
+      # The squares
+      r201 Ttype=multipolygon,name=a1,boundary=test Mw101@outer
+      r202 Ttype=multipolygon,name=a2,boundary=other Mw102@outer
+      r203 Ttype=multipolygon,name=a3,boundary=test Mw103@outer
+      r204 Ttype=multipolygon,name=a4,boundary=test Mw104@outer
+      r205 Ttype=multipolygon,name=a5 Mw105@outer
+      r206 Ttype=multipolygon,name=a6,boundary=other Mw106@outer
+      r207 Ttype=multipolygon,name=a7,boundary=test Mw107@outer
+      r208 Ttype=multipolygon,name=a8,boundary=test Mw108@outer
       """
-    And area generation using areas.osm3s
-    When I run the query with osm3s_query
+    And areas generated with areas.osm3s
+    When osm3s_query runs the query
       """
       [out:json];
       is_in(51.015,7.015);
@@ -143,50 +204,62 @@ Feature: Queries that filter by tags return exactly the matching elements
       out;
       """
     Then the query completes without errors
-    And the JSON output exactly matches the elements
+    And the JSON output exactly matches the elements in this order
       """
-      {"type": "area", "id": 3600000001,
+      {"type": "area", "id": 3600000201,
        "tags": {"type": "multipolygon", "name": "a1", "boundary": "test"}},
-      {"type": "area", "id": 3600000003,
+      {"type": "area", "id": 3600000203,
        "tags": {"type": "multipolygon", "name": "a3", "boundary": "test"}},
-      {"type": "area", "id": 3600000004,
+      {"type": "area", "id": 3600000204,
        "tags": {"type": "multipolygon", "name": "a4", "boundary": "test"}},
-      {"type": "area", "id": 3600000007,
+      {"type": "area", "id": 3600000207,
        "tags": {"type": "multipolygon", "name": "a7", "boundary": "test"}}
       """
 
-  Scenario: A key regular expression filter alone returns matches by quadtile
-    The filter needs a key that starts with "name" and a value that starts with
-    "A" in the same tag. No other tag filter narrows the candidates first. Node
-    4 matches through name:en, although its name does not match. Node 8 matches
-    through name_1. Nodes 3, 7 and 10 have a matching value but the wrong key.
-    Node 2 has the wrong value, and the value of node 9 starts with a lower-case
-    "a". Node 5 has no tags. The "out qt" statement prints elements by quadtile,
-    which is an order by location. It collects the tags separately from a plain
-    "out". All nodes share one position, so the quadtile order is the id order.
+  Scenario: A filter on key and value patterns returns only the matching nodes
+    The query asks for nodes that have a tag with a key that starts with "name"
+    and a value that starts with "A". Both must be true of the same tag. No
+    other tag filter narrows the candidates first.
 
-    Given a base database with the elements
+    These nodes have a matching tag and must be returned:
+    - Nodes 1, 6 and 11 match through the name key.
+    - Node 4 matches through the name:en key, although its name doesn't match.
+    - Node 8 matches through the name_1 key.
+
+    These nodes must not be returned:
+    - Nodes 3, 7 and 10 have a matching value but the wrong key.
+    - Node 2 has a value that starts with "B".
+    - Node 9 has a value that starts with a lower-case "a".
+    - Node 5 has no tags.
+
+    The "out qt" statement prints elements in order of their location instead of
+    their id. It collects the tags separately from a plain "out" statement. All
+    nodes share one position, so they still appear in the order of their ids.
+
+    Given the grid with the bottom left at 51.01 7.01
+      | 1 2 3 4 5 6 7 8 9 10 11 |
+    And a base database with the elements
       """
-      n1 Tname=Alpha x7.01 y51.01
-      n2 Tname=Beta x7.01 y51.01
-      n3 Tref=A1 x7.01 y51.01
-      n4 Tname:en=Apple,name=Zed x7.01 y51.01
-      n5 x7.01 y51.01
-      n6 Tname=Axe,shop=bakery x7.01 y51.01
-      n7 Told_name=Ash x7.01 y51.01
-      n8 Tname_1=Arc x7.01 y51.01
-      n9 Tname=alpha x7.01 y51.01
-      n10 Tshop=Aldi x7.01 y51.01
-      n11 Tname=Ant x7.01 y51.01
+      n1 Tname=Alpha
+      n2 Tname=Beta
+      n3 Tref=A1
+      n4 Tname:en=Apple,name=Zed
+      n5
+      n6 Tname=Axe,shop=bakery
+      n7 Told_name=Ash
+      n8 Tname_1=Arc
+      n9 Tname=alpha
+      n10 Tshop=Aldi
+      n11 Tname=Ant
       """
-    When I run the query with osm3s_query
+    When osm3s_query runs the query
       """
       [out:json];
       node[~"^name"~"^A"](51.0,7.0,51.1,7.02);
       out qt;
       """
     Then the query completes without errors
-    And the JSON output exactly matches the elements
+    And the JSON output exactly matches the elements in this order
       """
       {"type": "node", "id": 1, "lat": 51.01, "lon": 7.01,
        "tags": {"name": "Alpha"}},
@@ -201,42 +274,57 @@ Feature: Queries that filter by tags return exactly the matching elements
       """
 
   Scenario: A negated tag filter on a past date uses the tags held then
-    The query asks for mid-2020, before the tags change in 2021. The negated
-    filter keeps nodes with another state value and nodes without the key. Nodes
-    1, 6 and 9 become closed later and node 8 loses its state later. All four
-    must be returned with their tags from 2020. Nodes 4 and 5 never change and
-    also match. Nodes 2, 3 and 7 are closed in 2020 and must not be returned.
-    Nodes 2 and 7 would match with their current tags.
+    The query asks for benches in June 2020 that are not closed. The filter
+    state!=closed keeps nodes with another state value and nodes without the
+    state key. Some tags change in January 2021. The query must use the tags
+    from 2020 and print them.
 
-    Given a attic database with the elements
+    These nodes are not closed in 2020 and must be returned:
+    - Nodes 1 and 9 are open and become closed in 2021.
+    - Node 4 never has a state.
+    - Node 5 is always open.
+    - Node 6 has no state and becomes closed in 2021.
+    - Node 8 is open and loses its state in 2021.
+
+    These nodes are closed in 2020 and must not be returned:
+    - Node 2 becomes open in 2021.
+    - Node 3 is always closed.
+    - Node 7 loses its state in 2021.
+
+    The query needs the old tags, so the test data uses an attic database. It
+    stores the old versions of the elements.
+
+    Given the grid with the bottom left at 51.01 7.01
+      | 1 2 3 4 5 6 7 8 9 |
+    And an attic database with the elements
       """
-      n1 v1 t2020-01-01T00:00:00Z Tamenity=bench,state=open x7.01 y51.01
-      n2 v1 t2020-01-01T00:00:00Z Tamenity=bench,state=closed x7.01 y51.01
-      n3 v1 t2020-01-01T00:00:00Z Tamenity=bench,state=closed x7.01 y51.01
-      n4 v1 t2020-01-01T00:00:00Z Tamenity=bench x7.01 y51.01
-      n5 v1 t2020-01-01T00:00:00Z Tamenity=bench,state=open x7.01 y51.01
-      n6 v1 t2020-01-01T00:00:00Z Tamenity=bench x7.01 y51.01
-      n7 v1 t2020-01-01T00:00:00Z Tamenity=bench,state=closed x7.01 y51.01
-      n8 v1 t2020-01-01T00:00:00Z Tamenity=bench,state=open x7.01 y51.01
-      n9 v1 t2020-01-01T00:00:00Z Tamenity=bench,state=open x7.01 y51.01
+      n1 v1 t2020-01-01T00:00:00Z Tamenity=bench,state=open
+      n2 v1 t2020-01-01T00:00:00Z Tamenity=bench,state=closed
+      n3 v1 t2020-01-01T00:00:00Z Tamenity=bench,state=closed
+      n4 v1 t2020-01-01T00:00:00Z Tamenity=bench
+      n5 v1 t2020-01-01T00:00:00Z Tamenity=bench,state=open
+      n6 v1 t2020-01-01T00:00:00Z Tamenity=bench
+      n7 v1 t2020-01-01T00:00:00Z Tamenity=bench,state=closed
+      n8 v1 t2020-01-01T00:00:00Z Tamenity=bench,state=open
+      n9 v1 t2020-01-01T00:00:00Z Tamenity=bench,state=open
       """
     And a change with the elements
       """
-      n1 v2 t2021-01-01T00:00:00Z Tamenity=bench,state=closed x7.01 y51.01
-      n2 v2 t2021-01-01T00:00:00Z Tamenity=bench,state=open x7.01 y51.01
-      n6 v2 t2021-01-01T00:00:00Z Tamenity=bench,state=closed x7.01 y51.01
-      n7 v2 t2021-01-01T00:00:00Z Tamenity=bench x7.01 y51.01
-      n8 v2 t2021-01-01T00:00:00Z Tamenity=bench x7.01 y51.01
-      n9 v2 t2021-01-01T00:00:00Z Tamenity=bench,state=closed x7.01 y51.01
+      n1 v2 t2021-01-01T00:00:00Z Tamenity=bench,state=closed
+      n2 v2 t2021-01-01T00:00:00Z Tamenity=bench,state=open
+      n6 v2 t2021-01-01T00:00:00Z Tamenity=bench,state=closed
+      n7 v2 t2021-01-01T00:00:00Z Tamenity=bench
+      n8 v2 t2021-01-01T00:00:00Z Tamenity=bench
+      n9 v2 t2021-01-01T00:00:00Z Tamenity=bench,state=closed
       """
-    When I run the query with osm3s_query
+    When osm3s_query runs the query
       """
       [out:json][date:"2020-06-01T00:00:00Z"];
       node["amenity"="bench"]["state"!="closed"](51.0,7.0,51.1,7.02);
       out;
       """
     Then the query completes without errors
-    And the JSON output exactly matches the elements
+    And the JSON output exactly matches the elements in this order
       """
       {"type": "node", "id": 1, "lat": 51.01, "lon": 7.01,
        "tags": {"amenity": "bench", "state": "open"}},
@@ -252,105 +340,108 @@ Feature: Queries that filter by tags return exactly the matching elements
        "tags": {"amenity": "bench", "state": "open"}}
       """
 
-  Scenario: A delta comparison reports only elements whose value differs
+  Scenario: A comparison of two dates reports only nodes whose name differs
     The adiff setting compares the data at a past date with the current data.
-    The compare statement with "delta" keeps only the elements for which the
-    given value differs, here the name. Nodes 1, 4 and 7 get a new name, and
-    node 8 is created after the date. Nodes 3 and 6 also have a new version, but
-    it only adds a ref tag or moves the node. They must not be reported. Nodes 2
-    and 5 never change.
+    The date is in June 2020, and all changes are from January 2021. The compare
+    statement keeps only the elements for which a given value differs, here the
+    value of the name key. For each of these, the output shows the old and the
+    new state.
+
+    These nodes must be reported:
+    - Nodes 1, 4 and 7 get a new name.
+    - Node 8 is created after the date.
+
+    These nodes must not be reported:
+    - Nodes 2 and 5 never change.
+    - Node 3 has a new version that only adds a ref tag.
+    - Node 6 has a new version that only moves it.
+
+    The query needs the old names, so the test data uses an attic database. It
+    stores the old versions of the elements.
 
     # The order of records and of tags is unspecified. The step compares both
     # in sequence, so this lists records by id and tags in the observed order.
-    Given a attic database with the elements
+    Given the grid using 0.0005 degree spacing with the bottom left at 51.01 7.01
+      |               |   |
+      | 1 2 3 4 5 6 7 |   |
+    And an attic database with the elements
       """
-      n1 v1 t2020-01-01T00:00:00Z c1 i1 utester Tamenity=bench,name=a1 x7.01 y51.01
-      n2 v1 t2020-01-01T00:00:00Z c1 i1 utester Tamenity=bench,name=a2 x7.01 y51.01
-      n3 v1 t2020-01-01T00:00:00Z c1 i1 utester Tamenity=bench,name=a3 x7.01 y51.01
-      n4 v1 t2020-01-01T00:00:00Z c1 i1 utester Tamenity=bench,name=a4 x7.01 y51.01
-      n5 v1 t2020-01-01T00:00:00Z c1 i1 utester Tamenity=bench,name=a5 x7.01 y51.01
-      n6 v1 t2020-01-01T00:00:00Z c1 i1 utester Tamenity=bench,name=a6 x7.01 y51.01
-      n7 v1 t2020-01-01T00:00:00Z c1 i1 utester Tamenity=bench,name=a7 x7.01 y51.01
+      n1 v1 t2020-01-01T00:00:00Z Tamenity=bench,name=old1
+      n2 v1 t2020-01-01T00:00:00Z Tamenity=bench,name=old2
+      n3 v1 t2020-01-01T00:00:00Z Tamenity=bench,name=old3
+      n4 v1 t2020-01-01T00:00:00Z Tamenity=bench,name=old4
+      n5 v1 t2020-01-01T00:00:00Z Tamenity=bench,name=old5
+      n6 v1 t2020-01-01T00:00:00Z Tamenity=bench,name=old6
+      n7 v1 t2020-01-01T00:00:00Z Tamenity=bench,name=old7
       """
+    And the grid using 0.0005 degree spacing with the bottom left at 51.01 7.01
+      |               | 6 |
+      | 1 2 3 4 5 7 8 |   |
     And a change with the elements
       """
-      n1 v2 t2021-01-01T00:00:00Z c2 i1 utester Tamenity=bench,name=b1 x7.01 y51.01
-      n3 v2 t2021-01-01T00:00:00Z c2 i1 utester Tamenity=bench,name=a3,ref=r x7.01 y51.01
-      n4 v2 t2021-01-01T00:00:00Z c2 i1 utester Tamenity=bench,name=b4 x7.01 y51.01
-      n6 v2 t2021-01-01T00:00:00Z c2 i1 utester Tamenity=bench,name=a6 x7.0105 y51.0105
-      n7 v2 t2021-01-01T00:00:00Z c2 i1 utester Tamenity=bench,name=b7 x7.01 y51.01
-      n8 v1 t2021-01-01T00:00:00Z c2 i1 utester Tamenity=bench,name=new x7.01 y51.01
+      n1 v2 t2021-01-01T00:00:00Z Tamenity=bench,name=new1
+      n3 v2 t2021-01-01T00:00:00Z Tamenity=bench,name=old3,ref=r
+      n4 v2 t2021-01-01T00:00:00Z Tamenity=bench,name=new4
+      n6 v2 t2021-01-01T00:00:00Z Tamenity=bench,name=old6
+      n7 v2 t2021-01-01T00:00:00Z Tamenity=bench,name=new7
+      n8 v1 t2021-01-01T00:00:00Z Tamenity=bench,name=new8
       """
-    When I run the query with osm3s_query
+    When osm3s_query runs the query
       """
       [adiff:"2020-06-01T00:00:00Z"];
       node["amenity"="bench"](51.0,7.0,51.1,7.02);
       compare(delta:t["name"]);
-      out meta;
+      out;
       """
     Then the query completes without errors
-    And the XML output exactly matches the elements
+    And the XML output exactly matches the elements in this order
       """
       <action type="modify">
         <old>
-          <node id="1" lat="51.0100000" lon="7.0100000" version="1"
-              timestamp="2020-01-01T00:00:00Z" changeset="1" uid="1"
-              user="tester">
-            <tag k="name" v="a1"/>
+          <node id="1" lat="51.0100000" lon="7.0100000">
+            <tag k="name" v="old1"/>
             <tag k="amenity" v="bench"/>
           </node>
         </old>
         <new>
-          <node id="1" lat="51.0100000" lon="7.0100000" version="2"
-              timestamp="2021-01-01T00:00:00Z" changeset="2" uid="1"
-              user="tester">
+          <node id="1" lat="51.0100000" lon="7.0100000">
             <tag k="amenity" v="bench"/>
-            <tag k="name" v="b1"/>
+            <tag k="name" v="new1"/>
           </node>
         </new>
       </action>
       <action type="modify">
         <old>
-          <node id="4" lat="51.0100000" lon="7.0100000" version="1"
-              timestamp="2020-01-01T00:00:00Z" changeset="1" uid="1"
-              user="tester">
-            <tag k="name" v="a4"/>
+          <node id="4" lat="51.0100000" lon="7.0100000">
+            <tag k="name" v="old4"/>
             <tag k="amenity" v="bench"/>
           </node>
         </old>
         <new>
-          <node id="4" lat="51.0100000" lon="7.0100000" version="2"
-              timestamp="2021-01-01T00:00:00Z" changeset="2" uid="1"
-              user="tester">
+          <node id="4" lat="51.0100000" lon="7.0100000">
             <tag k="amenity" v="bench"/>
-            <tag k="name" v="b4"/>
+            <tag k="name" v="new4"/>
           </node>
         </new>
       </action>
       <action type="modify">
         <old>
-          <node id="7" lat="51.0100000" lon="7.0100000" version="1"
-              timestamp="2020-01-01T00:00:00Z" changeset="1" uid="1"
-              user="tester">
-            <tag k="name" v="a7"/>
+          <node id="7" lat="51.0100000" lon="7.0100000">
+            <tag k="name" v="old7"/>
             <tag k="amenity" v="bench"/>
           </node>
         </old>
         <new>
-          <node id="7" lat="51.0100000" lon="7.0100000" version="2"
-              timestamp="2021-01-01T00:00:00Z" changeset="2" uid="1"
-              user="tester">
+          <node id="7" lat="51.0100000" lon="7.0100000">
             <tag k="amenity" v="bench"/>
-            <tag k="name" v="b7"/>
+            <tag k="name" v="new7"/>
           </node>
         </new>
       </action>
       <action type="create">
-        <node id="8" lat="51.0100000" lon="7.0100000" version="1"
-            timestamp="2021-01-01T00:00:00Z" changeset="2" uid="1"
-            user="tester">
+        <node id="8" lat="51.0100000" lon="7.0100000">
           <tag k="amenity" v="bench"/>
-          <tag k="name" v="new"/>
+          <tag k="name" v="new8"/>
         </node>
       </action>
       """

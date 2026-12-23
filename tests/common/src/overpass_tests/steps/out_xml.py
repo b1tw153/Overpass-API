@@ -88,8 +88,8 @@ def _make_canonical_text(element: ET.Element) -> str:
     return ET.tostring(canonical_element, encoding="unicode")
 
 
-@then("the XML output exactly matches the elements")
-def then_the_xml_output_exactly_matches_the_elements(
+@then("the XML output exactly matches the elements in this order")
+def then_the_xml_output_exactly_matches_the_elements_in_this_order(
     docstring: str, query_result: QueryResult
 ) -> None:
     """Check that the output has the same elements as the docstring.
@@ -124,6 +124,21 @@ def then_the_xml_output_contains_the_elements(
     actual = Counter(map(_make_canonical_text, _extract_actual_elements(query_result)))
     unmatched = "\n".join((expected - actual).elements())
     assert not unmatched, f"These expected elements are unmatched:\n{unmatched}"
+
+
+@then("the XML output contains no elements")
+def then_the_xml_output_contains_no_elements(query_result: QueryResult) -> None:
+    """Check that the output is an XML document without elements.
+
+    The note and meta elements of the response envelope don't count.
+
+    Fails the test for malformed XML, including empty output. This step
+    doesn't check whether the query completed.
+    """
+    root = _extract_actual_elements(query_result)
+    assert len(root) == 0, (
+        f"The output contains elements:\n{_make_canonical_text(root)}"
+    )
 
 
 @then(

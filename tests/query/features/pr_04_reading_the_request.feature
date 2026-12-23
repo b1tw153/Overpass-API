@@ -1,50 +1,58 @@
 Feature: Reading the query from standard input
-  The osm3s_query program reads the query text from standard input. Earlier it
-  read line by line and added a newline to the end of the text. The pull
-  request makes it keep the text exactly as sent.
+  The osm3s_query program reads the text of a query from standard input. It
+  must pass the text to the parser exactly as sent.
 
-  This matters in two cases. An empty request used to turn into a single
-  newline, so the error message described an empty request as containing "only
-  whitespace". A request without a final newline now reaches the parser without
-  one, which must not cause an error.
+  Before the pull request, the program read the text line by line and added a
+  newline at the end. This matters in two cases:
+  - An empty request turned into a single newline. The error message then said
+    that the request contained "only whitespace" instead of being empty.
+  - A request without a final newline now reaches the parser without one. This
+    must not cause an error.
 
   The first scenario shows a bug fix. The second guards against a regression.
   Reference: https://github.com/fossgis/Overpass-API/pull/4
 
   Background:
-    Given a base database with the elements
+    Given the grid using 0.001 degree spacing with the bottom left at 51.001 7.001
+      | 1 | 2 | 3 |
+    And a base database with the elements
       """
-      n1 x7.001 y51.001 Tamenity=bench
-      n2 x7.002 y51.002 Tamenity=bench
-      n3 x7.003 y51.003 Tamenity=waste_basket
+      n1 Tamenity=bench
+      n2 Tamenity=bench
+      n3 Tamenity=waste_basket
       """
 
   Scenario: An empty request is reported as empty
-    Bug fix. The request has zero bytes. Before the fix, the error was "Your
-    input contains only whitespace."
+    Bug fix. The request has no characters at all. Before the fix, the error was
+    "Your input contains only whitespace."
 
-    When I run the query with osm3s_query
+    When osm3s_query runs the query
       """
       """
     Then the query fails with the errors
       """
       encoding error: Your input is empty.
       """
-    And the CSV output is empty
+    And the query output is empty
 
-  Scenario: A final line comment without a newline is harmless
-    Regression guard. A line comment normally ends at a newline. Here the
-    request ends inside the comment without a newline, because pytest-bdd
-    drops the newline before the end of the docstring, and the parser must
-    accept that. Node 3 is not a bench, so the query must not return it.
+  Scenario: A request can end inside a line comment
+    Regression guard. A line comment starts with "//" and normally ends at a
+    newline. This request ends inside the comment, without a newline. The parser
+    must accept that and run the query.
 
-    When I run the query with osm3s_query
+    The query asks for all benches. Nodes 1 and 2 are benches and must be
+    returned. Node 3 is a waste basket and must not be returned.
+
+    # The request has no final newline because pytest-bdd drops the newline
+    # before the closing quotes.
+    When osm3s_query runs the query
       """
       [out:json];
-      node[amenity=bench];out; // benches
+      node[amenity=bench];
+      out; // benches
       """
     Then the query completes without errors
-    And the JSON output exactly matches the elements
+    And the JSON output exactly matches the elements in this order
       """
       {
         "type": "node",
@@ -56,7 +64,7 @@ Feature: Reading the query from standard input
       {
         "type": "node",
         "id": 2,
-        "lat": 51.002,
+        "lat": 51.001,
         "lon": 7.002,
         "tags": {"amenity": "bench"}
       }

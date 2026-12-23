@@ -11,20 +11,26 @@ Feature: Coordinate text in query output
   All scenarios guard against a regression. The CSV and XML scenarios compare
   coordinates as text. The JSON scenarios compare them as numbers because that's
   how the standard JSON library handles them, so they detect a wrong value but
-  not a missing trailing zero. Reference:
-  https://github.com/fossgis/Overpass-API/pull/26
+  not a missing trailing zero.
+  Reference: https://github.com/fossgis/Overpass-API/pull/26
 
-  # Nodes 1, 6, 11, 12 and 13 have values just below zero, such as -0.0000001.
-  # The digits before the decimal point are zero, so only the sign shows that
-  # the value is negative.
-  # Node 2 is at zero. Nodes 3 and 14 have values just above zero.
-  # Nodes 4 and 5 are at the smallest and largest valid coordinates. Nodes 9,
-  # 21 and 22 are one or two units of the last decimal away from them.
-  # Node 7 has a zero right after the decimal point in -9.05.
-  # Node 8 has the longitude 99.9999999, which must not be rounded to 100.
-  # Node 99 and way 299 are never selected and must not be returned.
+  Scenario: CSV output writes coordinates with seven decimals
+    The query prints the type, id, latitude and longitude of nine nodes and a
+    way. The "out center" statement prints the center of the way, which is the
+    middle of its bounding box.
 
-  Background:
+    Each element has a value where an error would show:
+    - Nodes 1 and 6 have a value just below zero, -0.0000001. The digits before
+      the decimal point are zero, so only the sign shows that it is negative.
+    - Node 2 is at zero.
+    - Node 3 has a value just above zero.
+    - Nodes 4 and 5 are at the smallest and largest valid coordinates.
+    - Node 7 has a zero right after the decimal point in -9.05.
+    - Node 8 has the longitude 99.9999999, which must not be rounded to 100.
+    - Node 9 is 0.0000001 degree away from the largest valid coordinates.
+    - Way 201 has a center that the server computes. Its latitude is just below
+      zero.
+
     Given a base database with the elements
       """
       n1 x-0.0000001 y-0.5000000
@@ -36,57 +42,95 @@ Feature: Coordinate text in query output
       n7 x-9.0500000 y45.5000000
       n8 x99.9999999 y10.0000000
       n9 x179.9999999 y89.9999999
+
+      # Nodes of way 201, near zero
       n11 x-0.4000000 y-0.0000003
       n12 x0.0000000 y-0.0000001
       n13 x0.0000000 y-0.0000003
-      n14 x-1.0000000 y0.0000001
-      n21 x179.9999998 y89.9999998
-      n22 x-179.9999998 y-89.9999998
-      n99 x1.2345678 y1.2345678
+
       w201 Nn11,n12,n13
-      w202 Nn21,n5
-      w203 Nn4,n22
-      w299 Nn99,n2
-      r301 Mn14@a,w201@b
       """
-
-  Scenario: CSV writes node and way center coordinates with seven decimals
-    The nodes test the stored values. The center of way 201 is a computed
-    value, the middle of its bounding box. Its latitude is just below zero.
-
-    When I run the query with osm3s_query
+    When osm3s_query runs the query
       """
-      [out:csv(::type,::id,::lat,::lon;false)];
-      (node(id:1,2,3,4,5,6,7,8,9); way(201););
+      [out:csv(::type,::id,::lat,::lon)];
+      (
+        node(id:1,2,3,4,5,6,7,8,9);
+        way(201);
+      );
       out center;
       """
     Then the query completes without errors
-    And the CSV output exactly matches the rows
-      | node | 1   | -0.5000000  | -0.0000001   |
-      | node | 2   | 0.0000000   | 0.0000000    |
-      | node | 3   | 0.0000001   | -0.9999999   |
-      | node | 4   | -90.0000000 | -180.0000000 |
-      | node | 5   | 90.0000000  | 180.0000000  |
-      | node | 6   | -0.0000001  | 100.0000000  |
-      | node | 7   | 45.5000000  | -9.0500000   |
-      | node | 8   | 10.0000000  | 99.9999999   |
-      | node | 9   | 89.9999999  | 179.9999999  |
-      | way  | 201 | -0.0000002  | -0.2000000   |
+    And the CSV output exactly matches the rows in this order
+      | @type | @id | @lat        | @lon         |
+      | node  | 1   | -0.5000000  | -0.0000001   |
+      | node  | 2   | 0.0000000   | 0.0000000    |
+      | node  | 3   | 0.0000001   | -0.9999999   |
+      | node  | 4   | -90.0000000 | -180.0000000 |
+      | node  | 5   | 90.0000000  | 180.0000000  |
+      | node  | 6   | -0.0000001  | 100.0000000  |
+      | node  | 7   | 45.5000000  | -9.0500000   |
+      | node  | 8   | 10.0000000  | 99.9999999   |
+      | node  | 9   | 89.9999999  | 179.9999999  |
+      | way   | 201 | -0.0000002  | -0.2000000   |
 
   Scenario: XML geometry writes all coordinates with seven decimals
     The "out geom" statement writes coordinates in several places. These are
     nodes, the nodes of ways, bounds and the members of relations. Each place
-    must use the same format. Way 201 is near zero, and ways 202 and 203 are at
-    the coordinate limits.
+    must use the same format.
 
-    When I run the query with osm3s_query
+    Each element has a value where an error would show:
+    - Nodes 1 and 6 have a value just below zero, -0.0000001. The digits before
+      the decimal point are zero, so only the sign shows that it is negative.
+    - Node 2 is at zero.
+    - Node 3 has a value just above zero.
+    - Nodes 4 and 5 are at the smallest and largest valid coordinates.
+    - Node 7 has a zero right after the decimal point in -9.05.
+    - Node 8 has the longitude 99.9999999, which must not be rounded to 100.
+    - Node 9 is 0.0000001 degree away from the largest valid coordinates.
+    - Way 201 is near zero.
+    - Ways 202 and 203 are at the largest and smallest valid coordinates.
+    - Relation 301 contains node 14, just above zero, and way 201.
+
+    Given a base database with the elements
+      """
+      n1 x-0.0000001 y-0.5000000
+      n2 x0.0000000 y0.0000000
+      n3 x-0.9999999 y0.0000001
+      n4 x-180.0000000 y-90.0000000
+      n5 x180.0000000 y90.0000000
+      n6 x100.0000000 y-0.0000001
+      n7 x-9.0500000 y45.5000000
+      n8 x99.9999999 y10.0000000
+      n9 x179.9999999 y89.9999999
+
+      # Nodes of way 201, near zero
+      n11 x-0.4000000 y-0.0000003
+      n12 x0.0000000 y-0.0000001
+      n13 x0.0000000 y-0.0000003
+      # Member of relation 301
+      n14 x-1.0000000 y0.0000001
+      # Nodes of ways 202 and 203, next to nodes 5 and 4
+      n21 x179.9999998 y89.9999998
+      n22 x-179.9999998 y-89.9999998
+
+      w201 Nn11,n12,n13
+      w202 Nn21,n5
+      w203 Nn4,n22
+
+      r301 Mn14@a,w201@b
+      """
+    When osm3s_query runs the query
       """
       [out:xml];
-      (node(id:1,2,3,4,5,6,7,8,9); way(id:201,202,203); rel(301););
+      (
+        node(id:1,2,3,4,5,6,7,8,9);
+        way(id:201,202,203);
+        rel(301);
+      );
       out geom;
       """
     Then the query completes without errors
-    And the XML output exactly matches the elements
+    And the XML output exactly matches the elements in this order
       """
       <node id="1" lat="-0.5000000" lon="-0.0000001"/>
       <node id="2" lat="0.0000000" lon="0.0000000"/>
@@ -130,17 +174,63 @@ Feature: Coordinate text in query output
       """
 
   Scenario: JSON geometry keeps the values of all coordinates
-    This is the same query as for XML. JSON output has its own code for each
-    place that writes coordinates.
+    The "out geom" statement writes coordinates in several places. These are
+    nodes, the nodes of ways, bounds and the members of relations. JSON output
+    has its own code for each of these places. None of them may change a value.
 
-    When I run the query with osm3s_query
+    Each element has a value where an error would show:
+    - Nodes 1 and 6 have a value just below zero, -0.0000001. The digits before
+      the decimal point are zero, so only the sign shows that it is negative.
+    - Node 2 is at zero.
+    - Node 3 has a value just above zero.
+    - Nodes 4 and 5 are at the smallest and largest valid coordinates.
+    - Node 7 has a zero right after the decimal point in -9.05.
+    - Node 8 has the longitude 99.9999999, which must not be rounded to 100.
+    - Node 9 is 0.0000001 degree away from the largest valid coordinates.
+    - Way 201 is near zero.
+    - Ways 202 and 203 are at the largest and smallest valid coordinates.
+    - Relation 301 contains node 14, just above zero, and way 201.
+
+    Given a base database with the elements
+      """
+      n1 x-0.0000001 y-0.5000000
+      n2 x0.0000000 y0.0000000
+      n3 x-0.9999999 y0.0000001
+      n4 x-180.0000000 y-90.0000000
+      n5 x180.0000000 y90.0000000
+      n6 x100.0000000 y-0.0000001
+      n7 x-9.0500000 y45.5000000
+      n8 x99.9999999 y10.0000000
+      n9 x179.9999999 y89.9999999
+
+      # Nodes of way 201, near zero
+      n11 x-0.4000000 y-0.0000003
+      n12 x0.0000000 y-0.0000001
+      n13 x0.0000000 y-0.0000003
+      # Member of relation 301
+      n14 x-1.0000000 y0.0000001
+      # Nodes of ways 202 and 203, next to nodes 5 and 4
+      n21 x179.9999998 y89.9999998
+      n22 x-179.9999998 y-89.9999998
+
+      w201 Nn11,n12,n13
+      w202 Nn21,n5
+      w203 Nn4,n22
+
+      r301 Mn14@a,w201@b
+      """
+    When osm3s_query runs the query
       """
       [out:json];
-      (node(id:1,2,3,4,5,6,7,8,9); way(id:201,202,203); rel(301););
+      (
+        node(id:1,2,3,4,5,6,7,8,9);
+        way(id:201,202,203);
+        rel(301);
+      );
       out geom;
       """
     Then the query completes without errors
-    And the JSON output exactly matches the elements
+    And the JSON output exactly matches the elements in this order
       """
       {"type": "node", "id": 1, "lat": -0.5000000, "lon": -0.0000001},
       {"type": "node", "id": 2, "lat": 0.0000000, "lon": 0.0000000},
@@ -183,20 +273,51 @@ Feature: Coordinate text in query output
       """
 
   Scenario: Centers and bounds keep seven decimals at the coordinate limits
-    The "out center" and "out bb" statements write centers and bounding boxes
-    without the full geometry. The centers of ways 202 and 203 are 0.0000001
-    degree away from the limits and must not be rounded to them. The centers of
-    way 201 and relation 301 have a latitude just below zero.
+    The query prints each element twice. The "out center" statement writes the
+    centers, and then the "out bb" statement writes the bounding boxes. A center
+    is the middle of the bounding box.
 
-    When I run the query with osm3s_query
+    Each element has a value where an error would show:
+    - Ways 202 and 203 are at the largest and smallest valid coordinates. Their
+      centers are 0.0000001 degree away from these limits and must not be
+      rounded to them.
+    - Way 201 and relation 301 have a center with a latitude just below zero. It
+      must keep its minus sign.
+
+    Given a base database with the elements
+      """
+      # The smallest and largest valid coordinates
+      n4 x-180.0000000 y-90.0000000
+      n5 x180.0000000 y90.0000000
+
+      # Nodes of way 201, near zero
+      n11 x-0.4000000 y-0.0000003
+      n12 x0.0000000 y-0.0000001
+      n13 x0.0000000 y-0.0000003
+      # Member of relation 301
+      n14 x-1.0000000 y0.0000001
+      # Nodes of ways 202 and 203, next to nodes 5 and 4
+      n21 x179.9999998 y89.9999998
+      n22 x-179.9999998 y-89.9999998
+
+      w201 Nn11,n12,n13
+      w202 Nn21,n5
+      w203 Nn4,n22
+
+      r301 Mn14@a,w201@b
+      """
+    When osm3s_query runs the query
       """
       [out:xml];
-      (way(id:201,202,203); rel(301);)->.a;
+      (
+        way(id:201,202,203);
+        rel(301);
+      )->.a;
       .a out center;
       .a out bb;
       """
     Then the query completes without errors
-    And the XML output exactly matches the elements
+    And the XML output exactly matches the elements in this order
       """
       <way id="201">
         <center lat="-0.0000002" lon="-0.2000000"/>
@@ -238,13 +359,23 @@ Feature: Coordinate text in query output
       </relation>
       """
 
-  Scenario: A derived line geometry and its center keep their values
-    The convert statement creates a new element, here with the geometry of way
-    201. JSON output writes such geometry in GeoJSON form, with the longitude
-    before the latitude. The first output is the line, and the second is its
-    center.
+  Scenario: A new element made from a way keeps the coordinates of the way
+    The convert statement creates a new element. Here, the element has the type
+    "seg" and the geometry of way 201. The query prints it twice. The first
+    output is the line, and the second is the center of the line.
 
-    When I run the query with osm3s_query
+    JSON output writes such geometry in GeoJSON form, with the longitude before
+    the latitude. All latitudes are just below zero and must keep their minus
+    sign.
+
+    Given a base database with the elements
+      """
+      n11 x-0.4000000 y-0.0000003
+      n12 x0.0000000 y-0.0000001
+      n13 x0.0000000 y-0.0000003
+      w201 Nn11,n12,n13
+      """
+    When osm3s_query runs the query
       """
       [out:json];
       way(201);
@@ -253,7 +384,7 @@ Feature: Coordinate text in query output
       out center;
       """
     Then the query completes without errors
-    And the JSON output exactly matches the elements
+    And the JSON output exactly matches the elements in this order
       """
       {"type": "seg", "id": 1,
        "geometry": {"type": "LineString",

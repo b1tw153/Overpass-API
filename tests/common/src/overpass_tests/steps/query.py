@@ -9,8 +9,8 @@ from overpass_tests.steps import QueryResult
 from overpass_tests.wrappers.osm3s_query import Verbosity, osm3s_query
 
 
-@when("I run the query with osm3s_query", target_fixture="query_result")
-def when_i_run_the_query_with_osm3s_query(
+@when("osm3s_query runs the query", target_fixture="query_result")
+def when_osm3s_query_runs_the_query(
     docstring: str, database: Database, overpass_bin_dir: Path
 ) -> QueryResult:
     """Run the query in the docstring against the database.

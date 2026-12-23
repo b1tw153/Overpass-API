@@ -19,12 +19,10 @@ NO_AREAS_VERSION = "init"
 
 
 @given(
-    parsers.re(
-        r"area generation using (?P<rules_file>areas\.osm3s|areas_delta\.osm3s)"
-    ),
+    parsers.re(r"areas generated with (?P<rules_file>areas\.osm3s|areas_delta\.osm3s)"),
     target_fixture="database",
 )
-def given_area_generation(
+def given_areas_generated_with_rules(
     rules_file: str, database: Database, overpass_bin_dir: Path
 ) -> Database:
     """Run a stock rules file against the database.

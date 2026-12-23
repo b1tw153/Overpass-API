@@ -214,7 +214,12 @@ def _format_base_version(latest: datetime | None) -> str:
 
 
 @given(
-    parsers.re(r"a (?P<mode>base|meta|attic) database with the elements"),
+    parsers.re(r"a (?P<mode>base|meta) database with the elements"),
+    converters={"mode": DatabaseMode},
+    target_fixture="database",
+)
+@given(
+    parsers.re(r"an (?P<mode>attic) database with the elements"),
     converters={"mode": DatabaseMode},
     target_fixture="database",
 )

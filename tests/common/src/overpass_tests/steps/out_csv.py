@@ -30,6 +30,7 @@ from pytest_bdd import parsers, then
 
 from overpass_tests.steps import QueryResult
 from overpass_tests.steps.opl_escapes import decode_opl_escapes
+from overpass_tests.steps.outcome import query_failed
 
 DEFAULT_SEPARATOR = "\t"
 
@@ -74,10 +75,10 @@ def _parse_actual_rows(result: QueryResult, separator: str) -> list[list[str]]:
     parsers.re(
         r"the CSV output"
         r'(?: separated by "(?P<separator>.*)")?'
-        r" exactly matches the rows"
+        r" exactly matches the rows in this order"
     )
 )
-def then_the_csv_output_exactly_matches_the_rows(
+def then_the_csv_output_exactly_matches_the_rows_in_this_order(
     datatable: list[list[str]], separator: str | None, query_result: QueryResult
 ) -> None:
     """Check that the output has the same rows as the table.
@@ -144,7 +145,11 @@ def then_the_csv_output_contains_the_rows(
 def then_the_csv_output_is_empty(query_result: QueryResult) -> None:
     """Check that the output has no rows, not even a header row.
 
-    A failed query can also have empty output. This step doesn't
-    distinguish a failed query from a query that returns nothing.
+    Fails the test for a query that failed, because it can have empty
+    output in any format. Fails the test for a completed query with XML
+    or JSON output, because that output is never empty.
     """
+    assert not query_failed(query_result), (
+        f"The query failed, so it has no CSV output to check.\n{query_result}"
+    )
     assert query_result.body == ""

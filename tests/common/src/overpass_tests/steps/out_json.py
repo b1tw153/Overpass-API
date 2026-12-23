@@ -79,8 +79,8 @@ def _make_canonical_text(value: Any) -> str:
     return json.dumps(value, ensure_ascii=False, indent=2, sort_keys=True)
 
 
-@then("the JSON output exactly matches the elements")
-def then_the_json_output_exactly_matches_the_elements(
+@then("the JSON output exactly matches the elements in this order")
+def then_the_json_output_exactly_matches_the_elements_in_this_order(
     docstring: str, query_result: QueryResult
 ) -> None:
     """Check that the output has the same elements as the docstring.
@@ -115,6 +115,19 @@ def then_the_json_output_contains_the_elements(
     actual = Counter(map(_make_canonical_text, _extract_actual_elements(query_result)))
     unmatched = "\n".join((expected - actual).elements())
     assert not unmatched, f"These expected elements are unmatched:\n{unmatched}"
+
+
+@then("the JSON output contains no elements")
+def then_the_json_output_contains_no_elements(query_result: QueryResult) -> None:
+    """Check that the output is a JSON document without elements.
+
+    Fails the test for malformed JSON, including empty output. This step
+    doesn't check whether the query completed.
+    """
+    elements = _extract_actual_elements(query_result)
+    assert not elements, (
+        f"The output contains elements:\n{_make_canonical_text(elements)}"
+    )
 
 
 @then(

@@ -1,8 +1,11 @@
 Feature: Nesting limit of statement blocks
-  The parser limits how deeply statements can nest. The limit is 1023 levels.
-  The levels that a block uses depend on its type:
-  - A union block "( ... );" uses two. A statement can be inside 511 of them.
-  - An if block "if (...) { ... }" uses one. A statement can be inside 1023.
+  A block is a statement that contains other statements. The parser limits how
+  deeply blocks can nest. The limit is 1023 levels. The levels that a block uses
+  depend on its type:
+  - A union block "( ... );" combines the results of the statements in it. It
+    uses two levels, so a statement can be inside 511 unions.
+  - An if block "if (...) { ... }" runs the statements in it if its condition is
+    true. It uses one level, so a statement can be inside 1023 if blocks.
 
   A query that nests too deeply must report a parse error, return no elements
   and end. Before the pull request, the parser never got past the statement
@@ -15,19 +18,26 @@ Feature: Nesting limit of statement blocks
   ones over the limit show the bug fix.
   Reference: https://github.com/fossgis/Overpass-API/pull/5
 
+  Every query has the same structure. The opening brackets of all the blocks
+  come first. The innermost statement "node(1);" is in the middle, on a line of
+  its own. The closing brackets follow, and "out;" prints the result.
+
   Background:
-    Given a base database with the elements
+    Given the grid
+      | 1 | 2 |
+    And a base database with the elements
       """
-      n1 x0.0 y0.0 Tname=target
-      n2 x0.001 y0.001 Ttourism=camp_site,name=other
+      n1 Tname=target
+      n2 Tname=other
       """
 
-  Scenario: 511 nested unions return the innermost result
+  Scenario: A statement inside 511 nested unions returns its result
     Regression guard. This is the deepest nesting of unions that the parser
-    accepts. The result of the innermost statement must pass through all the
-    unions. Node 2 is never selected.
+    accepts. The innermost statement selects node 1. Its result must pass
+    through all the unions. No statement selects node 2, so it must not be
+    returned.
 
-    When I run the query with osm3s_query
+    When osm3s_query runs the query
       """
       [out:xml];
       ((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((
@@ -58,19 +68,23 @@ Feature: Nesting limit of statement blocks
       out;
       """
     Then the query completes without errors
-    And the XML output exactly matches the elements
+    And the XML output exactly matches the elements in this order
       """
       <node id="1" lat="0.0000000" lon="0.0000000">
         <tag k="name" v="target"/>
       </node>
       """
 
-  Scenario: 512 nested unions are rejected
-    Bug fix. One more union puts the innermost statement over the limit. Before
-    the fix, this query never ended. The errors after the nesting errors are
-    follow-up errors, because the parser stops in the middle of the query.
+  Scenario: A query with 512 nested unions is rejected
+    Bug fix. This query has one union more than the parser accepts. That puts
+    the innermost statement over the limit. Before the fix, this query never
+    ended.
 
-    When I run the query with osm3s_query
+    The parser stops in the middle of the query and can't make sense of the
+    rest. It therefore reports other errors after the nesting errors. The query
+    must return no output at all.
+
+    When osm3s_query runs the query
       """
       [out:xml];
       ((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((
@@ -109,14 +123,15 @@ Feature: Nesting limit of statement blocks
       line *: parse error: Unknown type ")"
       line *: parse error: An empty query is not allowed
       """
-    And the CSV output is empty
+    And the query output is empty
 
-  Scenario: 1023 nested if blocks return the innermost result
+  Scenario: A statement inside 1023 nested if blocks returns its result
     Regression guard. This is the deepest nesting of if blocks that the parser
-    accepts. All conditions are true, so the innermost statement must run and
-    its result must be available after the blocks. Node 2 is never selected.
+    accepts. Every condition is "1", which is always true. The innermost
+    statement must therefore run and select node 1. Its result must be available
+    after the blocks. No statement selects node 2, so it must not be returned.
 
-    When I run the query with osm3s_query
+    When osm3s_query runs the query
       """
       [out:xml];
       if(1){if(1){if(1){if(1){if(1){if(1){if(1){if(1){if(1){if(1){if(1){if(1){
@@ -224,19 +239,23 @@ Feature: Nesting limit of statement blocks
       out;
       """
     Then the query completes without errors
-    And the XML output exactly matches the elements
+    And the XML output exactly matches the elements in this order
       """
       <node id="1" lat="0.0000000" lon="0.0000000">
         <tag k="name" v="target"/>
       </node>
       """
 
-  Scenario: 1024 nested if blocks are rejected
-    Bug fix. One more if block puts the innermost statement over the limit.
-    Before the fix, this query never ended. The errors after the nesting errors
-    are follow-up errors, because the parser stops in the middle of the query.
+  Scenario: A query with 1024 nested if blocks is rejected
+    Bug fix. This query has one if block more than the parser accepts. That puts
+    the innermost statement over the limit. Before the fix, this query never
+    ended.
 
-    When I run the query with osm3s_query
+    The parser stops in the middle of the query and can't make sense of the
+    rest. It therefore reports other errors after the nesting errors. The query
+    must return no output at all.
+
+    When osm3s_query runs the query
       """
       [out:xml];
       if(1){if(1){if(1){if(1){if(1){if(1){if(1){if(1){if(1){if(1){if(1){if(1){
@@ -354,4 +373,4 @@ Feature: Nesting limit of statement blocks
       line *: parse error: An empty query is not allowed
       line *: parse error: ';' expected - 'out' found.
       """
-    And the CSV output is empty
+    And the query output is empty

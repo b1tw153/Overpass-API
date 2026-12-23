@@ -1,5 +1,5 @@
-"""Steps that check whether a query completes, which errors it reports
-and its exit status.
+"""Steps that check whether a query completes, which errors it reports,
+its exit status and whether it writes any output.
 
 A query can report errors and still complete. It fails when it reports a
 fatal error or when the executable exits with a nonzero status. Every
@@ -84,6 +84,15 @@ def _extract_fatal_errors(errors: str) -> str:
     return NON_FATAL_ERRORS.sub("", errors).strip()
 
 
+def query_failed(result: QueryResult) -> bool:
+    """Return whether the query failed instead of completing.
+
+    A query that reports only non-fatal errors completes.
+    """
+    fatal_errors = _extract_fatal_errors(_extract_actual_errors(result))
+    return result.returncode != 0 or fatal_errors != ""
+
+
 @then("the query completes without errors")
 def then_the_query_completes_without_errors(query_result: QueryResult) -> None:
     """Check that the query completed and reported no errors."""
@@ -119,8 +128,9 @@ def then_the_query_fails_with_the_errors(
     errors = _extract_actual_errors(query_result)
     _check_errors(docstring, errors)
 
-    failed = query_result.returncode != 0 or _extract_fatal_errors(errors)
-    assert failed, "The query completed. All of its errors are non-fatal."
+    assert query_failed(query_result), (
+        "The query completed. All of its errors are non-fatal."
+    )
 
 
 @then(parsers.parse("the query exit status is {status:d}"))
@@ -132,3 +142,14 @@ def then_the_query_exit_status_is(status: int, query_result: QueryResult) -> Non
     whether the query completed.
     """
     assert query_result.returncode == status
+
+
+@then("the query output is empty")
+def then_the_query_output_is_empty(query_result: QueryResult) -> None:
+    """Check that the query wrote no output at all, in any format.
+
+    XML and JSON output without elements isn't empty, because it still
+    has the response envelope. This step doesn't check whether the query
+    completed.
+    """
+    assert query_result.body == ""
