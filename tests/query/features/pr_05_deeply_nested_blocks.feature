@@ -84,7 +84,7 @@ Feature: Nesting limit of statement blocks
     rest. It therefore reports other errors after the nesting errors. The query
     must return no output at all.
 
-    When osm3s_query runs the query
+    When osm3s_query runs the query for at most 10 seconds
       """
       [out:xml];
       ((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((
@@ -255,7 +255,7 @@ Feature: Nesting limit of statement blocks
     rest. It therefore reports other errors after the nesting errors. The query
     must return no output at all.
 
-    When osm3s_query runs the query
+    When osm3s_query runs the query for at most 10 seconds
       """
       [out:xml];
       if(1){if(1){if(1){if(1){if(1){if(1){if(1){if(1){if(1){if(1){if(1){if(1){
