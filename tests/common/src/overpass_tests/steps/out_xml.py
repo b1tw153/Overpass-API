@@ -55,6 +55,9 @@ def _extract_actual_elements(result: QueryResult) -> ET.Element:
     """
     root = _parse_actual_document(result)
     root.attrib.clear()
+    # TODO: Skip the remark elements without attributes when we support
+    # the interpreter. They hold errors. A remark element with an ID is
+    # a derived element.
     root[:] = [child for child in root if child.tag not in ENVELOPE_ELEMENTS]
     return root
 

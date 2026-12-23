@@ -23,41 +23,15 @@ matches the value x"y. Correct output is "x""y".
 
 import csv
 import io
-import re
 from collections import Counter
 
 import pytest
 from pytest_bdd import parsers, then
 
 from overpass_tests.steps import QueryResult
+from overpass_tests.steps.opl_escapes import decode_opl_escapes
 
 DEFAULT_SEPARATOR = "\t"
-OPL_ESCAPE = re.compile(r"%(?P<code_point>[0-9a-fA-F]{0,7})%")
-
-
-def _parse_opl_escape(escape: re.Match[str]) -> str:
-    """Return the character that the escape stands for.
-
-    Raises ValueError for an invalid code point.
-    """
-    # Osmium reads an escape without a code point or with a zero as a
-    # percent sign.
-    code_point = int(escape["code_point"] or "0", base=16)
-    return chr(code_point) if code_point else "%"
-
-
-def _parse_expected_cell(cell: str) -> str:
-    """Return the value of the table cell with its escapes replaced.
-
-    Raises ValueError for a percent sign that isn't part of an escape
-    and for an escape with an invalid code point.
-    """
-    if "%" in OPL_ESCAPE.sub("", cell):
-        raise ValueError(
-            f"The table cell {cell!r} has a percent sign that isn't part of "
-            "an escape. Write a percent sign as %25%."
-        )
-    return OPL_ESCAPE.sub(_parse_opl_escape, cell)
 
 
 def _parse_expected_rows(datatable: list[list[str]]) -> list[list[str]]:
@@ -65,7 +39,7 @@ def _parse_expected_rows(datatable: list[list[str]]) -> list[list[str]]:
 
     Raises ValueError for a malformed escape.
     """
-    return [[_parse_expected_cell(cell) for cell in row] for row in datatable]
+    return [[decode_opl_escapes(cell) for cell in row] for row in datatable]
 
 
 def _parse_actual_rows(result: QueryResult, separator: str) -> list[list[str]]:
