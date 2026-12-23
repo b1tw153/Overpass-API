@@ -22,6 +22,8 @@ def when_i_run_the_query_with_osm3s_query(
 
     Returns a QueryResult object with results from osm3s_query.
     """
+    # TODO: Set a timeout so a query that never ends fails its scenario
+    # instead of blocking the test run.
     result = osm3s_query(
         overpass_bin_dir,
         database.directory,

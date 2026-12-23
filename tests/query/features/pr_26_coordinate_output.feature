@@ -9,9 +9,10 @@ Feature: Coordinate text in query output
   would show.
 
   All scenarios guard against a regression. The CSV and XML scenarios compare
-  coordinates as text. The JSON scenarios compare them as numbers, so they
-  detect a wrong value but not a missing trailing zero.
-  Reference: https://github.com/fossgis/Overpass-API/pull/26
+  coordinates as text. The JSON scenarios compare them as numbers because that's
+  how the standard JSON library handles them, so they detect a wrong value but
+  not a missing trailing zero. Reference:
+  https://github.com/fossgis/Overpass-API/pull/26
 
   # Nodes 1, 6, 11, 12 and 13 have values just below zero, such as -0.0000001.
   # The digits before the decimal point are zero, so only the sign shows that

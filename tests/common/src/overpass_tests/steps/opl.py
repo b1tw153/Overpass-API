@@ -243,6 +243,9 @@ def given_a_database_with_the_elements(
     if not docstring.strip():
         raise ValueError("The step needs OPL elements in its docstring.")
 
+    # TODO: Reject elements that aren't in node, way, relation order.
+    # The update_database executable drops a node after a way or
+    # relation and a way after a relation. It still exits with status 0.
     opl = _add_node_coordinates(docstring, node_grid)
     osm_xml_path = tmp_path / "elements.osm"
     _write_osm_file(opl, osm_xml_path)

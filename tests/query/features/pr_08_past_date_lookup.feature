@@ -368,14 +368,14 @@ Feature: Queries at a past date return the data as of that date
     - Relation 320 has relation 310 as its only member, so it is a grandparent.
 
     Way 3001 is not part of the test. It is in the data because the server
-    reports a missing file for this query if the database has no history of any
-    way.
+    reports a missing file for this query if the database has never had a way.
 
     Given a attic database with the elements
       """
       n3001 v1 t2020-01-01T00:00:00Z x7.5 y50.5
       n3002 v1 t2020-01-01T00:00:00Z x8.0 y51.0
       n3003 v1 t2020-01-01T00:00:00Z x8.5 y51.5
+      w3001 v1 t2020-01-01T00:00:00Z Nn3001,n3002
       r301 v1 t2020-01-01T00:00:00Z Mn3001@
       r302 v1 t2020-01-01T00:00:00Z Mn3002@
       r310 v1 t2020-01-01T00:00:00Z Mr301@
@@ -386,11 +386,9 @@ Feature: Queries at a past date return the data as of that date
       r315 v1 t2020-01-01T00:00:00Z Mr301@
       r316 v1 t2020-01-01T00:00:00Z Mr302@
       r320 v1 t2020-01-01T00:00:00Z Mr310@
-      w3001 v1 t2020-01-01T00:00:00Z Nn3001,n3002
       """
     And a change with the elements
       """
-      w3001 v2 dD t2021-01-01T00:00:00Z
       r312 v2 t2021-01-01T00:00:00Z Mn3003@
       r315 v2 dD t2021-01-01T00:00:00Z
       """

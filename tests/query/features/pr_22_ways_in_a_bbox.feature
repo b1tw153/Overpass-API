@@ -189,6 +189,64 @@ Feature: Ways in a bounding box
       {"type": "way", "id": 3}
       """
 
+  Scenario: A bbox across longitude 180 or over half the globe is exact
+    Regression guard. The server doesn't use the shortcut for a box that crosses
+    longitude 180 or is at least 180 degrees wide. It tests the geometry of each
+    way instead. The query must return exactly the ways that enter such a box.
+
+    The first box extends from longitude 178 east to -178:
+    - Way 1 is inside the box, west of longitude 180, and must be returned.
+    - Way 2 is inside the box, east of longitude 180, and must be returned.
+    - Ways 3 and 4 are just outside the box and must not be returned.
+    - Ways 5 to 7 are far from the box and must not be returned.
+
+    The second box is 200 degrees wide, from longitude -100 to 100:
+    - Ways 5 and 6 are inside the box and must be returned.
+    - Way 7 crosses the east edge and must be returned.
+    - Ways 1 to 4 are outside the box and must not be returned.
+
+    Given a base database with the elements
+      """
+      n11 x179 y-17
+      n12 x179.001 y-17.001
+      n21 x-179 y-17
+      n22 x-179.001 y-17.001
+      n31 x177 y-17
+      n32 x177.001 y-17.001
+      n41 x-177 y-17
+      n42 x-177.001 y-17.001
+      n51 x10 y-17
+      n52 x10.001 y-17.001
+      n61 x-95 y-17
+      n62 x-95.001 y-17.001
+      n71 x99.99 y-17
+      n72 x100.01 y-17
+      w1 Nn11,n12
+      w2 Nn21,n22
+      w3 Nn31,n32
+      w4 Nn41,n42
+      w5 Nn51,n52
+      w6 Nn61,n62
+      w7 Nn71,n72
+      """
+    When I run the query with osm3s_query
+      """
+      [out:json];
+      way(-18,178,-16,-178);
+      out ids;
+      way(-18,-100,-16,100);
+      out ids;
+      """
+    Then the query completes without errors
+    And the JSON output exactly matches the elements
+      """
+      {"type": "way", "id": 1},
+      {"type": "way", "id": 2},
+      {"type": "way", "id": 5},
+      {"type": "way", "id": 6},
+      {"type": "way", "id": 7}
+      """
+
   Scenario: The bbox setting returns tagged ways with their full geometry
     Regression guard. The shortcut selects ways without loading their geometry,
     but this query prints the geometry. The server must still load it for the
@@ -282,6 +340,25 @@ Feature: Ways in a bounding box
     Both ways are inside the box and must be returned:
     - Way 1 refers to node 999, which doesn't exist. Its other nodes do.
     - Way 2 has all its nodes. It was also returned before the fix.
+
+    The fix is partial. The shortcut applies only to a bounding box that
+    contains the whole block, and only to the current version of a way. The
+    server still leaves out way 1 in some cases:
+
+    | Query for way 1                               | Before   | After    |
+    | --------------------------------------------- | -------- | -------- |
+    | Box that contains its whole block             | Left out | Returned |
+    | Tight box around its nodes                    | Left out | Left out |
+    | Polygon with the same area as the large box   | Left out | Left out |
+    | Search around one of its nodes                | Left out | Left out |
+    | Large box, past date, way not edited since    | Left out | Returned |
+    | Large box, past date, way edited since        | Left out | Left out |
+
+    This scenario tests only the first case. The pull request doesn't change the
+    result in the cases that are still left out, so they are not tested here.
+
+    Long ways are not affected. The database stores their geometry from the
+    nodes that exist, so they were also returned before the fix.
 
     Given a base database with the elements
       """
