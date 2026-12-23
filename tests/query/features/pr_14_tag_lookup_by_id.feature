@@ -1,9 +1,26 @@
 Feature: Queries that filter by tags return exactly the matching elements
-  Covers https://github.com/fossgis/Overpass-API/pull/14 and guards against
-  regressions. Tag filters in bounding boxes, areas, key regular expressions,
-  past dates and delta comparisons select the right elements and tags.
+  To apply a tag filter or to print tags, the server repeatedly looks up
+  element ids in sorted lists. The pull request replaces the search method for
+  these lookups with a faster one. It is not meant to change any result.
+
+  A faulty lookup could miss an id or find one that isn't in the list. A query
+  would then lack matching elements, return wrong ones or lose tags in the
+  output. Such faults typically depend on the length of the list and on the
+  position of the id. The matches are therefore spread over the first, middle
+  and last ids, with elements that don't match between them.
+
+  All scenarios guard against a regression. Each covers a different kind of
+  query that uses the lookup.
+  Reference: https://github.com/fossgis/Overpass-API/pull/14
 
   Scenario: A key and value filter in a bounding box finds only the matches
+    The nodes form groups of 1, 2, 3 and 13 at four latitudes. The groups are
+    far enough apart that the server handles each one as a separate list. This
+    tests short lists and a longer one. The nodes between the benches are cafes,
+    have only a name or have no tags. Node 20 is a bench but lies east of the
+    box. Each bench has its own ref value, which shows that every node keeps its
+    own tags.
+
     Given a base database with the elements
       """
       n1 Tamenity=bench,ref=r1 x7.01 y51.01
@@ -59,7 +76,13 @@ Feature: Queries that filter by tags return exactly the matching elements
       """
 
   Scenario: A tag filter on the areas at a point returns only tagged matches
-    # Squares 1 to 7 are nested around (51.015,7.015). Square 8 is beside them.
+    Areas have their own tag filter code. Relations 1 to 8 are squares that
+    become areas. The area id is the relation id plus 3600000000. Squares 1 to 7
+    are nested around the point (51.015,7.015), so is_in finds all of them. The
+    filter must then drop squares 2 and 6, which have another boundary value,
+    and square 5, which has none. Square 8 has the right tag but lies beside the
+    point.
+
     Given a base database with the elements
       """
       n11 x7.014 y51.014
@@ -133,7 +156,15 @@ Feature: Queries that filter by tags return exactly the matching elements
       """
 
   Scenario: A key regular expression filter alone returns matches by quadtile
-    # All nodes share one position, so the quadtile order is the id order.
+    The filter needs a key that starts with "name" and a value that starts with
+    "A" in the same tag. No other tag filter narrows the candidates first. Node
+    4 matches through name:en, although its name does not match. Node 8 matches
+    through name_1. Nodes 3, 7 and 10 have a matching value but the wrong key.
+    Node 2 has the wrong value, and the value of node 9 starts with a lower-case
+    "a". Node 5 has no tags. The "out qt" statement prints elements by quadtile,
+    which is an order by location. It collects the tags separately from a plain
+    "out". All nodes share one position, so the quadtile order is the id order.
+
     Given a base database with the elements
       """
       n1 Tname=Alpha x7.01 y51.01
@@ -170,6 +201,13 @@ Feature: Queries that filter by tags return exactly the matching elements
       """
 
   Scenario: A negated tag filter on a past date uses the tags held then
+    The query asks for mid-2020, before the tags change in 2021. The negated
+    filter keeps nodes with another state value and nodes without the key. Nodes
+    1, 6 and 9 become closed later and node 8 loses its state later. All four
+    must be returned with their tags from 2020. Nodes 4 and 5 never change and
+    also match. Nodes 2, 3 and 7 are closed in 2020 and must not be returned.
+    Nodes 2 and 7 would match with their current tags.
+
     Given a attic database with the elements
       """
       n1 v1 t2020-01-01T00:00:00Z Tamenity=bench,state=open x7.01 y51.01
@@ -215,6 +253,13 @@ Feature: Queries that filter by tags return exactly the matching elements
       """
 
   Scenario: A delta comparison reports only elements whose value differs
+    The adiff setting compares the data at a past date with the current data.
+    The compare statement with "delta" keeps only the elements for which the
+    given value differs, here the name. Nodes 1, 4 and 7 get a new name, and
+    node 8 is created after the date. Nodes 3 and 6 also have a new version, but
+    it only adds a ref tag or moves the node. They must not be reported. Nodes 2
+    and 5 never change.
+
     # The order of records and of tags is unspecified. The step compares both
     # in sequence, so this lists records by id and tags in the observed order.
     Given a attic database with the elements

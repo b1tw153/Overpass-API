@@ -1,9 +1,34 @@
 Feature: Queries return stored objects intact
-  Covers https://github.com/fossgis/Overpass-API/pull/19.
-  These scenarios guard against regressions in reading stored data.
-  Elements keep their tags, roles, geometry, metadata and history.
+  Every query reads stored objects from the database files, one after the
+  other. The pull request makes this faster. It reuses the same piece of memory
+  for each object instead of requesting new memory every time. It is not meant
+  to change any result.
+
+  The risk is that an object is not cleared properly before the next one takes
+  its place. Elements could then have wrong tags, node lists, members, roles or
+  user names. The data therefore varies in length and content from one element
+  to the next, and each query reads many elements.
+
+  All scenarios guard against a regression. Each reads a different kind of
+  stored data.
+  Reference: https://github.com/fossgis/Overpass-API/pull/19
 
   Scenario: A tag search returns tags, members and roles as stored
+    The query reads three kinds of stored data. It finds the bus routes by their
+    tags, then reads all their members, and then finds a route by the role of a
+    member. Tags, node lists and roles have different lengths, and some are
+    empty. Data left over from the previous object would therefore show up in
+    the result.
+
+    These elements must be returned:
+    - Relations 20 and 21 are bus routes.
+    - Ways 10 to 12 and nodes 1 to 8 belong to these routes.
+    - Relation 20 is returned again, because it has node 8 in the role "stop".
+
+    These elements must not be returned:
+    - Relation 22 is a hiking route.
+    - Way 13 and node 9 belong only to the hiking route.
+
     Given a base database with the elements
       """
       n1 x7.0 y50.0 Tname=Start
@@ -93,6 +118,22 @@ Feature: Queries return stored objects intact
       """
 
   Scenario: A bounding box returns all element types with full geometry
+    The query reads nodes, ways and relations by position and prints their
+    coordinates. An element that is only partly inside the box must be returned
+    with its full geometry, including the points outside.
+
+    These elements are at least partly inside the box and must be returned:
+    - Nodes 1 to 4 are inside.
+    - Way 10 is inside.
+    - Way 11 has one end inside and one outside.
+    - Way 12 has both ends outside but crosses the box.
+    - Relation 20 contains node 3, which is inside, and way 13.
+
+    These elements are outside the box and must not be returned:
+    - Nodes 5 to 9 are outside.
+    - Way 13 is far outside. It appears only as a member of relation 20.
+    - Relation 21 contains only way 13.
+
     Given a base database with the elements
       """
       n1 x7.05 y50.05 Tamenity=cafe
@@ -182,6 +223,19 @@ Feature: Queries return stored objects intact
       """
 
   Scenario: A user filter returns each element with its own metadata
+    The query selects the elements of two users and prints the metadata. One
+    user name is very short. The other is long and has non-ASCII letters. The
+    elements of the two users are mixed, so the server often reads a short name
+    after a long one. Each element has its own version, timestamp and changeset,
+    so metadata from the wrong element would show up in the result.
+
+    These elements belong to the two users and must be returned:
+    - Nodes 1, 3 and 6, way 11 and relation 20 belong to the short name.
+    - Nodes 2 and 5, way 10 and relation 21 belong to the long name.
+
+    These elements belong to a third user and must not be returned:
+    - Node 4 and way 12 belong to the user carol.
+
     Given a meta database with the elements
       """
       n1 v1 c101 t2020-01-01T00:00:00Z i1 ual Tref=1 x7.0000000 y50.0000000
@@ -259,6 +313,24 @@ Feature: Queries return stored objects intact
       """
 
   Scenario: A date setting returns elements as they were at that time
+    A query with a date reads the current data and the stored history together.
+    This one asks for the bus routes and their members in the middle of 2020.
+    All changes are from the start of 2021, so every element must be returned as
+    version 1.
+
+    These elements are bus routes or their members in 2020 and must be returned:
+    - Relation 20 gets a new tag value and new members in 2021.
+    - Relation 21 and its member way 11 are deleted in 2021.
+    - Way 10 gets a new tag value and a new node list in 2021.
+    - Node 1 gets a new name in 2021.
+    - Node 2 moves in 2021.
+    - Nodes 3 and 4 never change.
+
+    These elements must not be returned:
+    - Relation 22 is a bus route but is created in 2021.
+    - Node 5 becomes part of way 10 in 2021.
+    - Node 6 becomes a member of relations 20 and 22 in 2021.
+
     Given a attic database with the elements
       """
       n1 v1 c1 t2020-01-01T00:00:00Z i1 ual x7.0 y50.0 Tname=Old
@@ -388,6 +460,22 @@ Feature: Queries return stored objects intact
       """
 
   Scenario: Area lookups find the areas and closed ways that cover a point
+    Areas are stored in their own files. The server creates one area from each
+    boundary relation. The id of the area is the relation id plus 3600000000.
+    The three areas are the squares Alpha, Beta and Gamma. Beta is inside Alpha,
+    and Gamma is separate.
+
+    The first part of the query finds the cafes in Alpha:
+    - Nodes 20 and 21 are in Alpha and must be returned.
+    - Node 22 is in Gamma and must not be returned.
+    - Node 23 is between Alpha and Gamma and must not be returned.
+
+    The second part uses is_in to find what covers the point (50.3,7.3). This
+    statement returns areas and also closed ways:
+    - The areas Alpha and Beta cover the point and must be returned.
+    - Ways 10 and 11 are the outlines of Alpha and Beta and must be returned.
+    - Gamma and its outline, way 12, are elsewhere and must not be returned.
+
     Given a base database with the elements
       """
       n1 x7.0 y50.0

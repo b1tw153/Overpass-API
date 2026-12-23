@@ -1,12 +1,22 @@
 Feature: The touched filters select relations from a set and the database
-  Covers https://github.com/fossgis/Overpass-API/pull/7.
-  Shows a bug fix for the uid_touched and user_touched filters on a set of
-  relations. Also guards against a regression for mixed sets and for
-  relations read from the database. A filter matches an element when the
-  user edited any of its versions.
+  The uid_touched and user_touched filters keep an element if the given user
+  edited any version of it, not only the latest. They select the user by id or
+  by name.
 
-  # Users are alice (1001), bob (1002) and carol (1003). Relation 10 was
-  # touched by alice and bob, relation 11 by carol and relation 12 by alice.
+  Before the pull request, these filters ignored relations when the input set
+  held relations but no nodes. Relations that the user never touched stayed in
+  the result. The pull request makes the filters check the relations in every
+  set.
+
+  The first three scenarios show the bug fix, with a set of only relations. The
+  last two guard against a regression in cases that already worked.
+  Reference: https://github.com/fossgis/Overpass-API/pull/7
+
+  # The users are alice (1001), bob (1002) and carol (1003).
+  # Relation 10: version 1 by alice, version 2 by bob. Both touched it.
+  # Relation 11: touched only by carol.
+  # Relation 12: touched only by alice.
+  # The filters need the edit history, so this is an attic database.
 
   Background:
     Given a attic database with the elements
@@ -26,6 +36,10 @@ Feature: The touched filters select relations from a set and the database
       """
 
   Scenario: uid_touched on a set of relations keeps only the touched ones
+    Bug fix. The filter asks for alice. Relation 10 matches through its older
+    version, although bob made the latest edit. Relation 11 must not be
+    returned, because alice never touched it.
+
     When I run the query with osm3s_query
       """
       [out:json];
@@ -41,6 +55,10 @@ Feature: The touched filters select relations from a set and the database
       """
 
   Scenario: user_touched on a set of relations matches by user name
+    Bug fix. This is the same condition with a user name instead of a user id.
+    The filter reads the default set through an nwr statement. Bob touched only
+    relation 10, so relations 11 and 12 must not be returned.
+
     When I run the query with osm3s_query
       """
       [out:json];
@@ -55,6 +73,9 @@ Feature: The touched filters select relations from a set and the database
       """
 
   Scenario: An unknown user matches no relation from a set
+    Bug fix. No user in the data has this name. The result must be empty, and
+    the unknown name must not cause an error.
+
     When I run the query with osm3s_query
       """
       [out:json];
@@ -68,6 +89,10 @@ Feature: The touched filters select relations from a set and the database
       """
 
   Scenario: uid_touched filters a mixed set of nodes, ways and relations
+    Regression guard. The set also holds nodes, so the bug did not occur here.
+    Each type has elements that alice never touched. These are nodes 1 and 3,
+    way 31 and relation 11. The filter must remove all of them.
+
     When I run the query with osm3s_query
       """
       [out:json];
@@ -85,6 +110,10 @@ Feature: The touched filters select relations from a set and the database
       """
 
   Scenario: uid_touched selects relations read from the database
+    Regression guard. Without an input set, the server looks up the relations
+    that alice touched directly. This path was already correct. It must give
+    the same result as the filter on a set.
+
     When I run the query with osm3s_query
       """
       [out:json];

@@ -1,14 +1,42 @@
 Feature: Queries at a past date return the data as of that date
-  Covers https://github.com/fossgis/Overpass-API/pull/8 and guards against
-  regressions. A query with a date setting sees each element in the state it
-  had then. Later moves, edits, creations and deletions don't affect it.
+  A query with a date setting sees each element in the state it had at that
+  date. Later moves, edits, creations and deletions don't affect it.
+
+  To answer such a query, the server combines the current data with the stored
+  history. The pull request makes this step faster by avoiding needless
+  copying. It is not meant to change any result. An error in this step could
+  return the wrong version of an element, leave an element out or return one
+  that did not exist at the date.
+
+  All scenarios guard against a regression. They cover bounding boxes for each
+  element type, a lookup by id and a search for parent relations.
+  Reference: https://github.com/fossgis/Overpass-API/pull/8
 
   # T0 is 2020-01-01, the base data. T1 is 2021-01-01 and T2 is 2022-01-01,
   # the two changes. Every query asks for 2021-06-01, between T1 and T2.
+  # The expected result therefore includes the change at T1 but not the one
+  # at T2.
   # The bounding box (50.0,7.0,53.0,10.0) holds the "inside" positions.
   # Positions around latitude 60, longitude 20 are outside.
 
   Scenario: A bounding box finds the nodes that were inside at the date
+    The query must select each node by its position at the date, not by its
+    first or latest position. Each node has a different history.
+
+    These nodes are inside the box at the date and must be returned:
+    - Node 1 never changes.
+    - Node 2 gets a new tag value at T1 and T2. The T1 value is expected.
+    - Node 3 leaves the box at T2.
+    - Node 5 is deleted at T2.
+    - Node 9 enters the box at T1.
+
+    These nodes are outside or don't exist at the date:
+    - Node 4 enters the box at T2.
+    - Node 6 is created at T2.
+    - Node 7 is deleted at T1.
+    - Node 8 leaves the box at T1.
+    - Node 10 is always outside.
+
     Given a attic database with the elements
       """
       n1 v1 t2020-01-01T00:00:00Z x7.5 y50.5
@@ -55,6 +83,22 @@ Feature: Queries at a past date return the data as of that date
       """
 
   Scenario: A bounding box finds the ways that were inside at the date
+    A way has no position of its own. It can enter or leave the box because its
+    nodes move, without a new version of the way itself. The query must
+    therefore use both the way and its nodes as they were at the date.
+
+    These ways are inside the box at the date and must be returned:
+    - Way 101 never changes.
+    - Way 102 gets a new node list at T1 and T2. The T1 list is expected.
+    - Way 103 leaves the box at T2, because its nodes move.
+    - Way 105 is deleted at T2.
+    - Way 108 enters the box at T1, because its nodes move.
+
+    These ways are outside or don't exist at the date:
+    - Way 104 enters the box at T2, because its nodes move.
+    - Way 106 is created at T2, from nodes that are always inside.
+    - Way 107 is deleted at T1.
+
     Given a attic database with the elements
       """
       n1011 v1 t2020-01-01T00:00:00Z x7.500 y50.5
@@ -132,6 +176,22 @@ Feature: Queries at a past date return the data as of that date
       """
 
   Scenario: A bounding box finds the relations that were inside at the date
+    A relation is inside the box if at least one of its members is inside. The
+    query must use the member list and the member positions as they were at the
+    date.
+
+    These relations are inside the box at the date and must be returned:
+    - Relation 201 never changes.
+    - Relation 202 gets a new member role at T1 and T2. The T1 role is expected.
+    - Relation 203 leaves the box at T2, because its only member moves.
+    - Relation 204 is deleted at T2.
+
+    These relations are outside or don't exist at the date:
+    - Relation 205 is created at T2, with a member that is always inside.
+    - Relation 206 is deleted at T1.
+    - Relation 207 gains its first member inside the box at T2.
+    - Relation 208 has only one member, which is always outside.
+
     Given a attic database with the elements
       """
       n2011 v1 t2020-01-01T00:00:00Z x7.5 y50.5
@@ -190,6 +250,20 @@ Feature: Queries at a past date return the data as of that date
       """
 
   Scenario: A lookup by id returns the elements that existed at the date
+    The query asks for each element by its id, not by its position. It must
+    return only the elements that existed at the date. An element with several
+    versions must be returned in the version that was valid at the date.
+
+    These elements exist at the date and must be returned:
+    - Node 1, way 101 and relation 201 never change.
+    - Node 2, way 102 and relation 202 change at T1 and T2.
+    - Node 3 moves at T2.
+    - Node 5, way 105 and relation 204 are deleted at T2.
+
+    These elements don't exist at the date:
+    - Node 6, way 106 and relation 205 are created at T2.
+    - Node 7, way 107 and relation 206 are deleted at T1.
+
     Given a attic database with the elements
       """
       n1 v1 t2020-01-01T00:00:00Z x7.5 y50.5
@@ -277,6 +351,26 @@ Feature: Queries at a past date return the data as of that date
       """
 
   Scenario: Recursing to parent relations uses the members held at the date
+    The rel(br) statement selects the parents of relation 301. These are the
+    relations that have it as a direct member. The query must use the member
+    lists as they were at the date.
+
+    These relations are parents at the date and must be returned:
+    - Relation 310 always has relation 301 as a member.
+    - Relation 313 loses relation 301 at T2.
+    - Relation 314 is deleted at T2.
+
+    These relations are not parents or don't exist at the date:
+    - Relation 311 gains relation 301 at T2.
+    - Relation 312 loses relation 301 at T1.
+    - Relation 315 is deleted at T1.
+    - Relation 316 has a different relation, 302, as its only member.
+    - Relation 320 has relation 310 as its only member, so it is a grandparent.
+
+    Way 3001 is not part of the test. It is in the data because the server
+    reports a missing file for this query if the database has no history of any
+    way.
+
     Given a attic database with the elements
       """
       n3001 v1 t2020-01-01T00:00:00Z x7.5 y50.5

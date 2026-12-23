@@ -1,8 +1,27 @@
 Feature: Coordinate text in query output
-  Output writes coordinates with seven decimals. This includes values next
-  to zero, at the poles and at the antimeridian.
-  Guards against a regression in
-  https://github.com/fossgis/Overpass-API/pull/26
+  Query output writes coordinates with seven decimals, which is the precision
+  of the database. The pull request replaces the general number formatting with
+  a faster routine for coordinates in XML, JSON and CSV output. It is not meant
+  to change any output.
+
+  An error in the routine could lose a minus sign, drop a zero after the
+  decimal point or round a value up. The data has values where such errors
+  would show.
+
+  All scenarios guard against a regression. The CSV and XML scenarios compare
+  coordinates as text. The JSON scenarios compare them as numbers, so they
+  detect a wrong value but not a missing trailing zero.
+  Reference: https://github.com/fossgis/Overpass-API/pull/26
+
+  # Nodes 1, 6, 11, 12 and 13 have values just below zero, such as -0.0000001.
+  # The digits before the decimal point are zero, so only the sign shows that
+  # the value is negative.
+  # Node 2 is at zero. Nodes 3 and 14 have values just above zero.
+  # Nodes 4 and 5 are at the smallest and largest valid coordinates. Nodes 9,
+  # 21 and 22 are one or two units of the last decimal away from them.
+  # Node 7 has a zero right after the decimal point in -9.05.
+  # Node 8 has the longitude 99.9999999, which must not be rounded to 100.
+  # Node 99 and way 299 are never selected and must not be returned.
 
   Background:
     Given a base database with the elements
@@ -31,6 +50,9 @@ Feature: Coordinate text in query output
       """
 
   Scenario: CSV writes node and way center coordinates with seven decimals
+    The nodes test the stored values. The center of way 201 is a computed
+    value, the middle of its bounding box. Its latitude is just below zero.
+
     When I run the query with osm3s_query
       """
       [out:csv(::type,::id,::lat,::lon;false)];
@@ -51,6 +73,11 @@ Feature: Coordinate text in query output
       | way  | 201 | -0.0000002  | -0.2000000   |
 
   Scenario: XML geometry writes all coordinates with seven decimals
+    The "out geom" statement writes coordinates in several places. These are
+    nodes, the nodes of ways, bounds and the members of relations. Each place
+    must use the same format. Way 201 is near zero, and ways 202 and 203 are at
+    the coordinate limits.
+
     When I run the query with osm3s_query
       """
       [out:xml];
@@ -102,6 +129,9 @@ Feature: Coordinate text in query output
       """
 
   Scenario: JSON geometry keeps the values of all coordinates
+    This is the same query as for XML. JSON output has its own code for each
+    place that writes coordinates.
+
     When I run the query with osm3s_query
       """
       [out:json];
@@ -152,6 +182,11 @@ Feature: Coordinate text in query output
       """
 
   Scenario: Centers and bounds keep seven decimals at the coordinate limits
+    The "out center" and "out bb" statements write centers and bounding boxes
+    without the full geometry. The centers of ways 202 and 203 are 0.0000001
+    degree away from the limits and must not be rounded to them. The centers of
+    way 201 and relation 301 have a latitude just below zero.
+
     When I run the query with osm3s_query
       """
       [out:xml];
@@ -203,6 +238,11 @@ Feature: Coordinate text in query output
       """
 
   Scenario: A derived line geometry and its center keep their values
+    The convert statement creates a new element, here with the geometry of way
+    201. JSON output writes such geometry in GeoJSON form, with the longitude
+    before the latitude. The first output is the line, and the second is its
+    center.
+
     When I run the query with osm3s_query
       """
       [out:json];

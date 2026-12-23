@@ -1,12 +1,36 @@
 Feature: Tag filters return every element that satisfies all of them
-  Queries that combine several tag filters return exactly the elements
-  that satisfy every filter. Each element keeps its own tags, in id
-  order within each type.
+  A query with several tag filters returns exactly the elements that satisfy
+  every filter.
 
-  This guards against a regression from
-  https://github.com/fossgis/Overpass-API/pull/15.
+  The server applies the filters one after the other. Each filter works on the
+  ids that the previous one kept, and it needs these ids in sorted order. The
+  previous filter can deliver them in the order of the tag values instead. The
+  pull request makes the server faster by sorting the ids only if they are out
+  of order. If a needed sort were skipped, matching elements would be missing
+  from the result.
+
+  The data is made to need the sort. The values of the key alpha run backwards
+  while the ids run forwards, so the order by value is not the order by id. The
+  elements are close together, because the server sorts the ids of each map
+  tile separately.
+
+  All scenarios guard against a regression. The pull request is not meant to
+  change any result.
+  Reference: https://github.com/fossgis/Overpass-API/pull/15
 
   Scenario: Two key filters in a bbox return all matching nodes
+    This is the simplest query that needs the sort. The alpha filter delivers
+    the nodes in the order of their alpha values, which is the reverse of their
+    id order. The server must sort the ids before it applies the beta filter.
+
+    These nodes are in the box, have both keys and must be returned:
+    - Nodes 101 to 106 have alpha values that run from f down to a.
+
+    These nodes each fail one condition and must not be returned:
+    - Node 107 lacks beta.
+    - Node 108 lacks alpha.
+    - Node 109 has both keys but is north of the box.
+
     Given a base database with the elements
       """
       n101 v1 Talpha=f,beta=yes x7.5001 y51.5001
@@ -43,6 +67,21 @@ Feature: Tag filters return every element that satisfies all of them
       """
 
   Scenario: Three tag filters select ways and relations in a bbox
+    A third filter means that the ids can be out of order twice. The alpha
+    values run backwards, so the ids need sorting before the beta filter. The
+    beta values are in mixed order, so the ids need sorting again before the
+    gamma filter. The query covers ways and relations, which the server filters
+    separately.
+
+    These elements satisfy all three filters and must be returned:
+    - Ways 201 to 206 have beta values from v1 to v6.
+    - Relations 301 to 304 have beta values from v1 to v4.
+
+    These elements each fail one filter and must not be returned:
+    - Way 207 has a beta value that doesn't start with "v".
+    - Way 208 lacks gamma.
+    - Relation 305 lacks beta.
+
     Given a base database with the elements
       """
       n1 v1 x7.5001 y51.5001
@@ -98,6 +137,21 @@ Feature: Tag filters return every element that satisfies all of them
       """
 
   Scenario: Two key filters and a key regex filter an input set
+    The first statement stores all nodes in the box in set s. The second one
+    filters that set instead of searching the box. It has a different kind of
+    third filter, a regular expression for the key. This filter accepts any key
+    that starts with "ref:" if its value starts with "x". The server applies it
+    after the filters for alpha and beta, so it depends on their result.
+
+    These nodes satisfy all three filters and must be returned:
+    - Nodes 401 to 405 have the key ref:one or ref:two.
+
+    These nodes each fail one filter and must not be returned:
+    - Node 406 has a ref:one value that doesn't start with "x".
+    - Node 407 has no key that starts with "ref:".
+    - Node 408 lacks beta.
+    - Node 409 lacks alpha.
+
     Given a base database with the elements
       """
       n401 v1 Talpha=e,beta=n2,ref:one=x1 x7.5001 y51.5001
@@ -133,6 +187,21 @@ Feature: Tag filters return every element that satisfies all of them
       """
 
   Scenario: Tag filters select from a set of areas
+    The server reaches the filter code for areas in a different way than for
+    nodes, ways and relations. The first statement stores the areas with the tag
+    kind=probe in set a. The second one selects those with alpha and beta. The
+    alpha values run backwards, so the ids need sorting before the beta filter.
+
+    The server creates one area from each relation. The id of the area is the
+    relation id plus 3600000000.
+
+    These areas satisfy all filters and must be returned:
+    - The areas of relations 501 to 505 have all three tags.
+
+    These areas must not be returned:
+    - The area of relation 506 is in set a but lacks beta.
+    - The area of relation 507 has alpha and beta but is not in set a.
+
     Given a base database with the elements
       """
       n1 v1 x7.50010 y51.50010
@@ -207,6 +276,22 @@ Feature: Tag filters return every element that satisfies all of them
       """
 
   Scenario: Two key filters at a past date use the tags of that time
+    Queries with a date use separate filter code. The pull request removed a
+    sort there because the ids were already sorted. The query asks for the
+    middle of January 2020, and the changes are from the start of February. The
+    filters must use the tags from January, and the result must show the tags
+    and positions from January.
+
+    These nodes have both keys in January and must be returned:
+    - Node 601 never changes.
+    - Node 602 loses beta in February.
+    - Node 603 moves in February.
+    - Node 604 gets a different alpha value in February.
+    - Node 605 is deleted in February.
+
+    This node lacks a key in January and must not be returned:
+    - Node 606 gains beta in February.
+
     Given a attic database with the elements
       """
       n601 v1 t2020-01-01T00:00:00Z Talpha=e,beta=yes x7.5001 y51.5001

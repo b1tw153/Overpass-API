@@ -1,12 +1,42 @@
 Feature: Ways in a bounding box
-  A bounding box query returns the ways that enter the box. This includes
-  ways that cross it without a node inside, and ways with a reference to a
-  node that doesn't exist.
-  Shows a bug fix for a way with a missing node, and guards against
-  regressions for other ways.
-  https://github.com/fossgis/Overpass-API/pull/22
+  A bounding box query returns the ways that enter the box. This includes ways
+  that cross it without a node inside.
+
+  The database groups ways by location into index blocks. These are rectangles
+  in a fixed grid. Longer ways are in larger blocks. The pull request adds a
+  shortcut. If a whole block is inside the bounding box, the server returns its
+  ways without loading their geometry. If a block is only partly inside, the
+  server still tests the geometry of each way.
+
+  The shortcut has two effects. A way that refers to a node that doesn't exist
+  is now returned if its block is inside the box. Before, it was missing from
+  the result. The risk is that the server takes a block to be inside when it
+  isn't, and returns ways outside the box.
+
+  The scenario with the nonexistent node shows the bug fix. The others guard
+  against a regression.
+  Reference: https://github.com/fossgis/Overpass-API/pull/22
+
+  # The smallest blocks measure 0.0065536 degree on each side.
 
   Scenario: A bbox returns exactly the ways that enter it
+    Regression guard. The shortcut must apply only to blocks that are completely
+    inside the box. The edges of the box cut through the blocks of the ways just
+    outside it. If the server took such a block to be inside, it would return
+    these ways by mistake.
+
+    These ways enter the box and must be returned:
+    - Ways 1 to 3 are inside the box and have different lengths.
+    - Way 4 crosses the east edge.
+    - Way 5 crosses the whole box and has no node inside.
+
+    These ways don't enter the box and must not be returned:
+    - Way 6 is just south of the box.
+    - Way 7 is just north of the box.
+    - Way 8 is just west of the box.
+    - Way 9 is just east of the box.
+    - Way 10 passes just outside the northeast corner.
+
     Given a base database with the elements
       """
       n11 x7.1 y51.1
@@ -57,6 +87,21 @@ Feature: Ways in a bounding box
       """
 
   Scenario: A bbox with negative coordinates returns the ways that enter it
+    Regression guard. This is similar to the previous scenario, but south of the
+    equator and west of Greenwich. The server computes the limits of the blocks
+    from negative coordinates there. An error in sign or rounding could make a
+    block seem to be inside the box when it isn't.
+
+    These ways enter the box and must be returned:
+    - Ways 1 to 3 are inside the box and have different lengths.
+    - Way 4 crosses the east edge.
+
+    These ways don't enter the box and must not be returned:
+    - Way 5 is just south of the box.
+    - Way 6 is just north of the box.
+    - Way 7 is just west of the box.
+    - Way 8 is just east of the box.
+
     Given a base database with the elements
       """
       n11 x-70.7 y-33.5
@@ -100,6 +145,21 @@ Feature: Ways in a bounding box
       """
 
   Scenario: Very long ways near 180 degrees match only a bbox they enter
+    Regression guard. Ways 1 and 3 are so long that their index block extends
+    past longitude 180. If the server read the east edge of that block as a
+    negative longitude, the block would seem to be inside the first box. Way 1
+    would then be returned by mistake.
+
+    The first box extends from longitude 0 to 170:
+    - Way 1 is east of the box and must not be returned.
+    - Way 2 is a short way inside the box and must be returned.
+    - Way 3 starts inside the box and must be returned.
+
+    The second box extends from longitude 171 to 180:
+    - Way 1 is inside the box and must be returned.
+    - Way 2 is far west of the box and must not be returned.
+    - Way 3 ends inside the box and must be returned.
+
     Given a base database with the elements
       """
       n11 x172 y-20
@@ -130,6 +190,19 @@ Feature: Ways in a bounding box
       """
 
   Scenario: The bbox setting returns tagged ways with their full geometry
+    Regression guard. The shortcut selects ways without loading their geometry,
+    but this query prints the geometry. The server must still load it for the
+    output. The query sets the box as a global setting instead of a filter, and
+    it also has a filter for the highway key.
+
+    These ways enter the box, have the key and must be returned:
+    - Ways 1 and 2 are inside the box.
+    - Way 3 crosses the east edge. Its geometry includes the node outside.
+
+    These ways each fail one condition and must not be returned:
+    - Way 4 is inside the box but lacks the highway key.
+    - Way 5 has the key but is just east of the box.
+
     Given a base database with the elements
       """
       n11 x7.1 y51.1
@@ -202,6 +275,14 @@ Feature: Ways in a bounding box
       """
 
   Scenario: A way with a nonexistent node matches by its other nodes
+    Bug fix. Before the fix, the server left out a way if one of its nodes was
+    not in the database. With the shortcut, it returns the way if its block is
+    inside the box.
+
+    Both ways are inside the box and must be returned:
+    - Way 1 refers to node 999, which doesn't exist. Its other nodes do.
+    - Way 2 has all its nodes. It was also returned before the fix.
+
     Given a base database with the elements
       """
       n1 x7.1 y51.1

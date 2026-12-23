@@ -1,12 +1,31 @@
 Feature: The around filter includes exactly the elements within its radius
-  An around filter returns the elements whose geometry lies within the
-  radius. A way segment is the shortest arc between its end nodes.
 
-  This covers https://github.com/fossgis/Overpass-API/pull/13.
-  The radius 0 scenario shows a bug fix. The other scenarios guard
-  against regressions.
+  The around filter returns the elements that are at least partly within the
+  radius. A way segment is the shortest arc on the globe, the great circle,
+  between its end nodes.
+
+  The pull request makes the filter faster. It draws a box in latitude and
+  longitude around each reference point or way, with the radius as a margin.
+  Elements outside the box are skipped without an exact distance test. If the
+  box is too small, the filter leaves out elements that are within the radius.
+
+  Two scenarios fail because of a regression that the pull request introduced.
+  They are the long segment at latitude 60 and the point next to the
+  antimeridian. Both pass without the pull request. Their expected results are
+  correct, so don't change them to make the scenarios pass.
+
+  The radius 0 scenario shows a bug fix. The other two scenarios guard against
+  a regression.
+  Reference: https://github.com/fossgis/Overpass-API/pull/13
+
+  # Distances are on a sphere with a circumference of 40,000 km.
 
   Scenario: Nodes at the edge of the radius at high latitude
+    Regression guard. At latitude 70, a degree of longitude is only about a
+    third as long as a degree of latitude. The box must allow for that. Node 1
+    is 992 m east and node 2 is 999 m north of the point, just inside the radius
+    of 1000 m. Node 3 is 1011 m east and node 4 is 1001 m north, just outside.
+
     Given a base database with the elements
       """
       n1 v1 x20.0261 y70.0
@@ -28,6 +47,12 @@ Feature: The around filter includes exactly the elements within its radius
       """
 
   Scenario: Ways and relations match by the middle of a segment
+    Regression guard. Way 201 passes 44 m from the point, but its end nodes are
+    over 1 km away. It must match although no node is within the radius of 50 m.
+    Relation 301 matches through this way. Way 202 passes at 67 m, so it and
+    relation 302 must not match. Relation 303 matches through node 13 at 44 m.
+    Relation 304 is a close miss, because node 14 is 50.3 m away.
+
     Given a base database with the elements
       """
       n11 v1 x9.99 y10.0
@@ -63,6 +88,18 @@ Feature: The around filter includes exactly the elements within its radius
       """
 
   Scenario: A long segment at latitude 60 follows the great circle
+    Fails since the pull request, which introduced a regression. The filter
+    leaves out elements that are within the radius. Both end nodes of way 101
+    are at latitude 60, but the arc between them curves north. In the middle it
+    is 420 m north of latitude 60. The filter draws its box from the end nodes
+    only, with a margin of 10 m. The arc starts and ends inside this box, but
+    its middle is far outside. Node 3 is 2.4 m from the middle of the arc and
+    must match. The filter skips it because it is outside the box. Node 4 lies
+    on latitude 60, 420 m from the arc, and must not match. The second statement
+    tests the reverse direction. It searches for the way from a point near the
+    middle of the arc.
+
+
     Given a base database with the elements
       """
       n1 v1 x10.0 y60.0
@@ -91,6 +128,13 @@ Feature: The around filter includes exactly the elements within its radius
       """
 
   Scenario: A point next to the antimeridian matches the nodes near it
+    Fails since the pull request, which introduced a regression. The filter
+    leaves out nodes that are within the radius. The antimeridian is the line
+    where longitude 180 meets -180. The point is 111 m west of it, so a box with
+    a margin of 1000 m extends across the line. All nodes are on the same side
+    as the point. Node 1 is at the point and node 2 is 444 m away. Node 3 is
+    2111 m away and must not match.
+
     Given a base database with the elements
       """
       n1 v1 x179.999 y0.0
@@ -111,6 +155,10 @@ Feature: The around filter includes exactly the elements within its radius
       """
 
   Scenario: Radius 0 matches only the identical position
+    Bug fix. Node 1 is exactly at the point. Node 2 differs by 0.0000001 degree
+    of latitude, about 1 cm. That is the smallest difference that the database
+    can store. Before the pull request, the filter also returned node 2.
+
     Given a base database with the elements
       """
       n1 v1 x-63.0928802 y44.8697971
