@@ -8,11 +8,12 @@ Feature: Queries at a past date return the data as of that date
   return the wrong version of an element, leave an element out or return one
   that did not exist at the date.
 
-  All scenarios guard against a regression. They cover bounding boxes for each
-  element type, a lookup by id and a search for parent relations.
+  The scenarios guard against a regression. They cover bounding boxes for each
+  element type, a lookup by id and a search for parent relations. The last
+  scenario shows a known failure instead.
   Reference: https://github.com/fossgis/Overpass-API/pull/8
 
-  Every scenario has the same timeline:
+  Every scenario except the last has the same timeline:
   - January 2020: The first elements are created.
   - January 2021: A first change edits, moves or deletes some elements.
   - June 2021: The query asks for the data as of this date.
@@ -444,8 +445,8 @@ Feature: Queries at a past date return the data as of that date
     - Relation 316 has a different relation, 302, as its only member.
     - Relation 320 has relation 310 as its only member, so it is a grandparent.
 
-    # The server reports a missing file for this query if the database has never
-    # had a way. Way 101 prevents that and has no other purpose.
+    # Way 101 avoids a known failure in databases without ways. The next
+    # scenario shows that failure. Remove the way once the failure is fixed.
     Given the grid using 0.5 degree spacing with the bottom left at 50.5 7.5
       | 1 | 2 | 3 |
     And an attic database with the elements
@@ -498,6 +499,37 @@ Feature: Queries at a past date return the data as of that date
         <member type="relation" ref="301" role="main"/>
       </relation>
       <relation id="314">
+        <member type="relation" ref="301" role=""/>
+      </relation>
+      """
+
+  @xfail
+  Scenario: A past date search finds parent relations in a database without ways
+    The parents of a relation are the relations that have it as a direct member.
+    Relation 310 has relation 301 as a member, so it must be returned.
+
+    The server currently reports a missing file instead. The search opens a file
+    for old versions of ways, which doesn't exist in this database. Real data
+    has ways, so the failure affects only small test databases.
+
+    Given an attic database with the elements
+      """
+      n1 v1 t2020-01-01T00:00:00Z x7.5 y50.5
+
+      r301 v1 t2020-01-01T00:00:00Z Mn1@
+      r310 v1 t2020-01-01T00:00:00Z Mr301@
+      """
+    When osm3s_query runs the query
+      """
+      [out:xml][date:"2021-06-01T00:00:00Z"];
+      rel(301);
+      rel(br);
+      out body;
+      """
+    Then the query completes without errors
+    And the XML output exactly matches the elements in this order
+      """
+      <relation id="310">
         <member type="relation" ref="301" role=""/>
       </relation>
       """

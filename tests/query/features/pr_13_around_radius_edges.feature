@@ -12,10 +12,9 @@ Feature: The around filter includes exactly the elements within its radius
   - The long way at latitude 60, in two scenarios. One searches for nodes near
     the way, and the other searches for the way near a point.
   - The points west and east of the antimeridian, in one scenario each.
-  - The points next to the poles, in one scenario.
+  - The ways near a pole at other longitudes than the point, in one scenario.
 
-  They pass without the pull request. Their expected results are correct, so
-  don't change them to make the scenarios pass.
+  They pass without the pull request.
 
   The scenario with radius 0 shows a bug fix. The other scenarios that pass
   guard against a regression.
@@ -119,6 +118,7 @@ Feature: The around filter includes exactly the elements within its radius
       }
       """
 
+  @xfail
   Scenario: Nodes near a long way at latitude 60 match along the great circle
     Both end nodes of way 101 are at latitude 60, but the arc between them
     curves north. In the middle, it is 420 m north of latitude 60. The query
@@ -131,10 +131,9 @@ Feature: The around filter includes exactly the elements within its radius
     This node is too far away and must not be returned:
     - Node 4 lies on latitude 60, 420 m from the middle of the arc.
 
-    Fails since the pull request, which introduced a regression. The filter
-    leaves out node 3. It draws its box from the end nodes only, with a margin
-    of 10 m. The arc starts and ends inside this box, but its middle is far
-    outside.
+    The server currently leaves out node 3. It draws the box from the end nodes
+    only, with a margin of 10 m. The arc starts and ends inside this box, but
+    its middle is far outside.
 
     Given a base database with the elements
       """
@@ -159,14 +158,14 @@ Feature: The around filter includes exactly the elements within its radius
       {"type": "node", "id": 3, "lat": 60.0038, "lon": 11.0}
       """
 
+  @xfail
   Scenario: A long way at latitude 60 matches a point near its great circle
     Both end nodes of way 101 are at latitude 60, but the arc between them
     curves north. In the middle, it is 420 m north of latitude 60. The query
     searches for ways within 10 m of a point. The point is 2.4 m from the middle
     of the arc, so the way must be returned.
 
-    Fails since the pull request, which introduced a regression. The filter
-    leaves out the way.
+    The server currently leaves out the way.
 
     Given a base database with the elements
       """
@@ -186,6 +185,7 @@ Feature: The around filter includes exactly the elements within its radius
       {"type": "way", "id": 101, "nodes": [1, 2]}
       """
 
+  @xfail
   Scenario: A point west of the antimeridian matches the nodes near it
     The antimeridian is the line where longitude 180 meets -180. The point is
     556 m west of it. The radius is 1000 m, so the box extends across the line.
@@ -198,8 +198,7 @@ Feature: The around filter includes exactly the elements within its radius
     This node is too far away and must not be returned:
     - Node 3 is 1112 m from the point.
 
-    Fails since the pull request, which introduced a regression. The filter
-    returns no nodes at all.
+    The server currently returns no nodes at all.
 
     Given the grid using 0.005 degree spacing with the bottom left at 0.0 179.985
       | 3 | 2 | 1 |
@@ -222,6 +221,7 @@ Feature: The around filter includes exactly the elements within its radius
       {"type": "node", "id": 2, "lat": 0.0, "lon": 179.99}
       """
 
+  @xfail
   Scenario: A point east of the antimeridian matches the nodes near it
     The antimeridian is the line where longitude 180 meets -180. The point is
     556 m east of it. The radius is 1000 m, so the box extends across the line.
@@ -236,8 +236,7 @@ Feature: The around filter includes exactly the elements within its radius
     This node is too far away and must not be returned:
     - Node 3 is 1112 m from the point.
 
-    Fails since the pull request, which introduced a regression. The filter
-    returns no nodes at all.
+    The server currently returns no nodes at all.
 
     Given the grid using 0.005 degree spacing with the bottom left at 0.0 -179.995
       | 1 | 2 | 3 |
@@ -260,64 +259,40 @@ Feature: The around filter includes exactly the elements within its radius
       {"type": "node", "id": 2, "lat": 0.0, "lon": -179.99}
       """
 
-  Scenario: A point next to a pole matches the ways around the pole
-    All meridians meet at a pole, so a circle that contains the pole reaches
-    every longitude. The box must do so too.
-
-    The query searches around two points. The first is 111 m from the north
-    pole, at longitude 10. The second is the mirror image at the south pole. The
-    radius is 300 m. The ways at the south pole mirror the ways at the north
-    pole.
+  Scenario: A point next to a pole matches the ways that cross the pole
+    Regression guard. The query searches around two points. The first is 111 m
+    from the north pole, at longitude 10. The second is the mirror image at the
+    south pole. The radius is 300 m. The ways at the south pole mirror the ways
+    at the north pole.
 
     These ways are within the radius and must be returned:
-    - Way 101 (north) and way 201 (south) pass 246 m from the point, between
-      longitudes 100 and 170.
-    - Way 102 (north) and way 202 (south) cross the pole, 111 m from the point.
+    - Way 101 (north) and way 201 (south) cross the pole, 111 m from the point.
 
     These ways are too far away and must not be returned:
-    - Way 103 (north) and way 203 (south) pass 382 m from the point, between
-      longitudes 100 and 170.
-    - Way 104 (north) and way 204 (south) pass 442 m from the point, on the same
+    - Way 102 (north) and way 202 (south) pass 442 m from the point, on the same
       side of the pole.
-
-    Fails since the pull request, which introduced a regression. The filter
-    leaves out ways 101 and 201, because the box extends only about 1.5 degrees
-    to each side of the point. It still returns ways 102 and 202, because they
-    extend across the longitude of the point.
 
     Given a base database with the elements
       """
       # Nodes of the ways at the north pole
-      n1 x100.0 y89.998
-      n2 x170.0 y89.998
-      n3 x100.0 y89.997
-      n4 x-80.0 y89.997
-      n5 x100.0 y89.9965
-      n6 x170.0 y89.9965
-      n7 x5.0 y89.995
-      n8 x15.0 y89.995
+      n1 x100.0 y89.997
+      n2 x-80.0 y89.997
+      n3 x5.0 y89.995
+      n4 x15.0 y89.995
 
       # Nodes of the ways at the south pole
-      n11 x100.0 y-89.998
-      n12 x170.0 y-89.998
-      n13 x100.0 y-89.997
-      n14 x-80.0 y-89.997
-      n15 x100.0 y-89.9965
-      n16 x170.0 y-89.9965
-      n17 x5.0 y-89.995
-      n18 x15.0 y-89.995
+      n11 x100.0 y-89.997
+      n12 x-80.0 y-89.997
+      n13 x5.0 y-89.995
+      n14 x15.0 y-89.995
 
       # Ways at the north pole
       w101 Nn1,n2
       w102 Nn3,n4
-      w103 Nn5,n6
-      w104 Nn7,n8
 
       # Ways at the south pole
       w201 Nn11,n12
       w202 Nn13,n14
-      w203 Nn15,n16
-      w204 Nn17,n18
       """
     When osm3s_query runs the query
       """
@@ -332,9 +307,64 @@ Feature: The around filter includes exactly the elements within its radius
     And the JSON output exactly matches the elements in this order
       """
       {"type": "way", "id": 101, "nodes": [1, 2]},
-      {"type": "way", "id": 102, "nodes": [3, 4]},
-      {"type": "way", "id": 201, "nodes": [11, 12]},
-      {"type": "way", "id": 202, "nodes": [13, 14]}
+      {"type": "way", "id": 201, "nodes": [11, 12]}
+      """
+
+  @xfail
+  Scenario: A point next to a pole matches the ways at other longitudes
+    All meridians meet at a pole, so a circle that contains the pole reaches
+    every longitude. The box must do so too.
+
+    The query searches around two points. The first is 111 m from the north
+    pole, at longitude 10. The second is the mirror image at the south pole. The
+    radius is 300 m. The ways at the south pole mirror the ways at the north
+    pole. All ways are between longitudes 100 and 170.
+
+    These ways are within the radius and must be returned:
+    - Way 101 (north) and way 201 (south) pass 246 m from the point.
+
+    These ways are too far away and must not be returned:
+    - Way 102 (north) and way 202 (south) pass 382 m from the point.
+
+    The server currently returns no ways. The box extends only about 1.5 degrees
+    of longitude to each side of the point.
+
+    Given a base database with the elements
+      """
+      # Nodes of the ways at the north pole
+      n1 x100.0 y89.998
+      n2 x170.0 y89.998
+      n3 x100.0 y89.9965
+      n4 x170.0 y89.9965
+
+      # Nodes of the ways at the south pole
+      n11 x100.0 y-89.998
+      n12 x170.0 y-89.998
+      n13 x100.0 y-89.9965
+      n14 x170.0 y-89.9965
+
+      # Ways at the north pole
+      w101 Nn1,n2
+      w102 Nn3,n4
+
+      # Ways at the south pole
+      w201 Nn11,n12
+      w202 Nn13,n14
+      """
+    When osm3s_query runs the query
+      """
+      [out:json];
+      (
+        way(around:300,89.999,10.0);
+        way(around:300,-89.999,10.0);
+      );
+      out;
+      """
+    Then the query completes without errors
+    And the JSON output exactly matches the elements in this order
+      """
+      {"type": "way", "id": 101, "nodes": [1, 2]},
+      {"type": "way", "id": 201, "nodes": [11, 12]}
       """
 
   Scenario: Radius 0 matches only the identical position

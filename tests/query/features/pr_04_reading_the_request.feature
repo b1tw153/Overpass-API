@@ -1,3 +1,7 @@
+# TODO: Add a step that generates large requests. The program reads a request in
+# chunks of 64 KB and rejects one larger than 1 MB. Test a request that spans
+# several chunks and requests on both sides of the limit.
+
 Feature: Reading the query from standard input
   The osm3s_query program reads the text of a query from standard input. It
   must pass the text to the parser exactly as sent.

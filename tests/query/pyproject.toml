@@ -16,3 +16,4 @@ overpass-tests = { workspace = true }
 [tool.pytest.ini_options]
 bdd_features_base_dir = "features/"
 overpass_prefix = "../.."
+xfail_strict = true
