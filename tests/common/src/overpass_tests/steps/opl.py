@@ -30,6 +30,7 @@ DECIMAL_PLACES = 7
 GRID_NODE_ID = re.compile(r"[1-9][0-9]*")
 OPL_NODE_FIELD = re.compile(r"n(?P<id>-?[0-9]+)")
 OPL_DELETED_FIELD = "dD"
+ELEMENT_TYPE_ORDER = (osmium.osm.Node, osmium.osm.Way, osmium.osm.Relation)
 
 DEFAULT_BASE_VERSION = "2000-01-01T00:00:00Z"
 OSM_TIMESTAMP_FORMAT = "%Y-%m-%dT%H:%M:%SZ"
@@ -171,6 +172,32 @@ def _add_node_coordinates(opl: str, node_grid: Mapping[int, Coordinate]) -> str:
     return "\n".join(lines) + "\n"
 
 
+def _check_element_order(opl: str) -> None:
+    """Check that the OPL lists nodes, then ways, then relations.
+
+    The update_database executable drops a node after a way or relation
+    and a way after a relation. It still exits with status 0.
+
+    Raises ValueError for an element that is out of order. Raises
+    RuntimeError for malformed OPL.
+    """
+    elements = osmium.FileProcessor(osmium.io.FileBuffer(opl.encode(), "opl"))
+    latest_position = 0
+    latest_name = ""
+    for element in elements:
+        if not isinstance(element, osmium.osm.OSMObject):
+            continue
+        position = ELEMENT_TYPE_ORDER.index(type(element))
+        name = f"{type(element).__name__} {element.id}"
+        if position < latest_position:
+            raise ValueError(
+                f"{name} must not come after {latest_name}. List the nodes "
+                "first, then the ways, then the relations."
+            )
+        latest_position = position
+        latest_name = name
+
+
 def _write_osm_file(opl: str, path: Path) -> None:
     """Write the elements in the OPL to a new file.
 
@@ -241,17 +268,16 @@ def given_a_database_with_the_elements(
     Returns a reference to the database.
 
     Raises ValueError for an empty docstring, for a node without a
-    position, or for a node with a position both from the grid and in
-    its own fields. Raises RuntimeError for malformed OPL. Raises
-    ExecutableError when update_database fails.
+    position, for a node with a position both from the grid and in its
+    own fields, or for elements that aren't in node, way, relation
+    order. Raises RuntimeError for malformed OPL. Raises ExecutableError
+    when update_database fails.
     """
     if not docstring.strip():
         raise ValueError("The step needs OPL elements in its docstring.")
 
-    # TODO: Reject elements that aren't in node, way, relation order.
-    # The update_database executable drops a node after a way or
-    # relation and a way after a relation. It still exits with status 0.
     opl = _add_node_coordinates(docstring, node_grid)
+    _check_element_order(opl)
     osm_xml_path = tmp_path / "elements.osm"
     _write_osm_file(opl, osm_xml_path)
     base_version = _format_base_version(_find_latest_timestamp(opl))
